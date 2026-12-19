@@ -7,8 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { aiVisionComplete, ChatMessage } from "@/lib/aiService";
 import { compressImage } from "@/lib/imageUtils";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import AIMarkdown from "@/components/AIMarkdown";
 
 const CameraQnA = () => {
   const location = useLocation();
@@ -176,7 +175,7 @@ const CameraQnA = () => {
                 AI Answer
               </h3>
               <div className="prose prose-sm dark:prose-invert max-w-none prose-p:leading-relaxed">
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>{answer}</ReactMarkdown>
+                <AIMarkdown>{answer}</AIMarkdown>
               </div>
             </div>
           )}
