@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   Stethoscope, CalendarDays, Repeat, FileText, CheckCircle2, ArrowRight,
@@ -183,7 +183,6 @@ function StepCard({ step, index }: { step: Step; index: number }) {
 }
 
 const ExamPrep = () => {
-  const navigate = useNavigate();
   const { data: examCtx, isLoading: ctxLoading } = useStudentExamContext();
   const { data: o, isLoading, isError, refetch } = useExamPrepOverview();
   const [editing, setEditing] = useState(false);
@@ -204,7 +203,11 @@ const ExamPrep = () => {
         </div>
         <h1 className="text-xl font-bold text-foreground">Pick your exam first</h1>
         <p className="text-sm text-muted-foreground">{dashboardCopy.noExamSet}.</p>
-        <Button onClick={() => navigate("/onboarding")}>{dashboardCopy.noExamCta}</Button>
+        {/* Picked right here. Sending an onboarded student to /onboarding made
+            them redo the whole questionnaire just to set an exam. */}
+        <div className="text-left">
+          <ExamSettingsCard />
+        </div>
       </div>
     );
   }

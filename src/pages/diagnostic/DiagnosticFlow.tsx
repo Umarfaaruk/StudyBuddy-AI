@@ -58,7 +58,7 @@ const DiagnosticFlow = () => {
 
   useEffect(() => {
     if (examLoading) return;
-    if (!examTrackId) { navigate("/onboarding", { replace: true }); return; }
+    if (!examTrackId) { navigate("/exam-prep", { replace: true }); return; }
 
     let cancelled = false;
     (async () => {

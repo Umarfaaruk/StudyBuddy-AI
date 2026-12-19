@@ -57,7 +57,7 @@ const MockTestList = () => {
         <p className="text-sm text-muted-foreground">
           Mock tests are drawn from your exam&rsquo;s syllabus.
         </p>
-        <Button onClick={() => navigate("/onboarding")}>Choose exam</Button>
+        <Button onClick={() => navigate("/exam-prep")}>Choose exam</Button>
       </div>
     );
   }

@@ -17,16 +17,32 @@ import { requireAuth } from "../_verifyToken.js";
 import { validateSubmission, FLOW_TYPES } from "../_onboardingSchemas.js";
 import { validateConsentBlock, POLICY_VERSION } from "../_guardianConsent.js";
 
-function getDb() {
+/**
+ * Database client for the write.
+ *
+ * Prefers the service role. Production has run without one (only the VITE_
+ * anon key is set), which made EVERY onboarding submit fail with a 500 and
+ * left no student with an exam set. Without a service key we act AS THE
+ * CALLER instead: anon key + their verified access token, so RLS applies.
+ * profiles_self_rw and the user_preferences own_* policies let a student
+ * write exactly their own rows, which is all this handler writes for an
+ * adult. Only the guardian-consent row (minors) truly needs the service role.
+ */
+function getDb(req: any): { db: any; privileged: boolean } {
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-  const key =
-    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
-  if (!url || !key) {
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+  const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+  if (url && serviceKey) return { db: createClient(url, serviceKey, opts), privileged: true };
+
+  const anonKey = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY;
+  const authHeader = req.headers?.authorization || req.headers?.Authorization;
+  if (!url || !anonKey || !authHeader) {
     throw new Error("Missing SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_SECRET_KEY)");
   }
-  return createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+  return {
+    db: createClient(url, anonKey, { ...opts, global: { headers: { Authorization: authHeader } } }),
+    privileged: false,
+  };
 }
 
 export default async function handler(req: any, res: any) {
@@ -87,7 +103,14 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
-    const db = getDb();
+    const { db, privileged } = getDb(req);
+    // A minor's consent row can only be written with the service role (no
+    // INSERT policy for students). Refuse up front rather than save half.
+    if (consent.data?.minor && consent.data.guardian && !privileged) {
+      return res.status(503).json({
+        error: "We can't record guardian consent right now. Please try again later.",
+      });
+    }
     const validated = result.data as Record<string, unknown>;
 
     // Answers live in user_preferences.onboarding_payload as JSONB rather than
