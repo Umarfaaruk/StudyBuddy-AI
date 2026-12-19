@@ -8,8 +8,39 @@
  */
 
 import { requireAuth } from "./_verifyToken.js";
+import { parseGateQuery, gateBooksFor, openLibraryQueryFor, matchDoc, toCuratedItem, isFiction } from "./_gateBooks.js";
 
 const OPEN_LIBRARY_API = "https://openlibrary.org/search.json";
+const OL_FIELDS = "key,title,author_name,first_publish_year,subject,language,cover_i,edition_count,ebook_access,isbn,publisher,number_of_pages_median";
+const OL_HEADERS = {
+  "Accept": "application/json",
+  "User-Agent": "StudyBuddyAI-LearningPlatform/1.0 (educational)",
+};
+
+async function openLibrarySearch(params, timeoutMs = 12000) {
+  const url = new URL(OPEN_LIBRARY_API);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  url.searchParams.set("fields", OL_FIELDS);
+  const response = await fetch(url.toString(), { headers: OL_HEADERS, signal: AbortSignal.timeout(timeoutMs) });
+  if (!response.ok) throw new Error(`Open Library API returned ${response.status}`);
+  return response.json();
+}
+
+/**
+ * Standard GATE books for the query, with cover and free-read info from
+ * Open Library when it answers. The list is shown even if Open Library is
+ * down, because it comes from our own catalog.
+ */
+async function curatedGateItems(parsed) {
+  const books = gateBooksFor(parsed);
+  const batches = [];
+  for (let i = 0; i < books.length; i += 10) batches.push(books.slice(i, i + 10));
+  const settled = await Promise.allSettled(
+    batches.map((batch) => openLibrarySearch({ q: openLibraryQueryFor(batch), limit: "200" }, 9000)),
+  );
+  const docs = settled.flatMap((r) => (r.status === "fulfilled" ? r.value.docs || [] : []));
+  return books.map((book) => toCuratedItem(book, matchDoc(book, docs)));
+}
 
 export default async function handler(req, res) {
   // Only allow GET
@@ -27,32 +58,36 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Query parameter 'q' is required (min 2 chars)" });
   }
 
+  const gate = parseGateQuery(q);
+
   try {
-    // Build Open Library search URL
-    const searchUrl = new URL(OPEN_LIBRARY_API);
-    searchUrl.searchParams.set("q", q.trim());
-    searchUrl.searchParams.set("page", page);
-    searchUrl.searchParams.set("limit", "20");
-    searchUrl.searchParams.set("fields", "key,title,author_name,first_publish_year,subject,language,cover_i,edition_count,ebook_access,isbn,publisher,number_of_pages_median");
+    let curated = [];
+    let data = { docs: [], numFound: 0 };
 
-    // Filter for ebooks only if requested
-    if (type === "ebook") {
-      searchUrl.searchParams.set("has_fulltext", "true");
+    if (gate) {
+      // "GATE" on Open Library matches novels, so search our standard-book
+      // catalog instead, plus the subject words if the student typed any.
+      const generalQuery = gate.rest;
+      const [curatedResult, generalResult] = await Promise.allSettled([
+        curatedGateItems(gate),
+        generalQuery
+          ? openLibrarySearch({ q: generalQuery, page, limit: "20", ...(type === "ebook" ? { has_fulltext: "true" } : {}) })
+          : Promise.resolve({ docs: [], numFound: 0 }),
+      ]);
+      curated = curatedResult.status === "fulfilled" ? curatedResult.value : [];
+      if (generalResult.status === "fulfilled") {
+        data = generalResult.value;
+        data.docs = (data.docs || []).filter((doc) => !isFiction(doc));
+      }
+      if (type === "ebook") curated = curated.filter((item) => item.hasFullText);
+    } else {
+      data = await openLibrarySearch({
+        q: q.trim(),
+        page,
+        limit: "20",
+        ...(type === "ebook" ? { has_fulltext: "true" } : {}),
+      });
     }
-
-    const response = await fetch(searchUrl.toString(), {
-      headers: {
-        "Accept": "application/json",
-        "User-Agent": "StudyBuddyAI-LearningPlatform/1.0 (educational)",
-      },
-      signal: AbortSignal.timeout(12000), // 12s timeout
-    });
-
-    if (!response.ok) {
-      throw new Error(`Open Library API returned ${response.status}`);
-    }
-
-    const data = await response.json();
 
     // Normalize results
     const items = (data.docs || []).map((doc) => {
@@ -81,11 +116,15 @@ export default async function handler(req, res) {
       };
     });
 
+    const curatedKeys = new Set(curated.map((item) => item.url));
+    const allItems = [...curated, ...items.filter((item) => !curatedKeys.has(item.url))];
+
     const results = {
       query: q,
       page: parseInt(page),
-      totalResults: data.numFound || 0,
-      items,
+      totalResults: curated.length + (data.numFound || 0),
+      items: allItems,
+      ...(gate ? { exam: "GATE", curatedCount: curated.length } : {}),
       // Always provide NDLI supplementary links
       ndliLinks: {
         schoolSearch: `https://ndl.iitkgp.ac.in/se_search?q=${encodeURIComponent(q.trim())}`,
