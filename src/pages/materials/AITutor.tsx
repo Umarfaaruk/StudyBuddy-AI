@@ -3,9 +3,9 @@ import { Button } from "@/components/ui/button";
 import { Bot, Send, Sparkles, Loader2, Copy, Check, Square, Trash2, FileText, X, Upload, MessageCircleQuestion, Mic, Paperclip } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import AIMarkdown from "@/components/AIMarkdown";
 import { aiStream, aiComplete } from "@/lib/aiService";
+import { BLOCKED_MATERIAL_MESSAGE, isStudyMaterial, showStudyOnlyWarning } from "@/lib/studyGuard";
 import { TUTOR_SYSTEM_PROMPT, getDocSystemPrompt, DOC_ANALYSIS_SYSTEM_PROMPT, getExamTutorPrompt } from "@/lib/prompts";
 import { useStudentExamContext } from "@/lib/examTracks";
 import { retrieveExamContext, citationLabels } from "@/lib/examRetrieval";
@@ -327,7 +327,13 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
     try {
       toast.info(`Processing ${file.name}...`);
       const extractedText = await extractTextFromFile(file);
-      
+
+      // Same study-only check as the Resource Library upload.
+      if (!(await isStudyMaterial(file.name, file.type.startsWith("image/") ? "" : extractedText))) {
+        showStudyOnlyWarning(`${file.name}: ${BLOCKED_MATERIAL_MESSAGE}`);
+        return;
+      }
+
       toast.info("Analyzing content with AI...");
       const analysis = await analyzeWithAI(extractedText, file.name);
       const { summary, keyTopics } = analysis;
@@ -459,7 +465,7 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
           // toUserFacingAIError already ends its messages with guidance such as
           // "Please try again." Appending another sentence produced the
           // doubled "Please try again.. Please try again." users were shown.
-          content: `⚠️ ${e.message}`,
+          content: String(e.message).startsWith("⚠️") ? e.message : `⚠️ ${e.message}`,
         };
         return updated;
       });
@@ -762,7 +768,7 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
                     ) : msg.content ? (
                       <div className="relative group pr-4">
                         <div className="prose prose-sm max-w-none text-gray-800 leading-relaxed [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
-                          <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
+                          <AIMarkdown>{msg.content}</AIMarkdown>
                         </div>
                         <button
                           onClick={() => handleCopy(msg.content, idx)}

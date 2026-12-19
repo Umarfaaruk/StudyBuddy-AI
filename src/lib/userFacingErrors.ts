@@ -1,8 +1,10 @@
+import { isStudyRefusal } from "../../api/_studyGuard";
 /**
  * Maps internal/API errors to safe, user-friendly messages.
  * Never expose raw upstream provider errors, env var names, or stack traces.
  */
 export function toUserFacingAIError(error: unknown): string {
+  if (error instanceof Error && isStudyRefusal(error.message)) return error.message;
   const msg = error instanceof Error ? error.message : String(error);
 
   if (/rate limit|429|too many requests/i.test(msg)) {

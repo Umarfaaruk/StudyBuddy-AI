@@ -5,6 +5,24 @@ import { useAuth } from "@/contexts/AuthContext";
 import { saveStudySession, processRetryQueue } from "@/lib/studySession";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import {
+  shouldAskIfIdle, isPassiveStudy, IDLE_RESPONSE_MS,
+} from "@/lib/idleCheck";
+import type { SaveSessionResult } from "@/lib/studySession";
+
+/** One toast for a saved session: XP, streak, and a used streak freeze. */
+function announceSave({ xp, newStreak, freezeUsed }: SaveSessionResult, recovered = false) {
+  const prefix = recovered ? "Recovered session saved!" : "Session saved!";
+  if (xp > 0) toast.success(`${prefix} +${xp} XP · ${newStreak}-day streak 🔥`);
+  else toast.success(`${prefix} ${newStreak}-day streak 🔥`, {
+    description: "Today's study-time XP is maxed. Quizzes and mock tests still earn XP.",
+  });
+  if (freezeUsed) {
+    toast.info("❄️ Streak freeze used", {
+      description: "You missed yesterday, so a freeze kept your streak alive. It refills in a week.",
+    });
+  }
+}
 
 /**
  * STUDYBUDDY AI GLOBAL TIMER — Production-Grade Implementation
@@ -17,7 +35,9 @@ import { toast } from "sonner";
  *    - Explicit stop (⏹ button)
  *    - 30 seconds after tab switch / blur (if user doesn't return)
  *    - Page unload (beforeunload/pagehide) via sendBeacon + localStorage
- *    - 30 min of general user inactivity (pause only)
+ *    - "Still studying?" idle check (see lib/idleCheck.ts): after a long
+ *      stretch with no activity a popup asks; no answer in 2 minutes pauses
+ *      the timer and drops the idle stretch, so an empty chair earns no XP.
  * 3. localStorage backup every 10s for crash recovery.
  * 4. Multi-tab conflict resolution via `storage` event.
  * 5. Tamper-proof: max 12h cap, server timestamps, duration validation.
@@ -25,7 +45,7 @@ import { toast } from "sonner";
  * PAUSE TRIGGERS (priority order):
  *   1. visibilitychange (tab hidden)  — most reliable
  *   2. window blur                    — catches alt-tab
- *   3. Inactivity (30 min idle)       — catches walk-away
+ *   3. Idle check popup unanswered    — catches walk-away
  *
  * RESUME TRIGGERS:
  *   1. visibilitychange (tab visible) within 30 seconds
@@ -34,7 +54,7 @@ import { toast } from "sonner";
  *   4. Auto-save after 30 seconds if no resume action
  */
 
-const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes (general inactivity pause)
+const IDLE_CHECK_INTERVAL_MS = 15_000; // how often the idle check looks
 const TAB_SWITCH_AUTO_SAVE_MS = 30 * 1000; // 30 seconds (auto-save after tab switch)
 const BACKUP_INTERVAL_MS = 10_000; // 10 seconds
 const MIN_SAVE_DURATION = 5; // seconds
@@ -64,7 +84,15 @@ const GlobalTimer = () => {
   const pausedRef = useRef(false); // Track paused state for closure access
   const isSavingRef = useRef(false);
   const lastActivityRef = useRef<number>(Date.now());
-  const inactivityTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Idle check: the last moment we had evidence of studying (input, or a
+  // playing video) and the timer value at that moment, so an unanswered
+  // popup can roll the idle stretch back off the clock.
+  const lastEvidenceRef = useRef<number>(Date.now());
+  const secondsAtEvidenceRef = useRef(0);
+  const idleConfirmationsRef = useRef(0);
+  const idlePromptOpenRef = useRef(false);
+  const [idlePromptDeadline, setIdlePromptDeadline] = useState<number | null>(null);
+  const pathnameRef = useRef(pathname);
   const tabSwitchSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // BUG FIX: topic id read inside long-lived effects via ref, so backups and
   // unload-saves always record the topic the student is CURRENTLY on, not the
@@ -83,6 +111,10 @@ const GlobalTimer = () => {
   useEffect(() => {
     runningRef.current = running;
   }, [running]);
+
+  useEffect(() => {
+    pathnameRef.current = pathname;
+  }, [pathname]);
 
   // ── localStorage key ──────────────────────────────────────
   const sessionKey = user ? `studybuddy_timer_${user.uid}` : null;
@@ -251,11 +283,10 @@ const GlobalTimer = () => {
       const cappedDuration = Math.min(dur, MAX_SESSION_SECONDS);
       if (import.meta.env.DEV) console.log(`[Timer] 💾 Saving ${cappedDuration}s session`);
 
-      const { xp, newStreak } = await saveStudySession(
+      const result = await saveStudySession(
         user.uid, startedAtRef.current, cappedDuration, streak, currentTopicId
       );
-
-      toast.success(`Session saved! +${xp} XP · ${newStreak}-day streak 🔥`);
+      announceSave(result);
 
       // Clear localStorage
       if (sessionKey) {
@@ -363,7 +394,11 @@ const GlobalTimer = () => {
       }
     };
 
-    const handleBlur = () => {
+    const pauseOnBlur = () => {
+      // Clicking into an embedded YouTube player moves focus into its iframe,
+      // which blurs our window even though the student is watching a lesson
+      // on this very page. That is study, not a tab switch: keep counting.
+      if (document.activeElement?.tagName === "IFRAME") return;
       if (runningRef.current && !pausedRef.current && !document.hidden) {
         if (import.meta.env.DEV) console.log("[Timer] ⏸️ Paused (window blur) — will auto-save in 30 seconds if not resumed");
         setPaused(true);
@@ -382,6 +417,8 @@ const GlobalTimer = () => {
         scheduleAutoSave();
       }
     };
+    // activeElement only points at the iframe once the blur has finished.
+    const handleBlur = () => { setTimeout(pauseOnBlur, 0); };
 
     const handleFocus = () => {
       // Cancel any pending auto-save since user is back
@@ -415,31 +452,108 @@ const GlobalTimer = () => {
     };
   }, [sessionKey, handleSave, scheduleAutoSave, cancelAutoSave]);
 
-  // ── Inactivity detection ──────────────────────────────────
+  // ── Idle check: "Still studying?" ─────────────────────────
+  // Any real input is evidence the student is here. Capture phase so scrolls
+  // inside inner panels (summaries, lesson text) count too.
+  useEffect(() => {
+    if (!user) return;
+    const mark = () => {
+      if (idlePromptOpenRef.current) return; // the popup wants an explicit answer
+      const now = Date.now();
+      lastActivityRef.current = now;
+      lastEvidenceRef.current = now;
+      secondsAtEvidenceRef.current = secondsRef.current;
+    };
+    const events = ["pointerdown", "pointermove", "keydown", "wheel", "scroll", "touchstart", "selectionchange"];
+    events.forEach((e) => document.addEventListener(e, mark, { passive: true, capture: true }));
+    return () => events.forEach((e) => document.removeEventListener(e, mark, { capture: true }));
+  }, [user]);
+
   useEffect(() => {
     if (!running || paused || !user) return;
+    // (Re)starting counts as activity: the student just did something.
+    const start = Date.now();
+    lastActivityRef.current = start;
+    lastEvidenceRef.current = start;
+    secondsAtEvidenceRef.current = secondsRef.current;
 
-    const resetInactivity = () => {
-      lastActivityRef.current = Date.now();
-      if (inactivityTimeoutRef.current) clearTimeout(inactivityTimeoutRef.current);
-      inactivityTimeoutRef.current = setTimeout(() => {
-        if (!document.hidden && runningRef.current && !pausedRef.current) {
-          if (import.meta.env.DEV) console.log("[Timer] ⏸️ Auto-paused (30 min inactivity)");
-          toast.warning("Timer paused due to inactivity. Click to resume.");
-          setPaused(true);
+    const id = setInterval(() => {
+      // A hidden tab is handled by the tab-switch logic above.
+      if (document.hidden || idlePromptOpenRef.current) return;
+      const now = Date.now();
+      const passive = isPassiveStudy();
+      const ctx = { pathname: pathnameRef.current, confirmations: idleConfirmationsRef.current };
+
+      if (passive) {
+        // Watching a video: fine for a long time, but not forever untouched.
+        if (shouldAskIfIdle(now - lastActivityRef.current, { ...ctx, passive: true })) {
+          idlePromptOpenRef.current = true;
+          setIdlePromptDeadline(now + IDLE_RESPONSE_MS);
+        } else {
+          lastEvidenceRef.current = now;
+          secondsAtEvidenceRef.current = secondsRef.current;
         }
-      }, INACTIVITY_TIMEOUT_MS);
-    };
+        return;
+      }
 
-    const events = ["mousedown", "keydown", "touchstart", "scroll", "mousemove"];
-    events.forEach(e => document.addEventListener(e, resetInactivity, { passive: true }));
-    resetInactivity();
+      if (shouldAskIfIdle(now - lastEvidenceRef.current, { ...ctx, passive: false })) {
+        idlePromptOpenRef.current = true;
+        setIdlePromptDeadline(now + IDLE_RESPONSE_MS);
+      }
+    }, IDLE_CHECK_INTERVAL_MS);
 
-    return () => {
-      events.forEach(e => document.removeEventListener(e, resetInactivity));
-      if (inactivityTimeoutRef.current) clearTimeout(inactivityTimeoutRef.current);
-    };
+    return () => clearInterval(id);
   }, [running, paused, user]);
+
+  const closeIdlePrompt = useCallback(() => {
+    idlePromptOpenRef.current = false;
+    setIdlePromptDeadline(null);
+    const now = Date.now();
+    lastActivityRef.current = now;
+    lastEvidenceRef.current = now;
+    secondsAtEvidenceRef.current = secondsRef.current;
+  }, []);
+
+  const confirmStillStudying = useCallback(() => {
+    // Each "yes" doubles the wait, so a focused reader is rarely asked again.
+    idleConfirmationsRef.current += 1;
+    closeIdlePrompt();
+  }, [closeIdlePrompt]);
+
+  const pauseFromIdlePrompt = useCallback(() => {
+    closeIdlePrompt();
+    setPaused(true);
+  }, [closeIdlePrompt]);
+
+  // Nobody answered: pause, and take the idle stretch back off the clock.
+  useEffect(() => {
+    if (idlePromptDeadline === null) return;
+    const t = setTimeout(() => {
+      const keep = Math.min(secondsAtEvidenceRef.current, secondsRef.current);
+      secondsRef.current = keep;
+      setSeconds(keep);
+      idlePromptOpenRef.current = false;
+      setIdlePromptDeadline(null);
+      setPaused(true);
+      toast.info("Timer paused while you were away", {
+        description: "The idle time wasn't counted. Press ▶ on the timer when you're back.",
+        duration: 15_000,
+      });
+    }, Math.max(0, idlePromptDeadline - Date.now()));
+    return () => clearTimeout(t);
+  }, [idlePromptDeadline]);
+
+  // Paused some other way (tab switch, screen lock) while the question was
+  // still unanswered: same outcome as no answer, the idle stretch is dropped.
+  useEffect(() => {
+    if ((paused || !running) && idlePromptOpenRef.current) {
+      const keep = Math.min(secondsAtEvidenceRef.current, secondsRef.current);
+      secondsRef.current = keep;
+      setSeconds(keep);
+      idlePromptOpenRef.current = false;
+      setIdlePromptDeadline(null);
+    }
+  }, [paused, running]);
 
   // ── Save on page unload ───────────────────────────────────
   useEffect(() => {
@@ -496,8 +610,8 @@ const GlobalTimer = () => {
           if (import.meta.env.DEV) console.log(`[Timer] 📦 Saving pending session from previous load: ${parsed.seconds}s`);
           // Save async, then clear
           saveStudySession(user.uid, parsed.startedAt, parsed.seconds, streak, parsed.topicId)
-            .then(({ xp, newStreak }) => {
-              toast.success(`Recovered session saved! +${xp} XP · ${newStreak}-day streak 🔥`);
+            .then((result) => {
+              announceSave(result, true);
               localStorage.removeItem(sessionKey);
               invalidateProgress();
               // Reset if we loaded this into current session
@@ -632,6 +746,14 @@ const GlobalTimer = () => {
   if (!user) return null;
 
   return (
+    <>
+    {idlePromptDeadline !== null && (
+      <IdlePrompt
+        deadline={idlePromptDeadline}
+        onStay={confirmStillStudying}
+        onPause={pauseFromIdlePrompt}
+      />
+    )}
     <div
       ref={timerRef}
       className={`${position ? '' : 'fixed top-[60px] right-3 lg:top-auto lg:bottom-4 lg:left-[72px] lg:right-auto'} z-40 flex items-center gap-2 bg-slate-900/90 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg border border-white/10 shadow-xl pointer-events-auto hover:bg-slate-800/90 transition-colors`}
@@ -686,6 +808,52 @@ const GlobalTimer = () => {
           <Square className="h-3 w-3 inline-block align-middle" fill="currentColor" />
         </button>
       )}
+    </div>
+    </>
+  );
+};
+
+/**
+ * The "Still studying?" popup. Deliberately calm: no alarm sound, one tap to
+ * dismiss, and it says plainly what happens if ignored.
+ */
+const IdlePrompt = ({ deadline, onStay, onPause }: { deadline: number; onStay: () => void; onPause: () => void }) => {
+  const [left, setLeft] = useState(() => Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+  useEffect(() => {
+    const id = setInterval(() => setLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000))), 1000);
+    return () => clearInterval(id);
+  }, [deadline]);
+  const mins = Math.floor(left / 60);
+  const secs = String(left % 60).padStart(2, "0");
+
+  return (
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="idle-prompt-title">
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" aria-hidden="true" />
+      <div className="relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl text-center">
+        <div className="text-3xl mb-2" aria-hidden="true">👋</div>
+        <h2 id="idle-prompt-title" className="text-lg font-bold text-gray-900">Still studying?</h2>
+        <p className="mt-2 text-sm text-gray-600">
+          We haven't seen any activity for a while. Tap below so your study time keeps counting.
+        </p>
+        <p className="mt-1 text-xs text-gray-400">
+          No answer in {mins}:{secs} and the timer pauses (idle time isn't counted).
+        </p>
+        <div className="mt-5 flex flex-col gap-2">
+          <button
+            autoFocus
+            onClick={onStay}
+            className="w-full rounded-xl bg-[#29ABE2] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1f97cc] transition-colors"
+          >
+            Yes, I'm here
+          </button>
+          <button
+            onClick={onPause}
+            className="w-full rounded-xl bg-gray-100 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-200 transition-colors"
+          >
+            Taking a break, pause timer
+          </button>
+        </div>
+      </div>
     </div>
   );
 };

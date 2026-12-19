@@ -3,8 +3,7 @@ import { Atom, Lightbulb, Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { aiComplete } from "@/lib/aiService";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import AIMarkdown from "@/components/AIMarkdown";
 
 export const ConceptExplorerWorkspace = () => {
   const [concept, setConcept] = useState("");
@@ -183,7 +182,7 @@ Format your output using gorgeous markdown with bullet points, numbered lists, a
                 </button>
               </div>
               <div className="prose prose-sm dark:prose-invert max-w-none text-xs text-foreground/90 leading-relaxed font-sans font-normal">
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>{generatorResult}</ReactMarkdown>
+                <AIMarkdown>{generatorResult}</AIMarkdown>
               </div>
             </div>
           ) : (
