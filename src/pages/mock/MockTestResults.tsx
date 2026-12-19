@@ -9,6 +9,7 @@ import MistakeReview, { type Mistake } from "@/components/MistakeReview";
 import { rankWeakestTopics, type PerTopicResult } from "@/lib/diagnostic";
 import TestimonialPrompt from "@/components/TestimonialPrompt";
 import ShareCard from "@/components/ShareCard";
+import type { XpAward } from "@/lib/xpRules";
 
 /**
  * MOCK TEST RESULTS  (Phase 3.1)
@@ -31,6 +32,8 @@ interface ResultState {
   perTopic: PerTopicResult[];
   mistakes: Mistake[];
   expired: boolean;
+  /** Only present straight after submitting. */
+  xpAward?: XpAward | null;
 }
 
 /**
@@ -128,6 +131,15 @@ const MockTestResults = () => {
           <p className="text-xs text-cta inline-flex items-center gap-1.5 justify-center">
             <AlertTriangle className="h-3.5 w-3.5" />
             Time ran out — your answers so far were submitted automatically.
+          </p>
+        )}
+
+        {state.xpAward && state.xpAward.total > 0 && (
+          <p className="text-sm font-medium text-primary">
+            +{state.xpAward.total} XP
+            <span className="text-muted-foreground font-normal">
+              {" "}({state.xpAward.lines.map((l) => l.label).join(" · ")})
+            </span>
           </p>
         )}
 
