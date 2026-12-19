@@ -1,14 +1,16 @@
 import { Crown, Sparkles } from "lucide-react";
-import { usePlan } from "@/hooks/usePlan";
+import { usePlan, usePlanOptions } from "@/hooks/usePlan";
 import { requestUpgrade } from "@/lib/plan";
 
 /**
  * Sidebar plan card: "Pro" for paying students, today's AI usage plus a
- * Go Pro button for free ones. Renders nothing until the plan tables exist,
- * so deploying the code before the migration changes nothing visible.
+ * Go Pro button for free ones. Renders nothing until the plan tables exist
+ * and Razorpay is configured, so neither half-deployed state shows a button
+ * that leads nowhere.
  */
 export default function PlanBadge({ collapsed = false }: { collapsed?: boolean }) {
   const { data, isPro } = usePlan();
+  const { data: options } = usePlanOptions();
   if (!data) return null;
 
   if (isPro) {
@@ -22,6 +24,9 @@ export default function PlanBadge({ collapsed = false }: { collapsed?: boolean }
       </div>
     );
   }
+
+  // Payments not set up yet: nothing to upgrade to, so no Go Pro button.
+  if (!options?.configured) return null;
 
   const left = data.aiDailyLimit != null ? Math.max(0, data.aiDailyLimit - data.aiUsedToday) : null;
 

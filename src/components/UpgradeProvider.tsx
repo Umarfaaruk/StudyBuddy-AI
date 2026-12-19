@@ -30,7 +30,8 @@ export default function UpgradeProvider() {
     if (open) void refresh();
   }, [open, refresh]);
 
-  if (!user) return null;
+  // No Razorpay keys yet: there is nothing to sell, so never open the modal.
+  if (!user || !options?.configured) return null;
 
   return (
     <MinimalPaymentModal

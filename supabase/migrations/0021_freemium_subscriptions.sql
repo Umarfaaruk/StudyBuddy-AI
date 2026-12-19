@@ -1,7 +1,8 @@
 -- ============================================================================
 -- Freemium plans: subscriptions, payments, daily AI usage, mock-test limit
 -- ============================================================================
--- Free students get a daily AI allowance and one mock test per calendar month.
+-- Free students get a daily AI allowance and one mock test per calendar month
+-- (only once private.billing_config.limits_enabled is switched on; see below).
 -- Pro (paid through Razorpay) removes both limits until current_period_end.
 --
 -- WHO WRITES WHAT
@@ -35,6 +36,23 @@ create or replace function private.plan_limits()
 returns table (free_ai_per_day integer, free_mocks_per_month integer)
 language sql immutable
 as $$ select 20, 1 $$;
+
+-- ── Master switch ──────────────────────────────────────────────────────────
+-- Limits ship OFF. Enforcing a paywall before students can actually pay
+-- (Razorpay keys not yet in Vercel) would just lock them out. Usage is still
+-- counted while off. Turn on once a test payment has gone through:
+--   update private.billing_config set limits_enabled = true;
+create table if not exists private.billing_config (
+  id             boolean primary key default true check (id),
+  limits_enabled boolean not null default false
+);
+insert into private.billing_config (id) values (true) on conflict (id) do nothing;
+
+create or replace function private.limits_enabled()
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$ select coalesce((select c.limits_enabled from private.billing_config c where c.id), false) $$;
 
 -- ── Subscriptions (one row per student) ────────────────────────────────────
 create table if not exists public.subscriptions (
@@ -143,13 +161,13 @@ begin
   v_pro := private.is_pro(v_uid);
   select l.free_ai_per_day into v_limit from private.plan_limits() l;
 
-  if v_pro then
+  if v_pro or not private.limits_enabled() then
     -- Still counted (useful for abuse monitoring), never refused.
     insert into public.ai_usage as u (user_id, usage_date, count)
     values (v_uid, private.ist_today(), 1)
     on conflict (user_id, usage_date) do update set count = u.count + 1
     returning u.count into v_used;
-    return query select true, v_used, null::integer, true;
+    return query select true, v_used, null::integer, v_pro;
     return;
   end if;
 
@@ -205,6 +223,10 @@ begin
   v_pro := private.is_pro(v_uid);
   select l.free_ai_per_day, l.free_mocks_per_month into v_ai_limit, v_mock_limit
   from private.plan_limits() l;
+  if not private.limits_enabled() then
+    v_ai_limit := null;
+    v_mock_limit := null;
+  end if;
 
   return query
   select
@@ -230,7 +252,7 @@ declare
   v_limit integer;
   v_used  integer;
 begin
-  if private.is_pro(new.user_id) or private.is_admin(new.user_id) then
+  if not private.limits_enabled() or private.is_pro(new.user_id) or private.is_admin(new.user_id) then
     return new;
   end if;
   select l.free_mocks_per_month into v_limit from private.plan_limits() l;
@@ -260,4 +282,6 @@ grant execute on function public.refund_ai_request()  to authenticated;
 grant execute on function public.get_my_plan()        to authenticated;
 
 revoke all on function private.is_pro(uuid)        from public, anon, authenticated;
+revoke all on function private.limits_enabled()    from public, anon, authenticated;
+revoke all on private.billing_config               from public, anon, authenticated;
 revoke all on function private.enforce_mock_limit() from public, anon, authenticated;

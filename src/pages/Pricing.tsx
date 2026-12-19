@@ -53,6 +53,7 @@ const Pricing = () => {
   const { isPro, data: myPlan } = usePlan();
   const { data: options } = usePlanOptions();
   const plans = options?.plans ?? DEFAULT_PLAN_OPTIONS;
+  const paymentsReady = options?.configured ?? false;
   const monthly = plans.find((p) => p.code === "pro_monthly");
   const yearly = plans.find((p) => p.code === "pro_yearly");
 
@@ -62,7 +63,11 @@ const Pricing = () => {
   }, []);
 
   const proCta = (label: string) =>
-    user ? (
+    !paymentsReady ? (
+      <Button className="w-full" disabled>
+        Coming soon
+      </Button>
+    ) : user ? (
       isPro ? (
         <Button className="w-full" variant="outline" onClick={() => requestUpgrade("manual")}>
           Extend Pro
