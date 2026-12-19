@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { Trophy, Zap, Flame, Users, Crown, Award, Star, UserPlus, UserCheck, Search, X, User as UserIcon, Loader2, Clock, Check } from "lucide-react";
 import { useState, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -274,7 +275,11 @@ const Leaderboard = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">Leaderboard</h1>
-          <p className="text-gray-500 text-sm mt-0.5">Compete, climb the ranks, and earn glory.</p>
+          <p className="text-gray-500 text-sm mt-0.5">
+            Compete, climb the ranks, and earn glory.{" "}
+            {/* /friends (requests, remove, list) was linked from nowhere. */}
+            <Link to="/friends" className="font-semibold text-primary hover:underline">Manage friends</Link>
+          </p>
         </div>
 
         {/* Center: Time filter pills */}
