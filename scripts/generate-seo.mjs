@@ -131,6 +131,12 @@ const STATIC_PAGES = [
       "Why StudyBuddy AI exists and how diagnostic-led, syllabus-grounded practice differs from generic AI tutoring.",
   },
   {
+    path: "/pricing",
+    title: "Pricing — StudyBuddy AI Free and Pro plans",
+    description:
+      "Start free with daily AI help, a monthly mock test and the diagnostic. Pro unlocks unlimited AI and every mock test. Pay by UPI.",
+  },
+  {
     path: "/free-test",
     title: "Free JEE, NEET & GATE diagnostic test — no signup",
     description:

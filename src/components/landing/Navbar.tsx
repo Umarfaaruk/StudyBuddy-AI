@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useState } from "react";
-import { Home, Sparkles, Info, ArrowRight, LogOut } from "lucide-react";
+import { Home, Sparkles, Info, ArrowRight, LogOut, IndianRupee } from "lucide-react";
 import { NavBar } from "@/components/ui/tubelight-navbar";
 import BrandMark from "@/components/BrandMark";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 const navItems = [
   { name: 'Home', url: '/', icon: Home },
   { name: 'Features', url: '/#features', icon: Sparkles },
+  { name: 'Pricing', url: '/pricing', icon: IndianRupee },
   { name: 'About Us', url: '/about', icon: Info },
 ];
 

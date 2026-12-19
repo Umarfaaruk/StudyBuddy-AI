@@ -119,6 +119,47 @@ Generate `CRON_SECRET` with `openssl rand -hex 32`.
 
 ---
 
+## 3b. Razorpay — OPTIONAL (Pro plan payments)
+
+**Purpose:** takes payment for Pro on `/pricing` and the upgrade modal. The free
+tier (20 AI requests/day, 1 mock test/month) works without it; only "Pay" is
+disabled. Limits live in `private.plan_limits()` (migration 0021), prices in
+`api/_razorpay.js`.
+
+1. Sign up at <https://dashboard.razorpay.com>. Test mode works immediately;
+   live mode needs KYC and your site must show Terms, Privacy and a
+   refund/cancellation policy.
+2. **Account & Settings → API Keys → Generate Key**. Copy both values.
+3. **Account & Settings → Webhooks → Add New Webhook**
+   - URL: `https://<your-domain>/api/payments?action=webhook`
+   - Secret: any long random string (`openssl rand -hex 32`)
+   - Events: `order.paid`, `payment.captured`, `payment.failed`
+
+```bash
+RAZORPAY_KEY_ID=rzp_test_...                # sent to Checkout, not secret
+RAZORPAY_KEY_SECRET=...                     # SECRET, server-only
+RAZORPAY_WEBHOOK_SECRET=...                 # SECRET, same value as step 3
+SUPABASE_SERVICE_ROLE_KEY=...               # SECRET, needed to grant Pro
+```
+
+4. Do one test-mode payment on `/pricing`. Then switch the free-tier limits
+   on (they ship OFF so nobody is paywalled before they can pay), in the
+   Supabase SQL editor:
+
+   ```sql
+   update private.billing_config set limits_enabled = true;
+   ```
+
+   Until `RAZORPAY_KEY_ID` is set, the Go Pro button and upgrade modal stay
+   hidden and the pricing page shows "Coming soon".
+
+The browser never sees card or UPI details (Razorpay's hosted Checkout takes
+them) and never decides the price. Pro is granted only after the server checks
+Razorpay's signature, and the checkout path also confirms with Razorpay's API
+that the payment is captured.
+
+---
+
 ## 4. Supadata — OPTIONAL (YouTube transcripts)
 
 **Purpose:** fetches captions for the YouTube summariser. Used because YouTube
