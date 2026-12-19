@@ -1,5 +1,8 @@
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
 
 /**
  * One markdown renderer for every AI answer in the app (tutor, doubts,
@@ -16,7 +19,27 @@ import remarkGfm from "remark-gfm";
  *    light tint and inherit the surrounding text colour, so they read on
  *    light and dark backgrounds alike.
  *  - Wide tables scroll inside the bubble instead of overflowing it.
+ *  - Math. gpt-oss writes LaTeX as \( F = ma \) and \[ ... \], which used to
+ *    show as raw text. normalizeMath rewrites those to $$ delimiters (outside
+ *    code) and KaTeX typesets them. A single $ is NOT math, so prices like
+ *    "$5 to $10" stay plain text.
  */
+
+const CODE_SPLIT = /(```[\s\S]*?(?:```|$)|`[^`\n]*`)/g;
+const DISPLAY_MATH = /\\\[([\s\S]+?)\\\]/g;
+const INLINE_MATH = /\\\(([\s\S]+?)\\\)/g;
+
+export function normalizeMath(md: string): string {
+  return md
+    .split(CODE_SPLIT)
+    .map((part, i) => {
+      if (i % 2 === 1) return part; // code: leave untouched
+      return part
+        .replace(DISPLAY_MATH, (_, m: string) => "\n$$\n" + m.trim() + "\n$$\n")
+        .replace(INLINE_MATH, (_, m: string) => "$$" + m.trim() + "$$");
+    })
+    .join("");
+}
 
 type MdNode = { type: string; value?: string; children?: MdNode[] };
 
@@ -96,10 +119,11 @@ export function AIMarkdown({
 }) {
   return (
     <ReactMarkdown
-      remarkPlugins={[remarkGfm, remarkBreaks]}
+      remarkPlugins={[remarkGfm, [remarkMath, { singleDollarTextMath: false }], remarkBreaks]}
+      rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: false }]]}
       components={{ ...baseComponents, ...components }}
     >
-      {children}
+      {normalizeMath(children)}
     </ReactMarkdown>
   );
 }
