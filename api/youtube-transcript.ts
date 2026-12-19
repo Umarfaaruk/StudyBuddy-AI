@@ -1,5 +1,11 @@
 import { YoutubeTranscript } from "youtube-transcript";
 import { requireAuth } from "./_verifyToken.js";
+import {
+  BLOCKED_VIDEO_MESSAGE,
+  buildVideoClassifierMessages,
+  classifyVideoHeuristic,
+  parseClassifierVerdict,
+} from "./_studyGuard.js";
 
 
 /**
@@ -37,6 +43,10 @@ interface VideoMetadata {
   thumbnail: string;
   duration: number | null;
   viewCount: number | null;
+  /** Used only for the study-only check; not sent to the client. */
+  categoryId?: string | null;
+  tags?: string[];
+  description?: string;
 }
 
 interface TranscriptResponse {
@@ -51,6 +61,8 @@ interface TranscriptResponse {
   segments: Segment[];
   transcriptSource: string;
   error: string | null;
+  /** True when the video was refused as entertainment (songs, dramas...). */
+  blocked?: boolean;
 }
 
 function getApiKey(): string {
@@ -153,6 +165,9 @@ async function fetchVideoMetadata(
         `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`,
       duration,
       viewCount: parseInt(stats.viewCount || "0", 10) || null,
+      categoryId: snippet.categoryId ?? null,
+      tags: Array.isArray(snippet.tags) ? snippet.tags : [],
+      description: typeof snippet.description === "string" ? snippet.description : "",
     };
   } catch (err) {
     const errorMsg = err instanceof Error ? err.message : String(err);
@@ -406,6 +421,58 @@ async function fetchTranscript(
   }
 }
 
+/**
+ * Ask a small model whether an unclear video is study or entertainment.
+ * Returns null when the classifier is unavailable, so the caller can decide.
+ */
+async function classifyVideoWithAI(
+  info: Parameters<typeof buildVideoClassifierMessages>[0]
+): Promise<"educational" | "entertainment" | null> {
+  const key = process.env.GROQ_API_KEY?.trim() || process.env.VITE_GROQ_API_KEY?.trim();
+  if (!key) return null;
+  try {
+    const resp = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({
+        model: "openai/gpt-oss-20b",
+        messages: buildVideoClassifierMessages(info),
+        temperature: 0,
+        // gpt-oss spends tokens on reasoning first; a tiny cap returns "".
+        max_tokens: 400,
+        reasoning_effort: "low",
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!resp.ok) {
+      console.warn(`[YouTube API] Study classifier HTTP ${resp.status}`);
+      return null;
+    }
+    const data: any = await resp.json();
+    return parseClassifierVerdict(data?.choices?.[0]?.message?.content || "");
+  } catch (err) {
+    console.warn("[YouTube API] Study classifier failed:", err instanceof Error ? err.message : String(err));
+    return null;
+  }
+}
+
+function publicMetadata(m: VideoMetadata) {
+  const { categoryId: _c, tags: _t, description: _d, ...rest } = m;
+  return rest;
+}
+
+function blockedResponse(m: VideoMetadata): TranscriptResponse {
+  return {
+    ...publicMetadata(m),
+    hasTranscript: false,
+    transcript: "",
+    segments: [],
+    transcriptSource: "none",
+    error: BLOCKED_VIDEO_MESSAGE,
+    blocked: true,
+  };
+}
+
 export default async function handler(req: any, res: any) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
@@ -477,13 +544,36 @@ export default async function handler(req: any, res: any) {
       } as TranscriptResponse);
     }
 
+    // ── Study-only gate, part 1: obvious songs/trailers/dramas are refused
+    // before spending a transcript call on them.
+    const quickVerdict = classifyVideoHeuristic(metadata);
+    if (quickVerdict === "entertainment") {
+      console.log(`[YouTube API] Blocked as entertainment (heuristic): ${videoId}`);
+      return res.status(200).json(blockedResponse(metadata));
+    }
+
     // Attempt to fetch transcript
     const transcriptData = await fetchTranscript(videoId, apiKey);
+
+    // ── Study-only gate, part 2: unclear videos go to a small AI classifier
+    // with the transcript as evidence. If the classifier is down we let the
+    // video through: the study-only policy in groq.ts still stops the summary
+    // from treating a song as study material.
+    if (quickVerdict === "unsure") {
+      const aiVerdict = await classifyVideoWithAI({
+        ...metadata,
+        transcript: transcriptData?.transcript || "",
+      });
+      if (aiVerdict === "entertainment") {
+        console.log(`[YouTube API] Blocked as entertainment (classifier): ${videoId}`);
+        return res.status(200).json(blockedResponse(metadata));
+      }
+    }
 
     if (!transcriptData) {
       // No transcript available - return metadata only with 200 status
       return res.status(200).json({
-        ...metadata,
+        ...publicMetadata(metadata),
         hasTranscript: false,
         transcript: "",
         segments: [],
@@ -494,7 +584,7 @@ export default async function handler(req: any, res: any) {
 
     // Success: return full data with transcript
     return res.status(200).json({
-      ...metadata,
+      ...publicMetadata(metadata),
       hasTranscript: true,
       transcript: transcriptData.transcript,
       segments: transcriptData.segments,

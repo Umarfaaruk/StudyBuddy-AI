@@ -286,7 +286,7 @@ ${materialContent}`;
       
       // Check for API errors in response body
       if (videoData.error) {
-        toast.error(`Error fetching video: ${videoData.error}`);
+        toast.error(videoData.blocked ? videoData.error : `Error fetching video: ${videoData.error}`);
         setYoutubeGenerating(false);
         return;
       }

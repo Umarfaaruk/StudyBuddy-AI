@@ -8,8 +8,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { aiStream, aiVisionComplete, ChatMessage } from "@/lib/aiService";
 import { compressImage } from "@/lib/imageUtils";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import AIMarkdown from "@/components/AIMarkdown";
+import { AI_MODEL_LABEL } from "@/lib/modelLabel";
 import { getTutorStyleInstruction } from "@/lib/appSettings";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -416,7 +416,7 @@ const DoubtInput = () => {
                 ) : msg.content ? (
                   <div className="relative group">
                     <div className="prose prose-sm max-w-none [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
+                      <AIMarkdown>{msg.content}</AIMarkdown>
                     </div>
                     <button
                       onClick={() => handleCopy(msg.content, idx)}
@@ -546,7 +546,7 @@ const DoubtInput = () => {
           </div>
         </div>
         <p className="text-[10px] text-muted-foreground text-center mt-2">
-          Powered by Llama 3 via Groq · Ask follow-up questions for deeper understanding
+          Powered by {AI_MODEL_LABEL} · Ask follow-up questions for deeper understanding
         </p>
       </div>
     </div>
