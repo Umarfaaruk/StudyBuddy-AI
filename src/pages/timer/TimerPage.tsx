@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase";
 import { useQuery } from "@tanstack/react-query";
 import { calculateProductivityScore, getConsistencyMetrics, getPerformanceBreakdown } from "@/lib/analytics";
 import { toDateKey } from "@/lib/utils";
+import { studySessionXp } from "@/lib/xpRules";
 
 interface StudySession {
   id: string;
@@ -564,7 +565,7 @@ const TimerPage = () => {
                             })}
                           </p>
                           <p className="text-sm text-muted-foreground">
-                            {formatTime(session.duration_seconds)} • XP earned: +{Math.floor((session.duration_seconds / 60) * 5)}
+                            {formatTime(session.duration_seconds)} • XP earned: up to +{studySessionXp(session.duration_seconds)}
                           </p>
                         </div>
                       </div>
@@ -595,8 +596,9 @@ const TimerPage = () => {
             <li>✓ The timer automatically pauses when you switch tabs or minimize the browser</li>
             <li>✓ If you don't return within 30 seconds, your session is auto-saved</li>
             <li>✓ Your session is saved securely (minimum 5 seconds)</li>
-            <li>✓ You earn 5 XP per minute of study time</li>
-            <li>✓ Consistent daily study builds your streak!</li>
+            <li>✓ Study time earns 1 XP a minute (up to 60 XP a day). Most XP comes from correct quiz answers, improving weak chapters and beating your mock score</li>
+            <li>✓ Consistent daily study builds your streak! Miss one day and a streak freeze saves it (refills weekly)</li>
+            <li>✓ After a long stretch with no activity we'll ask if you're still studying. No answer in 2 minutes pauses the timer. Watching a video counts as studying</li>
             <li>✓ If you refresh the page, your session will be recovered automatically</li>
           </ul>
         </CardContent>

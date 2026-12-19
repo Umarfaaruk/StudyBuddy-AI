@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { weekStart, daysUntilWeeklyReset } from "@/lib/xpRules";
 import { fetchFriendRecords, friendStatusFor, sendFriendRequest, acceptFriendRequest, type FriendRecord } from "@/lib/friends";
 
 /* ── Profile preview modal (opened from the leaderboard / search) ───────── */
@@ -100,7 +101,9 @@ const Leaderboard = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<"global" | "friends">("global");
-  const [timeFilter, setTimeFilter] = useState<'today' | 'week' | 'all'>('all');
+  const [timeFilter, setTimeFilter] = useState<'today' | 'week' | 'all'>('week');
+  // The board opens on "This week" and starts fresh every Monday, so a student
+  // who joins late can still win a week; all-time stays one tap away.
   const [search, setSearch] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [searching, setSearching] = useState(false);
@@ -195,10 +198,7 @@ const Leaderboard = () => {
       if (timeFilter === "today") {
         thr = new Date(); thr.setHours(0, 0, 0, 0);
       } else if (timeFilter === "week") {
-        thr = new Date();
-        const day = thr.getDay();
-        thr.setDate(thr.getDate() - (day === 0 ? 6 : day - 1));
-        thr.setHours(0, 0, 0, 0);
+        thr = weekStart();
       }
 
       // Aggregate XP per user from the event log, DE-DUPLICATING identical
@@ -394,7 +394,11 @@ const Leaderboard = () => {
           {timeFilter === "today" ? (
             <span><b className="text-gray-700">{activeCount}</b> student{activeCount === 1 ? "" : "s"} active today</span>
           ) : timeFilter === "week" ? (
-            <span><b className="text-gray-700">{activeCount}</b> student{activeCount === 1 ? "" : "s"} active this week</span>
+            <span>
+              <b className="text-gray-700">{activeCount}</b> student{activeCount === 1 ? "" : "s"} active this week
+              <span className="mx-1.5">·</span>
+              Resets Monday ({daysUntilWeeklyReset()} day{daysUntilWeeklyReset() === 1 ? "" : "s"} left)
+            </span>
           ) : (
             <span><b className="text-gray-700">{activeCount}</b> student{activeCount === 1 ? "" : "s"} have earned XP</span>
           )}

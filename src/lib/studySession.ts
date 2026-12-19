@@ -1,24 +1,23 @@
 import { supabase } from "@/lib/supabase";
 import { toDateKey } from "@/lib/utils";
+import { studySessionXp, nextStreak } from "@/lib/xpRules";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface StreakData {
   current_streak: number;
   longest_streak: number;
   last_study_date: string | null;
+  /** Present only once migration 0022 has run. */
+  last_freeze_date?: string | null;
 }
 
-interface SaveSessionResult {
+export interface SaveSessionResult {
   xp: number;
   newStreak: number;
+  /** True when a streak freeze covered yesterday. */
+  freezeUsed?: boolean;
 }
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-const dayDiff = (a: string, b: string) => {
-  const first = new Date(`${a}T00:00:00Z`).getTime();
-  const second = new Date(`${b}T00:00:00Z`).getTime();
-  return Math.round((first - second) / DAY_MS);
-};
 
 /**
  * Wraps any promise with a timeout, so a hung request can't freeze the UI
@@ -139,7 +138,6 @@ export async function saveStudySession(
   currentStreak: StreakData | null,
   topicId?: string | null
 ): Promise<SaveSessionResult> {
-  const xp = Math.floor(durationSeconds / 60) * 5;
   const now = new Date();
   const todayKey = toDateKey(now);
 
@@ -180,6 +178,21 @@ export async function saveStudySession(
 
   // ── NON-CRITICAL: XP + Streak (run in parallel, never block the result) ──
   let newStreak = 1;
+  let freezeUsed = false;
+
+  // Study time pays 1 XP a minute up to a daily cap (see xpRules.ts), so a
+  // timer left running is not worth more than real practice. add_xp() enforces
+  // the same cap server-side once migration 0022 is applied.
+  const midnight = new Date(now);
+  midnight.setHours(0, 0, 0, 0);
+  const { data: todayRows } = await sbQuiet<{ xp_amount: number }[]>(
+    supabase.from("xp_logs").select("xp_amount")
+      .eq("user_id", userId).eq("source_type", "study_session")
+      .gte("created_at", midnight.toISOString()),
+    "read today's study XP"
+  );
+  const earnedToday = (todayRows ?? []).reduce((sum, r) => sum + (Number(r.xp_amount) || 0), 0);
+  const xp = studySessionXp(durationSeconds, earnedToday);
 
   const [, streakResult] = await Promise.allSettled([
     // add_xp() RPC inserts the xp_log AND bumps profiles.total_xp atomically,
@@ -207,33 +220,34 @@ export async function saveStudySession(
         last_study_date: null,
       };
 
-      let calculatedStreak = streakData.current_streak ?? 0;
-      const lastDate = streakData.last_study_date;
+      // The freeze column only exists after migration 0022. Until then the
+      // row has no such key, freezes stay off and the upsert never names the
+      // column (which would make the whole write fail).
+      const freezeSupported = !!streakRow && "last_freeze_date" in streakRow;
+      const next = nextStreak({
+        current: streakData.current_streak ?? 0,
+        longest: streakData.longest_streak ?? 0,
+        lastStudyDate: streakData.last_study_date,
+        lastFreezeDate: streakData.last_freeze_date ?? null,
+        freezeSupported,
+      }, todayKey);
 
-      if (!lastDate) {
-        calculatedStreak = 1;
-      } else {
-        const diff = dayDiff(todayKey, lastDate);
-        if (diff === 0) calculatedStreak = streakData.current_streak ?? 0;
-        else if (diff === 1) calculatedStreak = (streakData.current_streak ?? 0) + 1;
-        else calculatedStreak = 1;
-      }
+      const row: Record<string, unknown> = {
+        user_id: userId,
+        current_streak: next.current,
+        longest_streak: next.longest,
+        last_study_date: todayKey,
+        updated_at: new Date().toISOString(),
+      };
+      if (next.freezeUsedOn) row.last_freeze_date = next.freezeUsedOn;
 
-      await sbQuiet(
-        supabase.from("user_streaks").upsert(
-          {
-            user_id: userId,
-            current_streak: calculatedStreak,
-            longest_streak: Math.max(streakData.longest_streak ?? 0, calculatedStreak),
-            last_study_date: todayKey,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "user_id" }
-        ),
+      const { error: writeError } = await sbQuiet(
+        supabase.from("user_streaks").upsert(row, { onConflict: "user_id" }),
         "write user_streaks"
       );
+      if (next.freezeUsedOn && !writeError) freezeUsed = true;
 
-      return calculatedStreak;
+      return next.current;
     })(),
   ]);
 
@@ -243,7 +257,7 @@ export async function saveStudySession(
     newStreak = currentStreak.current_streak;
   }
 
-  return { xp, newStreak };
+  return { xp, newStreak, freezeUsed };
 }
 
 /**
