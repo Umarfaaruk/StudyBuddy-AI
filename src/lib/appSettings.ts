@@ -33,6 +33,8 @@ let currentUid: string | null = null;
 
 /** In-memory copy per user: prompt builders read this, never only localStorage. */
 const memory = new Map<string, AppSettings>();
+/** Whether the in-memory copy still has to reach the account. */
+const memoryPending = new Map<string, boolean>();
 /** Bumped by every save, so a load that started earlier cannot overwrite it. */
 const saveVersion = new Map<string, number>();
 /** One in-flight load per user, so callers can wait for it. */
@@ -72,6 +74,7 @@ function readCache(uid: string): CachedEntry | null {
 
 function remember(uid: string, settings: AppSettings, pending: boolean) {
   memory.set(uid, settings);
+  memoryPending.set(uid, pending);
   try {
     localStorage.setItem(storageKey(uid), JSON.stringify({ settings, pending }));
   } catch {
@@ -100,14 +103,22 @@ async function upload(uid: string, s: AppSettings): Promise<boolean> {
 
 async function loadInner(uid: string): Promise<AppSettings> {
   const versionAtStart = saveVersion.get(uid) ?? 0;
-  const cached = readCache(uid);
+  // This tab's in-memory copy is the newest local state: localStorage can lag
+  // behind it when a cache write failed, so only fall back to storage when
+  // nothing is in memory yet.
+  const stored = readCache(uid);
+  const cached: CachedEntry | null = memory.has(uid)
+    ? { settings: memory.get(uid)!, pending: memoryPending.get(uid) ?? false }
+    : stored;
 
   // A local change that never reached the account wins: push it up first
   // instead of letting older account data overwrite it.
   if (cached?.pending) {
-    memory.set(uid, cached.settings);
-    if (await upload(uid, cached.settings)) {
-      if ((saveVersion.get(uid) ?? 0) === versionAtStart) remember(uid, cached.settings, false);
+    const local = cached.settings;
+    memory.set(uid, local);
+    memoryPending.set(uid, true);
+    if (await upload(uid, local)) {
+      if ((saveVersion.get(uid) ?? 0) === versionAtStart && memory.get(uid) === local) remember(uid, local, false);
     }
     return getCachedAppSettings(uid);
   }

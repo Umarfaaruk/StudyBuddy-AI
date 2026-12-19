@@ -251,17 +251,24 @@ const Settings = () => {
   // Controls stay disabled until the saved values arrive, so an early click
   // can neither save defaults over them nor be overwritten by a late load.
   const [settingsLoaded, setSettingsLoaded] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  // Load once per signed-in account. A new `user` object for the same account
+  // (token refresh) must not reload and overwrite edits made since.
+  const settingsLoadedFor = useRef<string | null>(null);
+  const uid = user?.uid ?? null;
   useEffect(() => {
-    if (!user) return;
+    if (!uid || settingsLoadedFor.current === uid) return;
     let cancelled = false;
-    loadAppSettings(user.uid).then((s) => {
+    setSettingsLoaded(false);
+    loadAppSettings(uid).then((s) => {
       if (cancelled) return;
+      settingsLoadedFor.current = uid;
       setAppSettings(s);
       setSavedSettings(s);
       setSettingsLoaded(true);
     });
     return () => { cancelled = true; };
-  }, [user]);
+  }, [uid]);
   const tutorTone = appSettings.tutorTone;
   const socraticMethod = appSettings.socratic;
   const setTutorTone = (t: TutorTone) => setAppSettings((p) => ({ ...p, tutorTone: t }));
@@ -271,7 +278,9 @@ const Settings = () => {
   // Only the notification part is saved here: unsaved tutor edits on the
   // Profile tab stay a draft that Cancel can still discard.
   const toggleNotification = async (key: keyof AppSettings["notifications"]) => {
-    if (!user || !settingsLoaded) return;
+    // Blocked while a profile save runs, so its settings snapshot can't land
+    // after (and undo) this toggle.
+    if (!user || !settingsLoaded || isSaving) return;
     const notifications = { ...appSettings.notifications, [key]: !appSettings.notifications[key] };
     const nextSaved = { ...savedSettings, notifications };
     setAppSettings((p) => ({ ...p, notifications }));
@@ -279,7 +288,6 @@ const Settings = () => {
     const synced = await saveAppSettings(user.uid, nextSaved);
     if (!synced) toast.message("Saved on this device", { description: "It will sync to your account once the update is live." });
   };
-  const [isSaving, setIsSaving] = useState(false);
 
   const handleSaveProfile = async () => {
     if (!user || !settingsLoaded) return;
@@ -570,7 +578,7 @@ const Settings = () => {
                     aria-checked={appSettings.notifications[n.key]}
                     aria-label={n.label}
                     onClick={() => toggleNotification(n.key)}
-                    disabled={!settingsLoaded}
+                    disabled={!settingsLoaded || isSaving}
                     className={`h-6 w-11 rounded-full transition-colors ${
                       appSettings.notifications[n.key] ? "bg-primary" : "bg-muted"
                     }`}

@@ -102,7 +102,6 @@ export function useExamPrepOverview() {
               .from("syllabus_nodes")
               .select("id, exam_track_id, parent_id, level, name, code, position, weightage, content")
               .eq("exam_track_id", track)
-              .in("level", ["subject", "chapter"])
               .order("position"),
           []
         ),
@@ -139,10 +138,14 @@ export function useExamPrepOverview() {
         ),
         (async () => {
           try {
+            // Filter by exam in the query (inner join), so the limit applies
+            // to this exam's reviews and older ones from another exam can't
+            // crowd them out.
             const { data, error } = await supabase
               .from("concept_reviews")
-              .select("syllabus_node_id")
+              .select("syllabus_node_id, syllabus_nodes!inner(exam_track_id)")
               .eq("user_id", uid)
+              .eq("syllabus_nodes.exam_track_id", track)
               .lte("next_due_at", nowIso)
               .order("next_due_at", { ascending: true })
               .limit(500);
@@ -175,11 +178,13 @@ export function useExamPrepOverview() {
       const chapters: SyllabusNode[] = [];
       for (const n of nodes) {
         if (n.level === "subject") subjectsById.set(n.id, n);
-        else chapters.push(n);
+        else if (n.level === "chapter") chapters.push(n);
       }
       const masteryByNode = new Map(mastery.map((m) => [m.syllabus_node_id, m]));
       const chapterIds = new Set(chapters.map((c) => c.id));
 
+      // trackNodeIds includes topic nodes, so topic-level reviews and plan
+      // blocks of this exam count too.
       // Everything below counts only toward the selected exam: after a switch
       // from JEE to NEET, JEE reviews, plan blocks and mocks must not mark NEET
       // steps done or link to JEE chapters (practice would find no questions).
