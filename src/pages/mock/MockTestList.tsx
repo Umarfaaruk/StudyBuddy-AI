@@ -150,7 +150,7 @@ const MockTestList = () => {
             <Link
               key={t.id}
               to={`/mock/${t.id}`}
-              className="block rounded-xl border border-border bg-card p-4 hover:border-primary/40 transition-colors"
+              className="block rounded-xl border border-border bg-card p-4 card-interactive"
             >
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">

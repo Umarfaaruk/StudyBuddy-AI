@@ -12,6 +12,7 @@ import ScrollToHash from "@/components/ScrollToHash";
 import AppLayout from "./components/layout/AppLayout";
 
 import { lazy, Suspense, type ComponentType } from "react";
+import { MotionConfig } from "framer-motion";
 
 /**
  * Wrap a lazy import so a STALE CHUNK auto-recovers. After a new deploy, the
@@ -90,6 +91,7 @@ const DiagnosticFlow = lazyWithReload(() => import("./pages/diagnostic/Diagnosti
 const DiagnosticResults = lazyWithReload(() => import("./pages/diagnostic/DiagnosticResults"));
 const PracticeSession = lazyWithReload(() => import("./pages/practice/PracticeSession"));
 const DynamicOnboarding = lazyWithReload(() => import("./pages/onboarding/DynamicOnboarding"));
+const ExamPrep = lazyWithReload(() => import("./pages/ExamPrep"));
 const MockTestList = lazyWithReload(() => import("./pages/mock/MockTestList"));
 const MockTestSession = lazyWithReload(() => import("./pages/mock/MockTestSession"));
 const MockTestResults = lazyWithReload(() => import("./pages/mock/MockTestResults"));
@@ -117,7 +119,11 @@ const queryClient = new QueryClient({
   },
 });
 
+// reducedMotion="user": every framer-motion animation in the app honours the
+// OS "reduce motion" setting, matching the CSS rule at the end of index.css
+// (which only reaches CSS animations, not JS-driven ones).
 const App = () => (
+  <MotionConfig reducedMotion="user">
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Sonner />
@@ -176,6 +182,7 @@ const App = () => (
               {/* Protected: App screens with sidebar layout */}
               <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
                 <Route path="/dashboard" element={<ErrorBoundary><Dashboard /></ErrorBoundary>} />
+                <Route path="/exam-prep" element={<ErrorBoundary><ExamPrep /></ErrorBoundary>} />
                 <Route path="/lessons" element={<ErrorBoundary><LessonList /></ErrorBoundary>} />
                 <Route path="/lessons/:id" element={<ErrorBoundary><LessonViewer /></ErrorBoundary>} />
                 <Route path="/doubts" element={<ErrorBoundary><DoubtInput /></ErrorBoundary>} />
@@ -232,6 +239,7 @@ const App = () => (
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
+  </MotionConfig>
 );
 
 export default App;

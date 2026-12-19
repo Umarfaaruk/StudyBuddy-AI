@@ -119,6 +119,7 @@ const Friends = () => {
     },
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ["friendRecords", user?.uid] });
+      queryClient.invalidateQueries({ queryKey: ["friend-records", user?.uid] }); // Leaderboard's copy
       if (res === "sent") toast.success("Friend request sent!");
       else if (res === "exists") toast.info("Already connected or request pending.");
     },
@@ -130,6 +131,7 @@ const Friends = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["friendRecords", user?.uid] });
+      queryClient.invalidateQueries({ queryKey: ["friend-records", user?.uid] }); // Leaderboard's copy
       toast.success("You're now friends!");
     },
   });
@@ -140,6 +142,7 @@ const Friends = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["friendRecords", user?.uid] });
+      queryClient.invalidateQueries({ queryKey: ["friend-records", user?.uid] }); // Leaderboard's copy
       toast.success("Removed");
     }
   });

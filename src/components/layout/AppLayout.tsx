@@ -4,7 +4,7 @@ import {
   LayoutDashboard, BookOpen, MessageCircleQuestion, Trophy,
   BarChart3, Upload, Settings, User, Gamepad2, Bot,
   Focus, X, Menu, ShieldCheck, ChevronLeft, ChevronRight,
-  Stethoscope, FileText,
+  Stethoscope, FileText, GraduationCap,
 } from "lucide-react";
 import { useDeepFocus } from "@/hooks/useDeepFocus";
 import GlobalTimer from "@/components/GlobalTimer";
@@ -15,6 +15,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
 import BrandMark from "@/components/BrandMark";
+import { loadAppSettings } from "@/lib/appSettings";
 
 /**
  * Primary navigation.
@@ -27,6 +28,7 @@ import BrandMark from "@/components/BrandMark";
  */
 const sidebarLinks = [
   { to: "/dashboard", icon: LayoutDashboard, label: "Home" },
+  { to: "/exam-prep", icon: GraduationCap, label: "Exam Prep" },
   { to: "/diagnostic", icon: Stethoscope, label: "Diagnostic" },
   { to: "/mock", icon: FileText, label: "Mock Tests" },
   { to: "/lessons", icon: BookOpen, label: "Academy" },
@@ -45,7 +47,7 @@ const librarySidebarLinks = [
 const mobileNavLinks = [
   { to: "/dashboard", icon: LayoutDashboard, label: "Home" },
   { to: "/lessons", icon: BookOpen, label: "Academy" },
-  { to: "/mock", icon: FileText, label: "Mocks" },
+  { to: "/exam-prep", icon: GraduationCap, label: "Prep" },
   { to: "/doubts", icon: MessageCircleQuestion, label: "Ask" },
   { to: "/tools", icon: Bot, label: "AI Tutor" },
 ];
@@ -109,6 +111,12 @@ const AppLayout = () => {
       return newVal;
     });
   };
+
+  // Warm the tutor/notification settings cache so the AI tutors pick up the
+  // student's tone and Socratic preference on their first message.
+  useEffect(() => {
+    if (user?.uid) void loadAppSettings(user.uid);
+  }, [user?.uid]);
 
   // Always close the mobile drawer when the route changes (covers tapping a link).
   useEffect(() => {

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { authCopy } from "@/content/examPrepCopy";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -97,18 +98,14 @@ const Signup = () => {
 
         <div className="relative z-10 space-y-6">
           <h1 className="text-4xl font-bold text-highlight tracking-tight leading-tight font-display">
-            Begin your journey<br />to smarter studying.
+            {authCopy.signupHeadline}
           </h1>
           <p className="text-soft text-lg max-w-md leading-relaxed">
-            Join thousands of students using AI to learn faster, retain more, and achieve their goals.
+            {authCopy.signupSubheadline}
           </p>
 
           <div className="space-y-3 pt-2">
-            {[
-              "AI-powered tutoring on any subject",
-              "Personalized quizzes & progress tracking",
-              "Compete with friends on leaderboards",
-            ].map((t) => (
+            {authCopy.signupBullets.map((t) => (
               <div key={t} className="flex items-center gap-3">
                 <CheckCircle2 className="h-5 w-5 text-success flex-shrink-0" />
                 <span className="text-soft text-sm">{t}</span>

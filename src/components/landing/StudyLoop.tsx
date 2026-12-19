@@ -4,20 +4,20 @@ const steps = [
   {
     icon: BookOpen,
     step: "01",
-    title: "Learn with AI",
-    description: "Ask questions, upload materials, and get instant explanations tailored to your level.",
+    title: "Diagnose",
+    description: "Take the adaptive diagnostic and see which chapters of your syllabus are costing you marks.",
   },
   {
     icon: Target,
     step: "02",
-    title: "Practice & Strengthen",
-    description: "Take adaptive quizzes that focus on your weak areas and reinforce what you know.",
+    title: "Practise & Revise",
+    description: "Follow a plan paced to your exam date, drill weak chapters and revise before you forget.",
   },
   {
     icon: TrendingUp,
     step: "03",
-    title: "Track & Compete",
-    description: "Monitor your progress, earn XP, and climb leaderboards with friends.",
+    title: "Test & Improve",
+    description: "Sit timed mock tests, watch your score trend climb, and see your readiness grow.",
   },
 ];
 
@@ -27,7 +27,7 @@ const StudyLoop = () => (
       <div className="text-center max-w-2xl mx-auto mb-16">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#29ABE2] mb-4">The Study Loop</p>
         <h2 className="text-3xl md:text-4xl font-bold text-white tracking-tight">
-          A Smarter Way to Study Daily.
+          A Smarter Way to Prepare.
         </h2>
       </div>
 

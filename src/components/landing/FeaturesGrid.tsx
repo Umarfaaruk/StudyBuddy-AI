@@ -1,37 +1,47 @@
-import { Brain, Zap, Timer, BarChart3, Upload, Compass } from "lucide-react";
+import { Stethoscope, FileText, Bot, Repeat, CalendarDays, Camera } from "lucide-react";
 import DecryptedText from "@/components/ui/DecryptedText";
 import { MagicBento } from "@/components/ui/MagicBento";
 
+/**
+ * Exam-prep features first: these are what the app is now built around
+ * (JEE Main, NEET, GATE CS / ECE), and each one maps to a real screen.
+ */
 const features = [
   {
-    icon: Brain,
-    title: "AI Homework Solver",
-    description: "Get step-by-step solutions and explanations for any problem, powered by advanced AI models.",
+    icon: Stethoscope,
+    title: "Adaptive Diagnostic",
+    description: "A 20-question test that adapts as you answer and shows exactly which chapters are costing you marks.",
+    label: "Diagnose",
   },
   {
-    icon: Zap,
-    title: "Smart Quiz Engine",
-    description: "Auto-generated quizzes that adapt to your knowledge gaps and strengthen weak areas.",
+    icon: CalendarDays,
+    title: "Plan to Your Exam Date",
+    description: "A day-by-day study plan built from your weak chapters and paced to the days you have left.",
+    label: "Plan",
   },
   {
-    icon: Timer,
-    title: "Study Timer & Streaks",
-    description: "Build consistent habits with timed study sessions and motivating daily streaks.",
+    icon: Repeat,
+    title: "Spaced Revision",
+    description: "Chapters come back for review right before you would forget them, so practice actually sticks.",
+    label: "Revise",
   },
   {
-    icon: BarChart3,
-    title: "Progress Tracking",
-    description: "Visualize your improvement over time with detailed analytics and mastery indicators.",
+    icon: FileText,
+    title: "Timed Mock Tests",
+    description: "Exam-condition papers with a refresh-proof clock, percentile and a score trend across attempts.",
+    label: "Test",
   },
   {
-    icon: Upload,
-    title: "Material Upload Learning",
-    description: "Upload notes, PDFs, or textbooks — AI reads and creates study material from your content.",
+    icon: Bot,
+    title: "Syllabus-Grounded AI Tutor",
+    description: "Answers cite the official syllabus for your exam instead of generic internet explanations.",
+    label: "Learn",
   },
   {
-    icon: Compass,
-    title: "Personalized Recommendations",
-    description: "AI analyzes your performance to suggest exactly what to study next for maximum growth.",
+    icon: Camera,
+    title: "Snap a Doubt",
+    description: "Photograph any question and get a step-by-step solution, saved to your doubt history.",
+    label: "Solve",
   },
 ];
 
@@ -41,11 +51,11 @@ const FeaturesGrid = () => (
       <div className="text-center max-w-2xl mx-auto mb-16">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent mb-4">Core Features</p>
         <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4 tracking-tight">
-          Everything you need to study smarter
+          Everything you need to crack your exam
         </h2>
         <div className="text-muted-foreground text-lg min-h-[3.5rem]">
           <DecryptedText 
-            text="A complete toolkit designed to transform how you learn, practice, and grow." 
+            text="Diagnose, plan, revise and test, all built around the official JEE, NEET and GATE syllabus." 
             animateOn="view" 
             revealDirection="start" 
             sequential 
@@ -58,8 +68,7 @@ const FeaturesGrid = () => (
         <MagicBento
           cards={features.map(f => ({ 
             ...f, 
-            color: 'hsl(var(--card))',
-            label: 'Study Tool'
+            color: 'hsl(var(--card))'
           }))}
           textAutoHide={true}
           enableStars={true}

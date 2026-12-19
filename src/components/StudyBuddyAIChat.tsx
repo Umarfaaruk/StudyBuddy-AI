@@ -6,6 +6,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { supabase } from "@/lib/supabase";
 import { useDraggable } from "@/hooks/useDraggable";
+import { getTutorStyleInstruction } from "@/lib/appSettings";
 
 interface Message {
   role: "user" | "assistant";
@@ -135,7 +136,7 @@ const StudyBuddyAIChat = () => {
       const isFeedback = /feedback|suggestion|improve|bug|issue|problem|complaint/i.test(userMsg);
 
       const apiMessages = [
-        { role: "system" as const, content: SYSTEM_PROMPT },
+        { role: "system" as const, content: SYSTEM_PROMPT + (await getTutorStyleInstruction()) },
         ...messages.map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
         { role: "user" as const, content: userMsg },
       ];
@@ -355,9 +356,9 @@ const StudyBuddyAIChat = () => {
     setInput("");
     setIsLoading(true);
 
-    aiComplete({
+    getTutorStyleInstruction().then((style) => aiComplete({
       messages: [
-        { role: "system", content: SYSTEM_PROMPT },
+        { role: "system", content: SYSTEM_PROMPT + style },
         ...messages.map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
         { role: "user", content: prompt },
       ],
@@ -373,7 +374,7 @@ const StudyBuddyAIChat = () => {
           { role: "assistant", content: "Sorry, something went wrong. Please try again. 🙏" },
         ]);
       })
-      .finally(() => setIsLoading(false));
+      .finally(() => setIsLoading(false)));
   }
 };
 
