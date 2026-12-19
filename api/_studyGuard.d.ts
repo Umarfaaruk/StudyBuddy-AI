@@ -30,3 +30,5 @@ export declare function buildMaterialClassifierMessages(material: {
 export declare const STUDY_REFUSAL_MESSAGE: string;
 export declare function isEntertainmentAsk(messages: unknown): boolean;
 export declare function isEntertainmentQuery(query: string): boolean;
+export declare const MATERIAL_CLASSIFIER_PREFIX: string;
+export declare function isMaterialClassifierRequest(messages: unknown): boolean;
