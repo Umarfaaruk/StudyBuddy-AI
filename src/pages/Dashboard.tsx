@@ -99,6 +99,10 @@ const Dashboard = () => {
     return () => { active = false; supabase.removeChannel(channel); };
   }, [selectedComplaint, isDetailModalOpen]);
 
+  // Once an issue is fixed (status "Resolved") it drops off the dashboard list,
+  // so students only see reports that still need attention.
+  const openComplaints = myComplaints.filter((c) => c.status !== "Resolved");
+  const resolvedCount = myComplaints.length - openComplaints.length;
   const activeDetailComplaint = myComplaints.find(c => c.id === selectedComplaint?.id) || selectedComplaint;
 
   const {
@@ -443,9 +447,9 @@ const Dashboard = () => {
               </div>
             ))}
           </div>
-        ) : myComplaints.length > 0 ? (
+        ) : openComplaints.length > 0 ? (
           <div className="space-y-3">
-            {myComplaints.map((c) => {
+            {openComplaints.map((c) => {
               const statusColors: Record<string, string> = {
                 "Pending": "bg-yellow-500/10 text-yellow-500 border border-yellow-500/20",
                 "Under Review": "bg-blue-500/10 text-blue-400 border border-blue-500/20",
@@ -495,6 +499,13 @@ const Dashboard = () => {
                 </button>
               );
             })}
+          </div>
+        ) : resolvedCount > 0 ? (
+          <div className="text-center py-8">
+            <div className="text-4xl mb-3">✅</div>
+            <div className="text-sm text-muted-foreground">
+              All your reported issues have been fixed. Thank you for helping us improve!
+            </div>
           </div>
         ) : (
           <div className="text-center py-8">

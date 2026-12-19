@@ -6,6 +6,8 @@ import AIMarkdown from "@/components/AIMarkdown";
 import { supabase } from "@/lib/supabase";
 import { useDraggable } from "@/hooks/useDraggable";
 import { getTutorStyleInstruction } from "@/lib/appSettings";
+import { containsProfanity, PROFANITY_MESSAGE } from "@/lib/profanity";
+import { toast } from "sonner";
 
 interface Message {
   role: "user" | "assistant";
@@ -126,6 +128,10 @@ const StudyBuddyAIChat = () => {
     if (!input.trim() || isLoading) return;
 
     const userMsg = input.trim();
+    if (containsProfanity(userMsg)) {
+      toast.error(PROFANITY_MESSAGE);
+      return;
+    }
     setInput("");
     setMessages((prev) => [...prev, { role: "user", content: userMsg }]);
     setIsLoading(true);
