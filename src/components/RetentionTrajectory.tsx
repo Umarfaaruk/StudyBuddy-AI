@@ -30,7 +30,9 @@ const RetentionTrajectory = ({ data }: { data: RetentionPoint[] }) => {
             <div className="text-lg font-bold text-foreground leading-none tabular-nums">
               {avgAccuracy === null ? "—" : `${avgAccuracy}%`}
             </div>
-            <div className="text-[11px] text-muted-foreground mt-0.5">avg accuracy</div>
+            <div className="text-[11px] text-muted-foreground mt-0.5">
+              {avgAccuracy === null ? "no quizzes yet" : "avg accuracy"}
+            </div>
           </div>
           <div className="h-8 w-px bg-border" />
           <div className="text-right">

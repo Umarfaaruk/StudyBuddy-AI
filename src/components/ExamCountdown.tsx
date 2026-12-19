@@ -13,7 +13,7 @@ import { dashboardCopy, fillCopy } from "@/content/examPrepCopy";
  *
  * Three states, all handled — a countdown that silently renders nothing when
  * data is missing is worse than one that prompts the student to fix it:
- *   • no track chosen      → prompt to pick one (links to onboarding)
+ *   • no track chosen      → prompt to pick one (links to the Exam Prep picker)
  *   • track, but no date   → show the track alone, no fake number
  *   • track + date         → days remaining, styled urgent under the threshold
  */
@@ -28,7 +28,7 @@ const ExamCountdown = () => {
   if (!data?.track) {
     return (
       <Link
-        to="/onboarding"
+        to="/exam-prep"
         className="inline-flex items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2 text-sm text-muted-foreground hover:border-primary/40 hover:text-foreground transition-colors"
       >
         <GraduationCap className="h-4 w-4" />
