@@ -17,7 +17,7 @@
  */
 
 import { requireAuth } from "./_verifyToken.js";
-import { STUDY_ONLY_POLICY, STUDY_REFUSAL_MESSAGE, isEntertainmentAsk } from "./_studyGuard.js";
+import { STUDY_ONLY_POLICY, STUDY_REFUSAL_MESSAGE, isEntertainmentAsk, isMaterialClassifierRequest } from "./_studyGuard.js";
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 
@@ -230,9 +230,11 @@ export default async function handler(req: any, res: any) {
 
     // ── Study-only gate: plain entertainment asks get the refusal directly ──
     // Classifier calls (purpose "classify") carry document excerpts, not typed
-    // asks, so the keyword gate would misread them. The model still gets the
-    // study-only policy below, so skipping the gate grants nothing extra.
-    if (purpose !== "classify" && isEntertainmentAsk(messages)) {
+    // asks, so the keyword gate would misread them. Only a request shaped
+    // exactly like the classifier's skips it, and the model still gets the
+    // study-only policy below.
+    const isClassifier = purpose === "classify" && isMaterialClassifierRequest(messages);
+    if (!isClassifier && isEntertainmentAsk(messages)) {
       return sendStudyRefusal(res, requestedModel, stream);
     }
 

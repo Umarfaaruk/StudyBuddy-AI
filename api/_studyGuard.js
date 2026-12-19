@@ -185,6 +185,27 @@ export function classifyFileNameHeuristic(fileName) {
  * Messages for the AI check on an uploaded study material.
  * @param {{ fileName?: string, text?: string }} material
  */
+/** Opening of the material classifier's system prompt; groq.ts checks it. */
+export const MATERIAL_CLASSIFIER_PREFIX = "You check files students upload to a study app.";
+
+/**
+ * True only for a request shaped exactly like buildMaterialClassifierMessages,
+ * so purpose "classify" cannot be used to slip a normal chat past the gate.
+ * @param {unknown} messages
+ */
+export function isMaterialClassifierRequest(messages) {
+  return (
+    Array.isArray(messages) &&
+    messages.length === 2 &&
+    messages[0]?.role === "system" &&
+    typeof messages[0]?.content === "string" &&
+    messages[0].content.startsWith(MATERIAL_CLASSIFIER_PREFIX) &&
+    messages[1]?.role === "user" &&
+    typeof messages[1]?.content === "string" &&
+    messages[1].content.startsWith("File name: ")
+  );
+}
+
 export function buildMaterialClassifierMessages(material) {
   return [
     {

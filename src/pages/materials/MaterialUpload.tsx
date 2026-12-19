@@ -352,11 +352,19 @@ const MaterialUpload = () => {
               // Leave no half-saved row that looks like real material: blank it
               // and mark it failed so the student can delete it.
               console.error("[Upload] Could not remove rejected material:", deleteError);
-              await supabase.from("materials").update({
+              const { error: updateError } = await supabase.from("materials").update({
                 processing_status: "failed",
                 summary: "Removed: not study material",
                 extracted_text: "",
               }).eq("id", materialId);
+              if (updateError) console.error("[Upload] Could not mark rejected material:", updateError);
+              // Show it as failed locally either way, so it never looks like real material.
+              queryClient.setQueryData<MaterialItem[]>(
+                ["materials", user.uid],
+                (old) => (old || []).map((m) =>
+                  m.id === materialId ? { ...m, processing_status: "failed", summary: "Removed: not study material" } : m
+                )
+              );
               showStudyOnlyWarning(`${file.name}: ${BLOCKED_MATERIAL_MESSAGE} It could not be fully removed, so please delete it from your list.`);
               continue;
             }
