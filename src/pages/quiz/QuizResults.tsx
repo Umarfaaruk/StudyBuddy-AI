@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Trophy, RotateCcw, ArrowRight, Target, TrendingUp, Zap } from "lucide-react";
@@ -6,6 +6,37 @@ import { supabase } from "@/lib/supabase";
 import { must } from "@/lib/dbWrite";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
+import { quizXp, type XpAward } from "@/lib/xpRules";
+
+/**
+ * Identify a question set, so retaking the SAME quiz (React Query re-serves a
+ * generated quiz for 10 minutes) only pays for answers beyond your best.
+ */
+function quizFingerprint(questions: { question?: string }[]): string {
+  const text = questions.map((q) => (q?.question ?? "").trim().toLowerCase()).join("|");
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
+const bestKey = (uid: string, fp: string) => `sb_quiz_best:${uid}:${fp}`;
+
+function readBest(uid: string, fp: string): { correct: number; pct: number } | null {
+  try {
+    const raw = localStorage.getItem(bestKey(uid, fp));
+    if (!raw) return null;
+    const v = JSON.parse(raw);
+    return typeof v?.correct === "number" && typeof v?.pct === "number" ? v : null;
+  } catch { return null; }
+}
+
+function writeBest(uid: string, fp: string, correct: number, pct: number) {
+  try {
+    const prev = readBest(uid, fp);
+    if (prev && prev.correct >= correct) return;
+    localStorage.setItem(bestKey(uid, fp), JSON.stringify({ correct, pct, at: Date.now() }));
+  } catch { /* storage full or blocked: retakes just pay as first attempts */ }
+}
 
 const QuizResults = () => {
   const { state } = useLocation();
@@ -22,7 +53,8 @@ const QuizResults = () => {
   const answers = state?.answers ?? [];
   const timeSeconds = state?.timeSeconds ?? 0;
   const pct = total > 0 ? Math.round((score / total) * 100) : 0;
-  const xp = Math.round(score * 10 + (pct >= 80 ? 20 : 0));
+  // XP is decided after reading the previous best and the topic's history.
+  const [award, setAward] = useState<XpAward | null>(null);
 
   // Save attempt + award XP + update topic progress
   useEffect(() => {
@@ -31,6 +63,27 @@ const QuizResults = () => {
 
     const save = async () => {
       try {
+        // Read the topic's history BEFORE this attempt changes it: it decides
+        // the weak-chapter bonus and is reused for the progress update below.
+        const existing = topicId
+          ? (await supabase
+              .from("topic_progress")
+              .select("*")
+              .eq("user_id", user.uid)
+              .eq("topic_id", topicId)
+              .maybeSingle()).data
+          : null;
+
+        const fp = questions.length > 0 ? quizFingerprint(questions) : null;
+        const prevBest = fp ? readBest(user.uid, fp) : null;
+        const computed = quizXp({
+          correct: score,
+          total,
+          prevBestCorrect: prevBest?.correct ?? null,
+          prevBestPct: prevBest?.pct ?? null,
+          prevTopicAvgPct: existing && (existing.quiz_count || 0) > 0 ? Number(existing.avg_quiz_score ?? 0) : null,
+        });
+        const xp = computed.total;
         // Save quiz attempt. Through must() so a rejected insert is a real
         // error: this runs once (saved.current guards re-entry), so a silent
         // failure meant the attempt, its XP and its topic progress were gone
@@ -51,15 +104,12 @@ const QuizResults = () => {
           await supabase.rpc("add_xp", { p_amount: xp, p_source: "quiz" });
         }
 
+        if (fp) writeBest(user.uid, fp, score, pct);
+        setAward(computed);
+
         // Update topic_progress if we have a topicId
         if (topicId) {
           const scorePct = total > 0 ? (score / total) * 100 : 0;
-          const { data: existing } = await supabase
-            .from("topic_progress")
-            .select("*")
-            .eq("user_id", user.uid)
-            .eq("topic_id", topicId)
-            .maybeSingle();
 
           if (existing) {
             const newCount = (existing.quiz_count || 0) + 1;
@@ -84,13 +134,15 @@ const QuizResults = () => {
         }
       } catch (error) {
         console.error("[QuizResults] Save error:", error);
+        setAward((a) => a ?? { total: 0, lines: [] });
         // The score on screen is real, but it is not in the database — say so
         // rather than letting the student believe it was recorded.
         toast.error("Your score is shown below but couldn't be saved. Check your connection.");
       }
     };
     save();
-  }, [user, total, topicId, quizId, topicTitle, score, xp]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per result (saved.current)
+  }, [user, total, topicId, quizId, topicTitle, score, pct]);
 
   // Redirect if no quiz data — must be in useEffect, not during render
   useEffect(() => {
@@ -132,7 +184,7 @@ const QuizResults = () => {
       <div className="grid grid-cols-3 gap-3">
         {[
           { icon: Target, label: "Accuracy", value: `${pct}%` },
-          { icon: Zap, label: "XP Earned", value: `+${xp}` },
+          { icon: Zap, label: "XP Earned", value: award ? `+${award.total}` : "…" },
           { icon: TrendingUp, label: "Time", value: formatTime(timeSeconds) },
         ].map((s) => (
           <div key={s.label} className="bg-card border border-border rounded-xl p-4 text-center">
@@ -142,6 +194,27 @@ const QuizResults = () => {
           </div>
         ))}
       </div>
+
+      {/* Where the XP came from: it pays for correct answers and improvement,
+          so a retake of the same quiz only earns for beating your best. */}
+      {award && (
+        <div className="bg-card border border-border rounded-xl p-4 text-sm">
+          {award.lines.length > 0 ? (
+            <ul className="space-y-1">
+              {award.lines.map((l) => (
+                <li key={l.label} className="flex justify-between gap-3">
+                  <span className="text-muted-foreground">{l.label}</span>
+                  <span className="font-semibold text-foreground">+{l.xp} XP</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted-foreground text-center">
+              No new XP this time. XP comes from new correct answers, so beat your best score on this quiz to earn more.
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Review wrong answers */}
       {questions.length > 0 && score < total && (
