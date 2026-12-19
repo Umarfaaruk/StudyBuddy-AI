@@ -8,6 +8,7 @@
  */
 
 import { requireAuth } from "./_verifyToken.js";
+import { isEntertainmentAsk, STUDY_REFUSAL_MESSAGE } from "./_studyGuard.js";
 
 const OPEN_LIBRARY_API = "https://openlibrary.org/search.json";
 
@@ -25,6 +26,11 @@ export default async function handler(req, res) {
 
   if (!q || typeof q !== "string" || q.trim().length < 2) {
     return res.status(400).json({ error: "Query parameter 'q' is required (min 2 chars)" });
+  }
+
+  // Study-only rule: no library search for songs, movies, games and the like.
+  if (isEntertainmentAsk([{ role: "user", content: q }])) {
+    return res.status(200).json({ query: q, items: [], blocked: true, message: STUDY_REFUSAL_MESSAGE });
   }
 
   try {

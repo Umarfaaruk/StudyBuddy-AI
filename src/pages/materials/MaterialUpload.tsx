@@ -1034,6 +1034,14 @@ const NDLISearch = () => {
       });
       const data = await resp.json();
 
+      if (data.blocked) {
+        setResults([]);
+        setNdliLinks(null);
+        setFallbackMsg(data.message);
+        showStudyOnlyWarning();
+        return;
+      }
+
       setResults(data.items || []);
       setNdliLinks(data.ndliLinks || null);
       if (data.fallback) {
