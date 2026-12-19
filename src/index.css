@@ -227,6 +227,58 @@
   }
 }
 
+/* ── Effects ─────────────────────────────────────────────────────── */
+@layer utilities {
+  /* A light sheen sweeps across the button on hover. */
+  .btn-shine { position: relative; overflow: hidden; isolation: isolate; }
+  .btn-shine::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.35) 50%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .btn-shine:hover::after { transform: translateX(120%); }
+
+  /* Interactive card: lift, brand border and soft glow on hover / focus. */
+  .card-interactive {
+    @apply transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_10px_30px_-10px_hsl(var(--primary)/0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+  }
+
+  /* Faint dotted grid used behind dark hero panels. */
+  .bg-dot-grid {
+    background-image: radial-gradient(rgb(255 255 255 / 0.08) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+
+  /* Glow that follows the pointer; see components/motion/Spotlight.tsx. */
+  .spotlight::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(520px circle at var(--spot-x, 50%) var(--spot-y, -20%), hsl(var(--primary) / 0.16), transparent 60%);
+    transition: opacity 0.3s;
+  }
+
+  /* Slowly shifting brand gradient for accent text. */
+  .text-gradient-animated {
+    background: linear-gradient(90deg, hsl(var(--primary)), #29ABE2, hsl(var(--cta)), hsl(var(--primary)));
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: gradient-pan 8s ease-in-out infinite;
+  }
+}
+
+@keyframes gradient-pan {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
 @keyframes shimmer {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }

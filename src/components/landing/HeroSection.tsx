@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import TextType from "@/components/ui/TextType";
 import { useAuth } from "@/contexts/AuthContext";
 import { landingCopy } from "@/content/examPrepCopy";
+import Spotlight from "@/components/motion/Spotlight";
 
 /**
  * `signedIn` swaps the sign-up/log-in pair for a single "Go to Dashboard".
@@ -18,6 +19,11 @@ const HeroSection = () => {
 
   return (
   <section className="relative min-h-[100svh] md:min-h-0 overflow-hidden bg-gradient-to-br from-[#0F172A] via-[#0F172A] to-[#29ABE2]/10 text-white border-b border-white/[0.06]">
+    <Spotlight>
+      {/* Decorative backdrop: dotted grid fading out, two drifting glows. */}
+      <div aria-hidden className="absolute inset-0 bg-dot-grid [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
+      <div aria-hidden className="absolute -top-32 -left-24 h-96 w-96 rounded-full bg-primary/25 blur-3xl animate-blob" />
+      <div aria-hidden className="absolute top-1/3 -right-24 h-80 w-80 rounded-full bg-[#29ABE2]/20 blur-3xl animate-blob [animation-delay:5s]" />
     <div className="container relative max-w-7xl mx-auto px-4 py-24 md:py-32 lg:py-40">
       <div className="grid lg:grid-cols-2 gap-16 items-center">
         {/* Left */}
@@ -62,7 +68,7 @@ const HeroSection = () => {
 
           <div className="flex flex-wrap gap-4">
             {signedIn ? (
-              <Button className="bg-cta text-white hover:bg-cta/90 font-semibold text-sm h-12 px-7 rounded-xl gap-2 shadow-sm animate-float" asChild>
+              <Button className="bg-cta text-white hover:bg-cta/90 font-semibold text-sm h-12 px-7 rounded-xl gap-2 shadow-sm animate-float btn-shine shadow-cta/30 hover:shadow-lg hover:shadow-cta/30 transition-shadow" asChild>
                 <Link to="/dashboard">
                   Go to Dashboard
                   <ArrowRight className="h-4 w-4" />
@@ -72,7 +78,7 @@ const HeroSection = () => {
               <>
                 {/* /signup, not /login — a button labelled "Sign Up Free" that
                     lands on the log-in form is the one dead end on the funnel. */}
-                <Button className="bg-cta text-white hover:bg-cta/90 font-semibold text-sm h-12 px-7 rounded-xl gap-2 shadow-sm animate-float" asChild>
+                <Button className="bg-cta text-white hover:bg-cta/90 font-semibold text-sm h-12 px-7 rounded-xl gap-2 shadow-sm animate-float btn-shine shadow-cta/30 hover:shadow-lg hover:shadow-cta/30 transition-shadow" asChild>
                   <Link to="/signup">
                     Sign Up Free
                     <ArrowRight className="h-4 w-4" />
@@ -211,6 +217,7 @@ const HeroSection = () => {
         </div>
       </div>
     </div>
+    </Spotlight>
   </section>
   );
 };

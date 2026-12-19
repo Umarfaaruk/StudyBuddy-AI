@@ -18,16 +18,16 @@ const FinalCTA = () => {
 
     <div className="container relative max-w-3xl mx-auto px-4 text-center">
       <h2 className="text-4xl md:text-5xl font-bold tracking-tight mb-6 text-white">
-        Start Studying Smarter <span className="text-primary-light">Today.</span>
+        Start Preparing Smarter <span className="text-gradient-animated">Today.</span>
       </h2>
 
       <p className="text-slate-300 text-lg mb-10 max-w-xl mx-auto">
-        Free access, instant AI tutoring, and daily improvement. Join thousands of students already learning smarter.
+        Free diagnostic, a plan paced to your exam date, and mock tests that show your progress. Built for JEE, NEET and GATE.
       </p>
 
       <div className="flex flex-wrap justify-center gap-4">
         {signedIn ? (
-          <Button className="bg-cta text-white hover:bg-cta/90 font-semibold text-sm h-12 px-8 rounded-xl gap-2 shadow-sm" asChild>
+          <Button className="bg-cta text-white hover:bg-cta/90 font-semibold text-sm h-12 px-8 rounded-xl gap-2 shadow-sm btn-shine hover:shadow-lg hover:shadow-cta/30 transition-shadow" asChild>
             <Link to="/dashboard">
               Go to Dashboard
               <ArrowRight className="h-4 w-4" />
@@ -35,7 +35,7 @@ const FinalCTA = () => {
           </Button>
         ) : (
           <>
-            <Button className="bg-cta text-white hover:bg-cta/90 font-semibold text-sm h-12 px-8 rounded-xl gap-2 shadow-sm" asChild>
+            <Button className="bg-cta text-white hover:bg-cta/90 font-semibold text-sm h-12 px-8 rounded-xl gap-2 shadow-sm btn-shine hover:shadow-lg hover:shadow-cta/30 transition-shadow" asChild>
               <Link to="/signup">
                 Get Started For Free
                 <ArrowRight className="h-4 w-4" />

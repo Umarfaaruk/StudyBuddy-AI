@@ -8,6 +8,8 @@ import ProgressSection from "@/components/landing/ProgressSection";
 import Testimonials from "@/components/landing/Testimonials";
 import FinalCTA from "@/components/landing/FinalCTA";
 import Footer from "@/components/landing/Footer";
+import ScrollProgress from "@/components/motion/ScrollProgress";
+import { FadeIn } from "@/components/motion/FadeIn";
 
 /**
  * THIS PAGE DOES NOT REDIRECT SIGNED-IN USERS — ON PURPOSE
@@ -32,17 +34,19 @@ import Footer from "@/components/landing/Footer";
  * "shouldn't see" this page, check the allow-list first — that is almost
  * certainly the real bug.
  */
+// Sections below the fold rise in as they scroll into view (once each).
 const Index = () => (
   <div className="min-h-screen">
+    <ScrollProgress />
     <Navbar />
     <HeroSection />
-    <FeaturesGrid />
-    <StudyLoop />
-    <AITutorSection />
-    <GamificationSection />
-    <ProgressSection />
-    <Testimonials />
-    <FinalCTA />
+    <FadeIn y={28}><FeaturesGrid /></FadeIn>
+    <FadeIn y={28}><StudyLoop /></FadeIn>
+    <FadeIn y={28}><AITutorSection /></FadeIn>
+    <FadeIn y={28}><GamificationSection /></FadeIn>
+    <FadeIn y={28}><ProgressSection /></FadeIn>
+    <FadeIn y={28}><Testimonials /></FadeIn>
+    <FadeIn y={28}><FinalCTA /></FadeIn>
     <Footer />
   </div>
 );

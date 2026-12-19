@@ -12,6 +12,7 @@ import ScrollToHash from "@/components/ScrollToHash";
 import AppLayout from "./components/layout/AppLayout";
 
 import { lazy, Suspense, type ComponentType } from "react";
+import { MotionConfig } from "framer-motion";
 
 /**
  * Wrap a lazy import so a STALE CHUNK auto-recovers. After a new deploy, the
@@ -118,7 +119,11 @@ const queryClient = new QueryClient({
   },
 });
 
+// reducedMotion="user": every framer-motion animation in the app honours the
+// OS "reduce motion" setting, matching the CSS rule at the end of index.css
+// (which only reaches CSS animations, not JS-driven ones).
 const App = () => (
+  <MotionConfig reducedMotion="user">
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Sonner />
@@ -234,6 +239,7 @@ const App = () => (
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
+  </MotionConfig>
 );
 
 export default App;
