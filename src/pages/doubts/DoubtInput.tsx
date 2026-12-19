@@ -10,7 +10,7 @@ import { aiStream, aiVisionComplete, ChatMessage } from "@/lib/aiService";
 import { compressImage } from "@/lib/imageUtils";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { tutorStyleInstruction } from "@/lib/appSettings";
+import { getTutorStyleInstruction } from "@/lib/appSettings";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
@@ -194,7 +194,8 @@ const DoubtInput = () => {
         const visionInstruction =
           "You are a patient tutor. Look at the attached image and help the student. " +
           "Give a clear, step-by-step explanation, format with markdown (## headers, bullet points, **bold**), " +
-          "and end with a short summary.";
+          "and end with a short summary." +
+          (await getTutorStyleInstruction());
         const userText = trimmed
           ? `${visionInstruction}\n\nStudent's question: ${trimmed}`
           : `${visionInstruction}\n\nExplain what's shown in this image and help me understand it.`;
@@ -224,7 +225,7 @@ const DoubtInput = () => {
       } else {
         // ── Text path: stream as before ──
         const apiMessages = [
-          { role: "system" as const, content: SYSTEM_PROMPT + tutorStyleInstruction() },
+          { role: "system" as const, content: SYSTEM_PROMPT + (await getTutorStyleInstruction()) },
           ...newHistory.map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
         ];
 

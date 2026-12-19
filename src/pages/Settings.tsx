@@ -248,6 +248,9 @@ const Settings = () => {
   // read by the conversational tutors, and the weekly email honours its toggle.
   const [appSettings, setAppSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
   const [savedSettings, setSavedSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
+  // Controls stay disabled until the saved values arrive, so an early click
+  // can neither save defaults over them nor be overwritten by a late load.
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
@@ -255,6 +258,7 @@ const Settings = () => {
       if (cancelled) return;
       setAppSettings(s);
       setSavedSettings(s);
+      setSettingsLoaded(true);
     });
     return () => { cancelled = true; };
   }, [user]);
@@ -264,18 +268,21 @@ const Settings = () => {
   const setSocraticMethod = (v: boolean) => setAppSettings((p) => ({ ...p, socratic: v }));
 
   // Notification toggles save immediately; there is no Save button on that tab.
+  // Only the notification part is saved here: unsaved tutor edits on the
+  // Profile tab stay a draft that Cancel can still discard.
   const toggleNotification = async (key: keyof AppSettings["notifications"]) => {
-    if (!user) return;
-    const next = { ...appSettings, notifications: { ...appSettings.notifications, [key]: !appSettings.notifications[key] } };
-    setAppSettings(next);
-    const synced = await saveAppSettings(user.uid, next);
-    setSavedSettings(next);
+    if (!user || !settingsLoaded) return;
+    const notifications = { ...appSettings.notifications, [key]: !appSettings.notifications[key] };
+    const nextSaved = { ...savedSettings, notifications };
+    setAppSettings((p) => ({ ...p, notifications }));
+    setSavedSettings(nextSaved);
+    const synced = await saveAppSettings(user.uid, nextSaved);
     if (!synced) toast.message("Saved on this device", { description: "It will sync to your account once the update is live." });
   };
   const [isSaving, setIsSaving] = useState(false);
 
   const handleSaveProfile = async () => {
-    if (!user) return;
+    if (!user || !settingsLoaded) return;
     setIsSaving(true);
     try {
       // Supabase resolves with { error } instead of throwing, so check it —
@@ -491,6 +498,7 @@ const Settings = () => {
                     aria-checked={socraticMethod}
                     aria-label="Socratic method"
                     onClick={() => setSocraticMethod(!socraticMethod)}
+                    disabled={!settingsLoaded}
                     className={`h-6 w-11 rounded-full transition-colors flex-shrink-0 ${
                       socraticMethod ? "bg-primary" : "bg-muted"
                     }`}
@@ -507,6 +515,7 @@ const Settings = () => {
                       <button
                         key={tone}
                         onClick={() => setTutorTone(tone)}
+                        disabled={!settingsLoaded}
                         className={`px-4 py-2.5 rounded-lg text-sm font-medium border transition-colors capitalize ${
                           tutorTone === tone
                             ? "border-primary bg-primary/10 text-primary font-semibold"
@@ -536,7 +545,7 @@ const Settings = () => {
                 </button>
                 <div className="flex gap-3">
                   <Button variant="outline" size="sm" onClick={handleCancelEdit}>Cancel</Button>
-                  <Button size="sm" className="bg-cta text-cta-foreground hover:bg-cta/90" onClick={handleSaveProfile} disabled={isSaving}>
+                  <Button size="sm" className="bg-cta text-cta-foreground hover:bg-cta/90" onClick={handleSaveProfile} disabled={isSaving || !settingsLoaded}>
                     {isSaving ? "Saving..." : "Save All Changes"}
                   </Button>
                 </div>
@@ -561,6 +570,7 @@ const Settings = () => {
                     aria-checked={appSettings.notifications[n.key]}
                     aria-label={n.label}
                     onClick={() => toggleNotification(n.key)}
+                    disabled={!settingsLoaded}
                     className={`h-6 w-11 rounded-full transition-colors ${
                       appSettings.notifications[n.key] ? "bg-primary" : "bg-muted"
                     }`}

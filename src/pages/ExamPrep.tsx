@@ -13,6 +13,12 @@ import { StaggerContainer, StaggerItem } from "@/components/motion/FadeIn";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import ExamSettingsCard from "@/components/ExamSettingsCard";
 
+/** Plan dates are local calendar days; `new Date("YYYY-MM-DD")` would read them as UTC. */
+function planDate(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
 /**
  * EXAM PREP HUB
  * =============
@@ -363,7 +369,7 @@ const ExamPrep = () => {
           {o.plan.today.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               Nothing scheduled today.{" "}
-              {o.plan.upcoming[0] ? `Next up: ${o.plan.upcoming[0].topic} on ${new Date(o.plan.upcoming[0].date).toLocaleDateString(undefined, { day: "numeric", month: "short" })}.` : "Your plan is complete. Retake the diagnostic to build a fresh one."}
+              {o.plan.upcoming[0] ? `Next up: ${o.plan.upcoming[0].topic} on ${planDate(o.plan.upcoming[0].date)}.` : "Your plan is complete. Retake the diagnostic to build a fresh one."}
             </p>
           ) : (
             <ul className="grid gap-2 sm:grid-cols-2">
@@ -392,7 +398,7 @@ const ExamPrep = () => {
                 {o.plan.upcoming.map((item) => (
                   <li key={`${item.syllabusNodeId}-${item.date}`} className="flex items-center gap-3 py-2 text-sm">
                     <span className="w-16 flex-shrink-0 text-xs text-muted-foreground tabular-nums">
-                      {new Date(item.date).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
+                      {planDate(item.date)}
                     </span>
                     <span className="flex-1 min-w-0 truncate text-foreground">{item.topic}</span>
                     <span className="text-xs text-muted-foreground flex-shrink-0">{item.minutes} min</span>

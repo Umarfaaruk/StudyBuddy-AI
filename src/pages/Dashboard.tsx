@@ -113,7 +113,7 @@ const Dashboard = () => {
   const currentStreak = streak?.current_streak ?? 0;
   const longestStreak = streak?.longest_streak ?? currentStreak;
   const studyHours = (progressAnalytics?.weekSeconds ?? 0) / 3600;
-  useStreakReminder(currentStreak, progressAnalytics?.todaySeconds ?? 0, !isLoading);
+  useStreakReminder(currentStreak, streak?.last_study_date, progressAnalytics?.todaySeconds ?? 0, !isLoading);
 
   // FIX Bug 1 + 4 + 13: Badges derived entirely from useDashboardData — no extra queries.
   // materialsCount and doubtCount are not in the hook, so those badge thresholds

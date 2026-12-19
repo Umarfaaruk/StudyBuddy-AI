@@ -163,12 +163,17 @@ export default async function handler(req: any, res: any) {
           db.from("profiles").select("email, full_name, total_xp").eq("id", uid).maybeSingle(),
           db.from("user_streaks").select("current_streak").eq("user_id", uid).maybeSingle(),
           // Settings → Notifications → "Weekly progress email" (migration 0020).
-          // If the column is not there yet the query errors and we send as before.
           db.from("user_preferences").select("app_settings").eq("user_id", uid).maybeSingle(),
         ]);
         const profile = pRes.data as any;
         if (!profile?.email) { skippedNoEmail++; continue; }
-        if (!prefRes.error && (prefRes.data as any)?.app_settings?.notifications?.weeklyEmail === false) {
+        // Fail closed: if the opt-out cannot be read, skip this student this
+        // week rather than risk emailing someone who turned it off.
+        if (prefRes.error) {
+          failures.push(`${uid}: preference lookup failed (${prefRes.error.message})`);
+          continue;
+        }
+        if ((prefRes.data as any)?.app_settings?.notifications?.weeklyEmail === false) {
           skippedOptedOut++;
           continue;
         }

@@ -18,7 +18,8 @@ interface NotificationContextType {
   unreadCount: number;
   markAsRead: (id: string) => Promise<void>;
   markAllAsRead: () => Promise<void>;
-  addNotification: (data: Omit<Notification, "id" | "user_id" | "read" | "created_at">) => Promise<void>;
+  /** Resolves true once the row is stored, false if the insert failed. */
+  addNotification: (data: Omit<Notification, "id" | "user_id" | "read" | "created_at">) => Promise<boolean>;
 }
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
@@ -84,13 +85,17 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
   }, [user]);
 
   const addNotification = useCallback(async (data: Omit<Notification, "id" | "user_id" | "read" | "created_at">) => {
-    if (!user) return;
+    if (!user) return false;
     const { error } = await supabase.from("notifications").insert({
       ...data,
       user_id: user.uid,
       read: false,
     });
-    if (error) console.error("[Notifications] Add notification error:", error);
+    if (error) {
+      console.error("[Notifications] Add notification error:", error);
+      return false;
+    }
+    return true;
   }, [user]);
 
   // Memoised for the same reason as AuthContext: an inline object literal

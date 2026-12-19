@@ -31,6 +31,17 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
 const storageKey = (uid: string) => `sb_app_settings:${uid}`;
 let currentUid: string | null = null;
 
+/** In-memory copy per user: prompt builders read this, never only localStorage. */
+const memory = new Map<string, AppSettings>();
+/** Bumped by every save, so a load that started earlier cannot overwrite it. */
+const saveVersion = new Map<string, number>();
+/** One in-flight load per user, so callers can wait for it. */
+const loading = new Map<string, Promise<AppSettings>>();
+/** Saves run one after another, in the order they were made. */
+let saveChain: Promise<unknown> = Promise.resolve();
+
+interface CachedEntry { settings: AppSettings; pending: boolean }
+
 function normalise(raw: unknown): AppSettings {
   const r = (raw && typeof raw === "object" ? raw : {}) as Partial<AppSettings>;
   const n = (r.notifications ?? {}) as Partial<AppSettings["notifications"]>;
@@ -44,54 +55,37 @@ function normalise(raw: unknown): AppSettings {
   };
 }
 
-function readCache(uid: string): AppSettings | null {
+function readCache(uid: string): CachedEntry | null {
   try {
     const raw = localStorage.getItem(storageKey(uid));
-    return raw ? normalise(JSON.parse(raw)) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    // Older entries were the bare settings object.
+    if (parsed && typeof parsed === "object" && "settings" in parsed) {
+      return { settings: normalise(parsed.settings), pending: !!parsed.pending };
+    }
+    return { settings: normalise(parsed), pending: false };
   } catch {
     return null;
   }
 }
 
-function writeCache(uid: string, s: AppSettings) {
+function remember(uid: string, settings: AppSettings, pending: boolean) {
+  memory.set(uid, settings);
   try {
-    localStorage.setItem(storageKey(uid), JSON.stringify(s));
+    localStorage.setItem(storageKey(uid), JSON.stringify({ settings, pending }));
   } catch {
-    /* storage full or blocked: the DB copy still holds it */
+    /* storage full or blocked: the in-memory copy and the DB still hold it */
   }
 }
 
 /** Synchronous read for prompt builders. Defaults until settings are loaded. */
-export function getCachedAppSettings(): AppSettings {
-  return (currentUid && readCache(currentUid)) || DEFAULT_APP_SETTINGS;
+export function getCachedAppSettings(uid: string | null = currentUid): AppSettings {
+  if (!uid) return DEFAULT_APP_SETTINGS;
+  return memory.get(uid) ?? readCache(uid)?.settings ?? DEFAULT_APP_SETTINGS;
 }
 
-export async function loadAppSettings(uid: string): Promise<AppSettings> {
-  currentUid = uid;
-  const cached = readCache(uid);
-  try {
-    const { data, error } = await supabase
-      .from("user_preferences")
-      .select("app_settings")
-      .eq("user_id", uid)
-      .maybeSingle();
-    if (error) throw error;
-    if (data?.app_settings && Object.keys(data.app_settings).length) {
-      const s = normalise(data.app_settings);
-      writeCache(uid, s);
-      return s;
-    }
-  } catch (err) {
-    // Most likely migration 0020 is not applied yet; fall back to the cache.
-    console.warn("[appSettings] load fell back to local copy:", err);
-  }
-  return cached ?? DEFAULT_APP_SETTINGS;
-}
-
-/** Returns true when saved to the account, false when only saved locally. */
-export async function saveAppSettings(uid: string, s: AppSettings): Promise<boolean> {
-  currentUid = uid;
-  writeCache(uid, s);
+async function upload(uid: string, s: AppSettings): Promise<boolean> {
   try {
     const { error } = await supabase
       .from("user_preferences")
@@ -104,9 +98,86 @@ export async function saveAppSettings(uid: string, s: AppSettings): Promise<bool
   }
 }
 
+async function loadInner(uid: string): Promise<AppSettings> {
+  const versionAtStart = saveVersion.get(uid) ?? 0;
+  const cached = readCache(uid);
+
+  // A local change that never reached the account wins: push it up first
+  // instead of letting older account data overwrite it.
+  if (cached?.pending) {
+    memory.set(uid, cached.settings);
+    if (await upload(uid, cached.settings)) {
+      if ((saveVersion.get(uid) ?? 0) === versionAtStart) remember(uid, cached.settings, false);
+    }
+    return getCachedAppSettings(uid);
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from("user_preferences")
+      .select("app_settings")
+      .eq("user_id", uid)
+      .maybeSingle();
+    if (error) throw error;
+    // A save made while this read was in flight is newer than its answer.
+    if ((saveVersion.get(uid) ?? 0) !== versionAtStart) return getCachedAppSettings(uid);
+    if (data?.app_settings && Object.keys(data.app_settings).length) {
+      const s = normalise(data.app_settings);
+      remember(uid, s, false);
+      return s;
+    }
+  } catch (err) {
+    console.warn("[appSettings] load fell back to local copy:", err);
+  }
+  const fallback = cached?.settings ?? DEFAULT_APP_SETTINGS;
+  memory.set(uid, memory.get(uid) ?? fallback);
+  return getCachedAppSettings(uid);
+}
+
+export function loadAppSettings(uid: string): Promise<AppSettings> {
+  currentUid = uid;
+  const inflight = loading.get(uid);
+  if (inflight) return inflight;
+  const p = loadInner(uid).finally(() => loading.delete(uid));
+  loading.set(uid, p);
+  return p;
+}
+
+/**
+ * Saves are queued so two quick toggles land in the order they were made.
+ * Returns true when saved to the account, false when only saved locally
+ * (kept as pending and retried on the next load).
+ */
+export function saveAppSettings(uid: string, s: AppSettings): Promise<boolean> {
+  currentUid = uid;
+  saveVersion.set(uid, (saveVersion.get(uid) ?? 0) + 1);
+  remember(uid, s, true);
+  const run = saveChain.then(async () => {
+    const ok = await upload(uid, s);
+    // Only clear "pending" if no newer save replaced this one meanwhile.
+    if (ok && memory.get(uid) === s) remember(uid, s, false);
+    return ok;
+  });
+  saveChain = run.catch(() => undefined);
+  return run;
+}
+
 /** Remember whose settings getCachedAppSettings should read. */
 export function setAppSettingsUser(uid: string | null) {
   currentUid = uid;
+}
+
+/**
+ * Tutor style lines for a prompt, after waiting for an in-flight settings load
+ * (so a first message on a new device uses the saved tone, not the default).
+ */
+export async function getTutorStyleInstruction(): Promise<string> {
+  const uid = currentUid;
+  if (uid) {
+    const inflight = loading.get(uid);
+    if (inflight) await inflight.catch(() => undefined);
+  }
+  return tutorStyleInstruction(getCachedAppSettings(uid));
 }
 
 /**

@@ -5,6 +5,7 @@ import { useStudentExamContext, type SyllabusNode } from "@/lib/examTracks";
 import type { PlanItem } from "@/lib/studyPlan";
 import type { MockAttemptSummary } from "@/lib/mockTests";
 import { computeReadiness } from "@/lib/readiness";
+import { toDateKey } from "@/lib/utils";
 
 export { computeReadiness };
 
@@ -58,9 +59,9 @@ export interface ExamPrepOverview {
   readiness: number | null;
 }
 
-/** Local YYYY-MM-DD, matching how the plan generator labels its days. */
+/** Today's local calendar date as YYYY-MM-DD (not UTC, which can be tomorrow). */
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return toDateKey(new Date());
 }
 
 async function safe<T>(fn: () => PromiseLike<{ data: T | null; error: unknown }>, fallback: T): Promise<T> {
@@ -85,13 +86,16 @@ export function useExamPrepOverview() {
   return useQuery({
     queryKey: ["exam-prep-overview", user?.uid, trackId],
     enabled: !!user && !!trackId,
-    staleTime: 1000 * 60 * 2,
+    // Practice, the diagnostic and mocks all change what this shows, so refetch
+    // whenever the hub opens instead of reusing a snapshot from minutes ago.
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async (): Promise<ExamPrepOverview> => {
       const uid = user!.uid;
       const track = trackId!;
       const nowIso = new Date().toISOString();
 
-      const [nodes, mastery, diag, plans, due, mockTests, attempts] = await Promise.all([
+      const [nodes, mastery, diag, plans, dueNodeIds, mockTests, allAttempts] = await Promise.all([
         safe<SyllabusNode[]>(
           () =>
             supabase
@@ -116,6 +120,7 @@ export function useExamPrepOverview() {
               .from("diagnostic_sessions")
               .select("correct_count, total_questions, completed_at")
               .eq("user_id", uid)
+              .eq("exam_track_id", track)
               .eq("status", "completed")
               .order("completed_at", { ascending: false })
               .limit(1)
@@ -134,21 +139,23 @@ export function useExamPrepOverview() {
         ),
         (async () => {
           try {
-            const { data, count, error } = await supabase
+            const { data, error } = await supabase
               .from("concept_reviews")
-              .select("syllabus_node_id", { count: "exact" })
+              .select("syllabus_node_id")
               .eq("user_id", uid)
               .lte("next_due_at", nowIso)
               .order("next_due_at", { ascending: true })
-              .limit(1);
-            if (error) return { count: 0, firstNodeId: null };
-            return { count: count ?? 0, firstNodeId: (data?.[0]?.syllabus_node_id as string) ?? null };
+              .limit(500);
+            if (error) return [] as string[];
+            return (data ?? []).map((r: { syllabus_node_id: string }) => r.syllabus_node_id);
           } catch {
-            return { count: 0, firstNodeId: null };
+            return [] as string[];
           }
         })(),
-        safe<Array<{ id: string }>>(
-          () => supabase.from("mock_tests").select("id").eq("exam_track_id", track).eq("is_active", true),
+        // All of this track's tests (inactive too), so past attempts on a
+        // retired paper still count toward this exam and no other.
+        safe<Array<{ id: string; is_active: boolean }>>(
+          () => supabase.from("mock_tests").select("id, is_active").eq("exam_track_id", track),
           []
         ),
         safe<MockAttemptSummary[]>(
@@ -172,6 +179,14 @@ export function useExamPrepOverview() {
       }
       const masteryByNode = new Map(mastery.map((m) => [m.syllabus_node_id, m]));
       const chapterIds = new Set(chapters.map((c) => c.id));
+
+      // Everything below counts only toward the selected exam: after a switch
+      // from JEE to NEET, JEE reviews, plan blocks and mocks must not mark NEET
+      // steps done or link to JEE chapters (practice would find no questions).
+      const trackNodeIds = new Set(nodes.map((n) => n.id));
+      const due = dueNodeIds.filter((id) => trackNodeIds.has(id));
+      const trackMockIds = new Set(mockTests.map((m) => m.id));
+      const attempts = allAttempts.filter((a) => a.mock_test_id && trackMockIds.has(a.mock_test_id));
 
       const subjects: SubjectProgress[] = [...subjectsById.values()].map((s) => {
         const own = chapters.filter((c) => c.parent_id === s.id);
@@ -212,7 +227,9 @@ export function useExamPrepOverview() {
         });
 
       // ── Study plan ────────────────────────────────────────────────────────
-      const schedule = Array.isArray(plans[0]?.schedule) ? (plans[0]!.schedule as PlanItem[]) : null;
+      const rawSchedule = Array.isArray(plans[0]?.schedule) ? (plans[0]!.schedule as PlanItem[]) : null;
+      const scoped = rawSchedule?.filter((i) => trackNodeIds.has(i.syllabusNodeId)) ?? null;
+      const schedule = scoped && scoped.length ? scoped : null;
       const today = todayIso();
       const plan = schedule
         ? {
@@ -235,9 +252,9 @@ export function useExamPrepOverview() {
       return {
         diagnostic,
         plan,
-        dueReviews: due.count,
-        firstDueNodeId: due.firstNodeId,
-        mocks: { available: mockTests.length, attempts },
+        dueReviews: due.length,
+        firstDueNodeId: due[0] ?? null,
+        mocks: { available: mockTests.filter((m) => m.is_active).length, attempts },
         subjects,
         weakChapters,
         totalChapters,

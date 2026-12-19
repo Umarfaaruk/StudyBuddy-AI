@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useProfile, useRefreshProfile } from "@/hooks/useProfile";
 import { useExamTracks } from "@/lib/examTracks";
 import { onboardingCopy } from "@/content/examPrepCopy";
+import { toDateKey } from "@/lib/utils";
 
 /**
  * Change exam and exam date after onboarding.
@@ -60,7 +61,8 @@ const ExamSettingsCard = ({ onDone }: { onDone?: () => void }) => {
     }
   };
 
-  const today = new Date().toISOString().slice(0, 10);
+  // Local date, so the picker does not jump to tomorrow in the evening (UTC).
+  const today = toDateKey(new Date());
 
   return (
     <div className="rounded-2xl border border-border bg-card p-5 space-y-4">

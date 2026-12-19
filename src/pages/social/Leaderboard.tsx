@@ -141,8 +141,12 @@ const Leaderboard = () => {
       ),
     [friendRecords, user?.uid]
   );
-  const refreshFriends = () =>
+  // Friends keeps its own ["friendRecords"] query; refresh both so neither
+  // page shows a stale request after the other changes it.
+  const refreshFriends = () => {
     queryClient.invalidateQueries({ queryKey: ["friend-records", user?.uid] });
+    queryClient.invalidateQueries({ queryKey: ["friendRecords", user?.uid] });
+  };
 
   const myNameEarly = (myProfile as any)?.full_name || user?.displayName || "You";
 

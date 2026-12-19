@@ -98,6 +98,8 @@ const GlobalTimer = () => {
     queryClient.invalidateQueries({ queryKey: ["profile", uid] });
     queryClient.invalidateQueries({ queryKey: ["dashboardData", uid] });
     queryClient.invalidateQueries({ queryKey: ["studySessions", uid] });
+    // Feeds todaySeconds, which the streak reminder relies on.
+    queryClient.invalidateQueries({ queryKey: ["sessionStats", uid] });
   }, [user, queryClient]);
 
   // ── Streak data (placeholder until loaded) ──
