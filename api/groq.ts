@@ -181,7 +181,7 @@ export default async function handler(req: any, res: any) {
   try {
     const rawBody = typeof req.body === "string" ? req.body : JSON.stringify(req.body ?? {});
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
-    const { messages, temperature = 0.7, max_tokens, maxTokens, stream = false, model } = body ?? {};
+    const { messages, temperature = 0.7, max_tokens, maxTokens, stream = false, model, purpose } = body ?? {};
 
     // ── Message validation ───────────────────────────────────
     if (!Array.isArray(messages) || messages.length === 0) {
@@ -229,7 +229,10 @@ export default async function handler(req: any, res: any) {
     const tokenLimit = clamp(Number(max_tokens || maxTokens) || MAX_TOKENS_CAP, 1, MAX_TOKENS_CAP);
 
     // ── Study-only gate: plain entertainment asks get the refusal directly ──
-    if (isEntertainmentAsk(messages)) {
+    // Classifier calls (purpose "classify") carry document excerpts, not typed
+    // asks, so the keyword gate would misread them. The model still gets the
+    // study-only policy below, so skipping the gate grants nothing extra.
+    if (purpose !== "classify" && isEntertainmentAsk(messages)) {
       return sendStudyRefusal(res, requestedModel, stream);
     }
 

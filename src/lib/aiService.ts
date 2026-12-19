@@ -31,6 +31,10 @@ function warnIfStudyRefusal(text: string): string {
       "StudyBuddy only helps with education and knowledge. Entertainment requests (songs, movies, dramas, games) are blocked.",
       { id: "study-only-warning", duration: 6000 }
     );
+    // A refusal is not a finished summary, quiz or answer: fail the request
+    // so no page saves or announces it as one. The message (the refusal
+    // itself) is what the page shows.
+    throw new Error(text.trim());
   }
   return text;
 }
@@ -156,6 +160,8 @@ interface AIRequestOptions {
   signal?: AbortSignal;
   /** Override the default model. Pass MODEL_SMALL for JSON-generation tasks. */
   model?: string;
+  /** "classify" marks an internal content check (see src/lib/studyGuard.ts). */
+  purpose?: "classify";
 }
 
 async function buildHeaders(): Promise<Record<string, string>> {
@@ -190,7 +196,7 @@ async function handleErrorResponse(resp: Response): Promise<never> {
  * Returns the full response text.
  */
 async function aiCompleteInner(options: AIRequestOptions): Promise<string> {
-  const { messages, temperature = 0.7, maxTokens = 4096, signal, model = MODEL_LARGE } = options;
+  const { messages, temperature = 0.7, maxTokens = 4096, signal, model = MODEL_LARGE, purpose } = options;
 
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     const resp = await fetch(GROQ_PROXY_URL, {
@@ -200,6 +206,7 @@ async function aiCompleteInner(options: AIRequestOptions): Promise<string> {
       body: JSON.stringify({
         model: model,
         messages,
+        purpose,
         temperature,
         max_tokens: maxTokens,
         stream: false,

@@ -45,7 +45,6 @@ export const STUDY_ONLY_POLICY = [
 ].join(" ");
 
 /** YouTube category ids. https://developers.google.com/youtube/v3/docs/videoCategories */
-const MUSIC_CATEGORY = "10";
 const EDUCATION_CATEGORIES = new Set(["26", "27", "28"]);
 
 const EDU_PATTERN = new RegExp(
@@ -98,7 +97,8 @@ export function classifyVideoHeuristic(video) {
   if (eduHit && !entHit) return "educational";
   if (categoryId && EDUCATION_CATEGORIES.has(categoryId) && !entHit) return "educational";
   if (entHit && !eduHit) return "entertainment";
-  if (categoryId === MUSIC_CATEGORY && !eduHit) return "entertainment";
+  // A Music category alone is not enough ("Guitar chords for beginners" is
+  // filed under Music): let the AI classifier read the transcript.
   // Entertainment categories with no clear signal either way, and everything
   // else, go to the AI classifier.
   return "unsure";
@@ -156,13 +156,29 @@ export function isStudyRefusal(text) {
 }
 
 /**
+ * Only unambiguous words reject a file by name alone. Words like "serial" or
+ * "reaction" also name real study topics, so those files are judged by their
+ * content instead.
+ */
+const STRONG_FILENAME_PATTERN = new RegExp(
+  "(" +
+    [
+      "\\bsongs?\\b", "\\blyric(al|s)?\\b", "\\bjukebox\\b", "\\bremix\\b", "\\bkaraoke\\b",
+      "\\btrailer\\b", "\\bteaser\\b", "full movie", "web ?series", "\\bepisode ?\\d+", "\\bpranks?\\b",
+      "\\bmemes?\\b", "\\bgameplay\\b", "\\bbgm\\b", "whatsapp status", "\\bshayari\\b",
+    ].join("|") +
+    ")",
+  "i"
+);
+
+/**
  * Quick check on an uploaded file's name ("Pushpa_songs_lyrics.pdf").
  * @param {string} fileName
  * @returns {"entertainment" | "unsure"}
  */
 export function classifyFileNameHeuristic(fileName) {
   const name = String(fileName || "").replace(/\.[^.]+$/, "").replace(/[_\-.]+/g, " ");
-  return classifyVideoHeuristic({ title: name }) === "entertainment" ? "entertainment" : "unsure";
+  return STRONG_FILENAME_PATTERN.test(name) && !EDU_PATTERN.test(name) ? "entertainment" : "unsure";
 }
 
 /**
@@ -196,14 +212,18 @@ export function buildMaterialClassifierMessages(material) {
 const ENTERTAINMENT_ASK_PATTERN = new RegExp(
   "(" +
     [
-      "\\bsing\\b", "\\bsong(s)?\\b", "\\blyrics?\\b", "\\brap\\b", "\\bjokes?\\b", "\\bmemes?\\b",
-      "\\bmovies?\\b", "\\bfilms?\\b", "\\bweb ?series\\b", "\\bnetflix\\b", "\\banime\\b", "\\bcartoon",
-      "\\bcelebrit", "\\bactor\\b", "\\bactress\\b", "\\bheroine\\b", "\\bgossip\\b", "\\bcricket score",
-      "\\bipl\\b", "\\bvideo games?\\b", "\\bmobile games?\\b", "\\bplay(ing)? (a )?games?\\b", "\\bgaming\\b", "\\bfree fire\\b", "\\bpubg\\b", "\\bbgmi\\b", "\\bminecraft\\b",
-      "\\bprank", "\\bdrama\\b", "\\bserial\\b", "\\bbigg boss\\b", "\\bpaata\\b", "\\bpaatalu\\b", "\\bpaadu\\b",
-      "\\bgaana\\b", "\\bgaane\\b", "\\bsunao\\b", "\\bcinema\\b", "\\bshayari\\b", "\\bdance\\b",
-      "\\bentertain", "\\bfunny\\b", "\\btell (me )?a story\\b", "\\bbedtime story\\b", "\\bpoem\\b", "\\bpoetry\\b", "\\bgo on a date\\b", "\\bgirlfriend\\b",
-      "\\bboyfriend\\b", "\\bflirt", "\\bpickup line",
+      // Asks that are entertainment whatever the topic
+      "\\bsing\\b", "\\blyrics?\\b", "\\brap\\b", "\\bjokes?\\b", "\\bmemes?\\b", "\\bpranks?\\b",
+      "\\bpickup line", "\\bflirt", "\\b(hottest|sexiest|cutest) (actor|actress|hero|heroine|celebrit)", "\\bgirlfriend\\b", "\\bboyfriend\\b", "\\bgo on a date\\b", "\\bgossip\\b",
+      "\\bpaata\\b", "\\bpaatalu\\b", "\\bpaadu\\b", "\\bgaana\\b", "\\bgaane\\b", "\\bsunao\\b", "\\bshayari\\b",
+      "\\bfree fire\\b", "\\bpubg\\b", "\\bbgmi\\b", "\\bminecraft\\b", "\\bbigg boss\\b", "\\bcricket score",
+      "\\btell (me )?a story\\b", "\\bbedtime story\\b", "\\bentertain (me|us)\\b", "\\bsomething funny\\b",
+      // Topic words only count together with an entertainment verb
+      "\\b(suggest|recommend|best|top \\d+|watch|download|stream|review|rate|latest|trending|new|plot|recap|cast|spoilers?|ending)\\b" +
+        ".{0,40}\\b(songs?|movies?|films?|web ?series|series|shows?|anime|cartoons?|dramas?|tv serials?|video games?|mobile games?|games?|music|albums?|actors?|actress(es)?|celebrit(y|ies)|reels?)\\b",
+      "\\b(songs?|movies?|films?|web ?series|series|shows?|anime|cartoons?|dramas?|tv serials?|video games?|mobile games?|games?|music|albums?)\\b" +
+        ".{0,40}\\b(suggest|recommend|to watch|to play|to listen|download|review|plot|recap|cast|spoilers?|ending)\\b",
+      "\\bplay(ing)? (a )?(video |mobile )?games?\\b", "\\bwrite (me )?a (song|poem|rap)\\b", "\\bpoem for fun\\b",
     ].join("|") +
     ")",
   "i"
@@ -218,6 +238,7 @@ const STUDY_INTENT_PATTERN = new RegExp(
       "grammar", "meaning of", "define", "definition", "mnemonic", "memori[sz]e", "remember", "exam",
       "syllabus", "chapter", "lesson", "summari[sz]e", "summary", "notes", "probability", "statistics",
       "algorithm", "code", "program", "career", "industry", "author", "poet", "figure of speech",
+      "when was", "when did", "who invented", "invented", "invention", "origin", "evolution", "impact of",
     ].join("|") +
     ")\\b",
   "i"
@@ -241,7 +262,26 @@ export function isEntertainmentAsk(messages) {
   }
   text = text.trim();
   if (!text || text.length > 300) return false;
+  return isEntertainmentText(text);
+}
+
+function isEntertainmentText(text) {
   return ENTERTAINMENT_ASK_PATTERN.test(text) && !STUDY_INTENT_PATTERN.test(text);
+}
+
+/**
+ * Library search queries. Unlike chat there is no model behind the search to
+ * catch what slips through, so there is no length exemption here; plain topic
+ * words ("song lyrics", "bollywood movies") are blocked too, while subject
+ * searches ("film studies", "history of cinema") pass.
+ * @param {string} query
+ */
+export function isEntertainmentQuery(query) {
+  const text = String(query || "").trim();
+  if (!text) return false;
+  if (isEntertainmentText(text)) return true;
+  const topicOnly = /\b(songs?|lyrics?|movies?|web ?series|anime|cartoons?|dramas?|tv serials?|video games?|celebrit(y|ies)|jokes?|memes?|bollywood|tollywood|kollywood|hollywood)\b/i;
+  return topicOnly.test(text) && !STUDY_INTENT_PATTERN.test(text) && !/\b(stud(y|ies)|history|science|technology|engineering|research|textbook)\b/i.test(text);
 }
 
 export const STUDY_REFUSAL_MESSAGE =

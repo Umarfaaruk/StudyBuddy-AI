@@ -9,11 +9,12 @@ import {
   BLOCKED_MATERIAL_MESSAGE,
   buildMaterialClassifierMessages,
   classifyFileNameHeuristic,
+  isEntertainmentQuery,
   isStudyRefusal,
   parseClassifierVerdict,
 } from "../../api/_studyGuard";
 
-export { BLOCKED_MATERIAL_MESSAGE, isStudyRefusal };
+export { BLOCKED_MATERIAL_MESSAGE, isEntertainmentQuery, isStudyRefusal };
 
 export const STUDY_ONLY_WARNING =
   "StudyBuddy only helps with education and knowledge. Entertainment requests (songs, movies, dramas, games) are blocked.";
@@ -30,17 +31,19 @@ export function showStudyOnlyWarning(message: string = STUDY_ONLY_WARNING) {
  */
 export async function isStudyMaterial(fileName: string, text: string): Promise<boolean> {
   if (classifyFileNameHeuristic(fileName) === "entertainment") return false;
-  if (!text || text.trim().length < 80) return true; // nothing to judge beyond the name
+  if (!text || !text.trim()) return true; // nothing to judge beyond the name
   try {
     const reply = await aiComplete({
       messages: buildMaterialClassifierMessages({ fileName, text }),
       model: MODEL_SMALL,
       temperature: 0,
       maxTokens: 400,
+      purpose: "classify",
     });
-    if (isStudyRefusal(reply)) return false;
     return parseClassifierVerdict(reply) !== "entertainment";
   } catch (err) {
+    // aiComplete throws the refusal itself when the model declines the file.
+    if (err instanceof Error && isStudyRefusal(err.message)) return false;
     console.warn("[studyGuard] material check unavailable:", err);
     return true;
   }

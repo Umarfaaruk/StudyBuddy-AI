@@ -29,3 +29,4 @@ export declare function buildMaterialClassifierMessages(material: {
 }): Array<{ role: "system" | "user"; content: string }>;
 export declare const STUDY_REFUSAL_MESSAGE: string;
 export declare function isEntertainmentAsk(messages: unknown): boolean;
+export declare function isEntertainmentQuery(query: string): boolean;

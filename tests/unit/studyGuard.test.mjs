@@ -7,7 +7,8 @@ import { dirname, resolve } from "path";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const { classifyVideoHeuristic, parseClassifierVerdict, buildVideoClassifierMessages, STUDY_ONLY_POLICY,
-  STUDY_REFUSAL_PREFIX, STUDY_REFUSAL_MESSAGE, isStudyRefusal, isEntertainmentAsk, classifyFileNameHeuristic } =
+  STUDY_REFUSAL_PREFIX, STUDY_REFUSAL_MESSAGE, isStudyRefusal, isEntertainmentAsk, classifyFileNameHeuristic,
+  isEntertainmentQuery } =
   await import(pathToFileURL(`${ROOT}/api/_studyGuard.js`).href);
 
 let passed = 0, failed = 0;
@@ -24,7 +25,8 @@ check("lyrical blocked", c("Srivalli Lyrical | Pushpa") === "entertainment");
 check("trailer blocked", c("Big Movie | Official Trailer") === "entertainment");
 check("drama episode blocked", c("Tere Bin Episode 45") === "entertainment");
 check("prank blocked", c("Ultimate prank on my brother") === "entertainment");
-check("music category with no study words blocked", c("Night Drive", { categoryId: "10" }) === "entertainment");
+check("music category alone goes to the classifier", c("Night Drive", { categoryId: "10" }) === "unsure");
+check("guitar lesson in music category not blocked", c("Guitar chords for beginners", { categoryId: "10" }) !== "entertainment");
 
 // Study is allowed
 check("physics lecture allowed", c("Rotational Motion | Class 11 Physics | NEET 2027") === "educational");
@@ -57,7 +59,8 @@ for (const t of ["sing a song", "tell me a joke", "suggest a good movie", "paata
 }
 for (const t of ["explain the physics of sound in songs", "what is Newtons second law", "solve x^2 = 4",
   "write a mnemonic poem to remember the periodic table", "who is the author of Godan", "date of independence day",
-  "story of the French revolution", "host city of the 2024 Olympic games", "history of Indian cinema"]) {
+  "story of the French revolution", "host city of the 2024 Olympic games", "history of Indian cinema",
+  "When was cinema invented?", "Serial communication transmits data one bit at a time over a wire."]) {
   check(`allows ask: ${t}`, ask(t) === false);
 }
 check("long app-built prompts are left to the model", ask("song ".repeat(80)) === false);
@@ -66,7 +69,17 @@ check("refusal message is recognised", isStudyRefusal(STUDY_REFUSAL_MESSAGE));
 check("policy tells the model the refusal opening", STUDY_ONLY_POLICY.includes(STUDY_REFUSAL_PREFIX));
 check("normal answer is not a refusal", !isStudyRefusal("Newton's second law says F = ma."));
 
+// Library search
+for (const q of ["song lyrics", "bollywood movies", "best anime to watch", "song lyrics " + "x".repeat(400)]) {
+  check(`library blocks: ${q.slice(0, 30)}`, isEntertainmentQuery(q) === true);
+}
+for (const q of ["film studies", "cinema history", "organic chemistry", "history of music"]) {
+  check(`library allows: ${q}`, isEntertainmentQuery(q) === false);
+}
+
 // Uploaded file names
+check("serial file name not blocked", classifyFileNameHeuristic("serial-communication.pdf") === "unsure");
+check("reaction file name not blocked", classifyFileNameHeuristic("reaction-mechanisms.pdf") === "unsure");
 check("song file name blocked", classifyFileNameHeuristic("Pushpa_video_songs.pdf") === "entertainment");
 check("notes file name not blocked", classifyFileNameHeuristic("physics-chapter-3-notes.pdf") === "unsure");
 
