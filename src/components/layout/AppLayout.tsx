@@ -15,6 +15,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
 import BrandMark from "@/components/BrandMark";
+import { loadAppSettings } from "@/lib/appSettings";
 
 /**
  * Primary navigation.
@@ -110,6 +111,12 @@ const AppLayout = () => {
       return newVal;
     });
   };
+
+  // Warm the tutor/notification settings cache so the AI tutors pick up the
+  // student's tone and Socratic preference on their first message.
+  useEffect(() => {
+    if (user?.uid) void loadAppSettings(user.uid);
+  }, [user?.uid]);
 
   // Always close the mobile drawer when the route changes (covers tapping a link).
   useEffect(() => {

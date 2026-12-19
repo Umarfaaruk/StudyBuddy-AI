@@ -6,6 +6,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { supabase } from "@/lib/supabase";
 import { useDraggable } from "@/hooks/useDraggable";
+import { tutorStyleInstruction } from "@/lib/appSettings";
 
 interface Message {
   role: "user" | "assistant";
@@ -135,7 +136,7 @@ const StudyBuddyAIChat = () => {
       const isFeedback = /feedback|suggestion|improve|bug|issue|problem|complaint/i.test(userMsg);
 
       const apiMessages = [
-        { role: "system" as const, content: SYSTEM_PROMPT },
+        { role: "system" as const, content: SYSTEM_PROMPT + tutorStyleInstruction() },
         ...messages.map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
         { role: "user" as const, content: userMsg },
       ];
@@ -357,7 +358,7 @@ const StudyBuddyAIChat = () => {
 
     aiComplete({
       messages: [
-        { role: "system", content: SYSTEM_PROMPT },
+        { role: "system", content: SYSTEM_PROMPT + tutorStyleInstruction() },
         ...messages.map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
         { role: "user", content: prompt },
       ],

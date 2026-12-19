@@ -14,6 +14,7 @@ import { useStudentExamContext } from "@/lib/examTracks";
 import { retrieveExamContext, citationLabels } from "@/lib/examRetrieval";
 import GroundingCitations from "@/components/GroundingCitations";
 import { extractYouTubeVideoId } from "@/lib/youtube";
+import { tutorStyleInstruction } from "@/lib/appSettings";
 
 /**
  * AISolution — Doubt Solver using OpenRouter (Gemma 3 27B)
@@ -137,7 +138,7 @@ const AISolution = () => {
         await aiStream(
           {
             messages: [
-              { role: "system", content: systemPrompt },
+              { role: "system", content: systemPrompt + tutorStyleInstruction() },
               { role: "user", content: (question || "") + youtubeContext },
             ],
             temperature: 0.6,

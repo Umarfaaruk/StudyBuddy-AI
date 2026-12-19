@@ -9,6 +9,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { supabase } from "@/lib/supabase";
 import { aiStream } from "@/lib/aiService";
+import { tutorStyleInstruction } from "@/lib/appSettings";
 
 interface Message {
   role: "user" | "assistant";
@@ -171,7 +172,7 @@ Always provide structured, comprehensive responses that help the student deeply 
       }));
 
     const apiMessages: { role: "system" | "user" | "assistant"; content: string }[] = [
-      { role: "system", content: systemInstruction },
+      { role: "system", content: systemInstruction + tutorStyleInstruction() },
       ...conversationContext,
     ];
 

@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { tutorStyleInstruction } from "@/lib/appSettings";
 
 interface Message {
   role: "user" | "assistant";
@@ -397,7 +398,7 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
         : TUTOR_SYSTEM_PROMPT;
 
     const apiMessages: { role: "system" | "user" | "assistant"; content: string }[] = [
-      { role: "system", content: systemPrompt },
+      { role: "system", content: systemPrompt + tutorStyleInstruction() },
       ...trimmedHistory.map((m) => ({
         role: m.role as "user" | "assistant",
         content: m.content,

@@ -8,6 +8,9 @@ import { toast } from "sonner";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { supabase } from "@/lib/supabase";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  DEFAULT_APP_SETTINGS, loadAppSettings, saveAppSettings, type AppSettings, type TutorTone,
+} from "@/lib/appSettings";
 
 const tabs = [
   { key: "profile", icon: User, label: "Profile" },
@@ -240,26 +243,62 @@ const Settings = () => {
     }
   }, [profile, user]);
 
-  const [notifications, setNotifications] = useState({ email: true, push: true, streak: true });
-  const [tutorTone, setTutorTone] = useState<"academic" | "friendly" | "direct">("academic");
-  const [socraticMethod, setSocraticMethod] = useState(true);
+  // Tutor and notification preferences used to be local state that reset on
+  // reload and that nothing read. They are now persisted (lib/appSettings.ts),
+  // read by the conversational tutors, and the weekly email honours its toggle.
+  const [appSettings, setAppSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
+  const [savedSettings, setSavedSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    loadAppSettings(user.uid).then((s) => {
+      if (cancelled) return;
+      setAppSettings(s);
+      setSavedSettings(s);
+    });
+    return () => { cancelled = true; };
+  }, [user]);
+  const tutorTone = appSettings.tutorTone;
+  const socraticMethod = appSettings.socratic;
+  const setTutorTone = (t: TutorTone) => setAppSettings((p) => ({ ...p, tutorTone: t }));
+  const setSocraticMethod = (v: boolean) => setAppSettings((p) => ({ ...p, socratic: v }));
+
+  // Notification toggles save immediately; there is no Save button on that tab.
+  const toggleNotification = async (key: keyof AppSettings["notifications"]) => {
+    if (!user) return;
+    const next = { ...appSettings, notifications: { ...appSettings.notifications, [key]: !appSettings.notifications[key] } };
+    setAppSettings(next);
+    const synced = await saveAppSettings(user.uid, next);
+    setSavedSettings(next);
+    if (!synced) toast.message("Saved on this device", { description: "It will sync to your account once the update is live." });
+  };
   const [isSaving, setIsSaving] = useState(false);
 
   const handleSaveProfile = async () => {
     if (!user) return;
     setIsSaving(true);
     try {
-      await supabase.from("profiles").update({
-        full_name: name,
+      // Supabase resolves with { error } instead of throwing, so check it —
+      // this used to report "updated successfully" even when the write failed.
+      // `email` is deliberately not written: it is the sign-in address, and a
+      // profile-only change silently redirected weekly emails to an unverified
+      // address while login kept using the old one.
+      const { error } = await supabase.from("profiles").update({
+        full_name: name.trim(),
         university: university,
         stream: stream,
         age: age,
         bio: bio,
         place: place,
-        email: email,
         updated_at: new Date().toISOString(),
       }).eq("id", user.uid);
-      toast.success("Profile updated successfully");
+      if (error) throw error;
+      const synced = await saveAppSettings(user.uid, appSettings);
+      setSavedSettings(appSettings);
+      // Refresh every screen that shows the name (sidebar, dashboard, profile).
+      queryClient.invalidateQueries({ queryKey: ["settings-profile", user.uid] });
+      queryClient.invalidateQueries({ queryKey: ["profile", user.uid] });
+      toast.success(synced ? "Profile updated successfully" : "Profile updated. Tutor preferences saved on this device.");
     } catch (error) {
       console.error("Error updating profile:", error);
       toast.error("Failed to update profile");
@@ -277,6 +316,7 @@ const Settings = () => {
     setAge(profile?.age || "");
     setBio(profile?.bio || "");
     setPlace(profile?.place || "");
+    setAppSettings(savedSettings);
     toast.info("Changes discarded");
   };
 
@@ -329,15 +369,8 @@ const Settings = () => {
           {/* Plan badge */}
           <div className="bg-gradient-to-br from-primary to-primary/80 text-white rounded-xl p-4 space-y-2 shadow-sm">
             <div className="text-xs font-bold uppercase tracking-wider opacity-90">Current Plan</div>
-            <div className="text-lg font-bold">StudyBuddy Pro</div>
-            <p className="text-xs opacity-80">Unlimited AI tutors & detailed progress analytics.</p>
-            <Button
-              size="sm"
-              className="w-full bg-white text-primary hover:bg-white/95 font-semibold text-xs mt-2"
-              onClick={() => toast.info("You're on StudyBuddy Pro — all features are currently free. Billing management is coming soon.")}
-            >
-              Manage Billing
-            </Button>
+            <div className="text-lg font-bold">Free · everything included</div>
+            <p className="text-xs opacity-80">AI tutor, diagnostics, mock tests and analytics are free while StudyBuddy is in early access. No card needed.</p>
           </div>
         </div>
 
@@ -414,7 +447,8 @@ const Settings = () => {
                   </div>
                   <div className="space-y-1.5">
                     <label className="text-xs font-medium text-muted-foreground">Email Address</label>
-                    <Input value={email} onChange={(e) => setEmail(e.target.value)} className="h-10" />
+                    <Input value={email} readOnly disabled className="h-10" aria-describedby="email-help" />
+                    <p id="email-help" className="text-[11px] text-muted-foreground">Your sign-in email. Contact support via Report Issue to change it.</p>
                   </div>
                   <div className="space-y-1.5">
                     <label className="text-xs font-medium text-muted-foreground">University / School</label>
@@ -453,6 +487,9 @@ const Settings = () => {
                     </div>
                   </div>
                   <button
+                    role="switch"
+                    aria-checked={socraticMethod}
+                    aria-label="Socratic method"
                     onClick={() => setSocraticMethod(!socraticMethod)}
                     className={`h-6 w-11 rounded-full transition-colors flex-shrink-0 ${
                       socraticMethod ? "bg-primary" : "bg-muted"
@@ -486,7 +523,13 @@ const Settings = () => {
               {/* Save */}
               <div className="flex items-center justify-between">
                 <button
-                  onClick={() => toast.info("Account deactivation isn't self-service yet — please contact the StudyBuddy AI team (or use Report Issue) to deactivate your account.")}
+                  // Deactivation needs an admin (it deletes data), so route the
+                  // request through the existing Report Issue form, pre-filled.
+                  onClick={() => {
+                    setTitle("Please deactivate my account");
+                    setDescription("I would like my StudyBuddy AI account deactivated.");
+                    setIsReportModalOpen(true);
+                  }}
                   className="text-sm text-destructive hover:underline"
                 >
                   Deactivate Account
@@ -504,24 +547,26 @@ const Settings = () => {
           {activeTab === "notifications" && (
             <div className="bg-card border border-border rounded-xl p-6 space-y-5">
               <h3 className="font-bold text-foreground pb-4 border-b border-border">Notification Preferences</h3>
-              {[
-                { key: "email", label: "Email notifications", desc: "Receive weekly progress reports" },
-                { key: "push", label: "Push notifications", desc: "Get reminders to study" },
-                { key: "streak", label: "Streak reminders", desc: "Don't lose your streak!" },
-              ].map((n) => (
+              {([
+                { key: "weeklyEmail", label: "Weekly progress email", desc: "A summary of your XP, streak and sessions each week" },
+                { key: "streakReminder", label: "Streak reminders", desc: "An in-app reminder in the evening if you haven't studied yet today" },
+              ] as const).map((n) => (
                 <div key={n.key} className="flex items-center justify-between">
                   <div>
                     <div className="text-sm font-medium text-foreground">{n.label}</div>
                     <div className="text-xs text-muted-foreground">{n.desc}</div>
                   </div>
                   <button
-                    onClick={() => setNotifications((p) => ({ ...p, [n.key]: !p[n.key as keyof typeof p] }))}
+                    role="switch"
+                    aria-checked={appSettings.notifications[n.key]}
+                    aria-label={n.label}
+                    onClick={() => toggleNotification(n.key)}
                     className={`h-6 w-11 rounded-full transition-colors ${
-                      notifications[n.key as keyof typeof notifications] ? "bg-primary" : "bg-muted"
+                      appSettings.notifications[n.key] ? "bg-primary" : "bg-muted"
                     }`}
                   >
                     <div className={`h-5 w-5 rounded-full bg-card shadow transition-transform ${
-                      notifications[n.key as keyof typeof notifications] ? "translate-x-5" : "translate-x-0.5"
+                      appSettings.notifications[n.key] ? "translate-x-5" : "translate-x-0.5"
                     }`} />
                   </button>
                 </div>

@@ -154,16 +154,24 @@ export default async function handler(req: any, res: any) {
 
     let sent = 0;
     let skippedNoEmail = 0;
+    let skippedOptedOut = 0;
     const failures: string[] = [];
 
     for (const [uid, xpWeek] of weeklyXp) {
       try {
-        const [pRes, sRes] = await Promise.all([
+        const [pRes, sRes, prefRes] = await Promise.all([
           db.from("profiles").select("email, full_name, total_xp").eq("id", uid).maybeSingle(),
           db.from("user_streaks").select("current_streak").eq("user_id", uid).maybeSingle(),
+          // Settings → Notifications → "Weekly progress email" (migration 0020).
+          // If the column is not there yet the query errors and we send as before.
+          db.from("user_preferences").select("app_settings").eq("user_id", uid).maybeSingle(),
         ]);
         const profile = pRes.data as any;
         if (!profile?.email) { skippedNoEmail++; continue; }
+        if (!prefRes.error && (prefRes.data as any)?.app_settings?.notifications?.weeklyEmail === false) {
+          skippedOptedOut++;
+          continue;
+        }
         const name = (profile.full_name || "there").split(" ")[0];
         const totalXp = profile.total_xp || 0;
         const streak = (sRes.data as any)?.current_streak || 0;
@@ -192,6 +200,7 @@ export default async function handler(req: any, res: any) {
       usersWithActivity: weeklyXp.size,
       sent,
       skippedNoEmail,
+      skippedOptedOut,
       failures,
     });
   } catch (err: any) {

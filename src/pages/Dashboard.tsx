@@ -18,6 +18,7 @@ import NotificationPanel from "@/components/NotificationPanel";
 import FeedbackEnforcer from "@/components/FeedbackEnforcer";
 import RetentionTrajectory from "@/components/RetentionTrajectory";
 import ExamCountdown from "@/components/ExamCountdown";
+import { useStreakReminder } from "@/hooks/useStreakReminder";
 import DiagnosticPrompt from "@/components/DiagnosticPrompt";
 import ReviewQueue from "@/components/ReviewQueue";
 import ErrorPatternInsight from "@/components/ErrorPatternInsight";
@@ -112,6 +113,7 @@ const Dashboard = () => {
   const currentStreak = streak?.current_streak ?? 0;
   const longestStreak = streak?.longest_streak ?? currentStreak;
   const studyHours = (progressAnalytics?.weekSeconds ?? 0) / 3600;
+  useStreakReminder(currentStreak, progressAnalytics?.todaySeconds ?? 0, !isLoading);
 
   // FIX Bug 1 + 4 + 13: Badges derived entirely from useDashboardData — no extra queries.
   // materialsCount and doubtCount are not in the hook, so those badge thresholds

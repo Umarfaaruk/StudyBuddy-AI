@@ -10,6 +10,7 @@ import { aiStream, aiVisionComplete, ChatMessage } from "@/lib/aiService";
 import { compressImage } from "@/lib/imageUtils";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { tutorStyleInstruction } from "@/lib/appSettings";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
@@ -223,7 +224,7 @@ const DoubtInput = () => {
       } else {
         // ── Text path: stream as before ──
         const apiMessages = [
-          { role: "system" as const, content: SYSTEM_PROMPT },
+          { role: "system" as const, content: SYSTEM_PROMPT + tutorStyleInstruction() },
           ...newHistory.map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
         ];
 
