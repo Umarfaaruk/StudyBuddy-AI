@@ -18,6 +18,28 @@
 import { getAuthHeaders } from "@/lib/authHeaders";
 import { toUserFacingAIError } from "@/lib/userFacingErrors";
 import { requestUpgrade } from "@/lib/plan";
+import { containsProfanity, PROFANITY_MESSAGE } from "./profanity";
+import { toast } from "sonner";
+import { isStudyRefusal } from "../../api/_studyGuard";
+
+/**
+ * The server refuses entertainment asks with a fixed opening line
+ * (api/_studyGuard.js). Whatever page asked, show the same warning.
+ * Kept here, not in studyGuard.ts, to avoid a circular import.
+ */
+function warnIfStudyRefusal(text: string): string {
+  if (isStudyRefusal(text)) {
+    toast.warning(
+      "StudyBuddy only helps with education and knowledge. Entertainment requests (songs, movies, dramas, games) are blocked.",
+      { id: "study-only-warning", duration: 6000 }
+    );
+    // A refusal is not a finished summary, quiz or answer: fail the request
+    // so no page saves or announces it as one. The message (the refusal
+    // itself) is what the page shows.
+    throw new Error(text.trim());
+  }
+  return text;
+}
 
 const GROQ_PROXY_URL = "/api/groq";
 
@@ -140,6 +162,8 @@ interface AIRequestOptions {
   signal?: AbortSignal;
   /** Override the default model. Pass MODEL_SMALL for JSON-generation tasks. */
   model?: string;
+  /** "classify" marks an internal content check (see src/lib/studyGuard.ts). */
+  purpose?: "classify";
 }
 
 async function buildHeaders(): Promise<Record<string, string>> {
@@ -179,7 +203,7 @@ async function handleErrorResponse(resp: Response): Promise<never> {
  * Returns the full response text.
  */
 async function aiCompleteInner(options: AIRequestOptions): Promise<string> {
-  const { messages, temperature = 0.7, maxTokens = 4096, signal, model = MODEL_LARGE } = options;
+  const { messages, temperature = 0.7, maxTokens = 4096, signal, model = MODEL_LARGE, purpose } = options;
 
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     const resp = await fetch(GROQ_PROXY_URL, {
@@ -189,6 +213,7 @@ async function aiCompleteInner(options: AIRequestOptions): Promise<string> {
       body: JSON.stringify({
         model: model,
         messages,
+        purpose,
         temperature,
         max_tokens: maxTokens,
         stream: false,
@@ -343,6 +368,7 @@ export async function aiVisionComplete(
   options: AIRequestOptions
 ): Promise<string> {
   const { messages, temperature = 0.5, maxTokens = 2048, signal } = options;
+  assertCleanInput(messages);
 
   try {
     for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
@@ -364,7 +390,7 @@ export async function aiVisionComplete(
 
       if (resp.ok) {
         const data = await resp.json();
-        return data?.choices?.[0]?.message?.content || "";
+        return warnIfStudyRefusal(data?.choices?.[0]?.message?.content || "");
       }
 
       if (resp.status === 429) {
@@ -388,13 +414,32 @@ export async function aiVisionComplete(
 }
 
 /**
+ * Bad-word gate for everything students type to the AI (doubts, tutor, chat).
+ * Only the latest user turn is checked, and only when it is short enough to be
+ * something the student typed: long turns carry uploaded notes or textbook
+ * pages, which we should not reject for a stray word.
+ */
+const TYPED_TEXT_LIMIT = 4000;
+function assertCleanInput(messages: ChatMessage[]) {
+  const last = [...messages].reverse().find((m) => m.role === "user");
+  if (!last) return;
+  const text = typeof last.content === "string"
+    ? last.content
+    : last.content.map((c) => c.text ?? "").join(" ");
+  if (text.length <= TYPED_TEXT_LIMIT && containsProfanity(text)) {
+    throw new Error(PROFANITY_MESSAGE);
+  }
+}
+
+/**
  * Public API: non-streaming completion, queued through the concurrency
  * limiter so bursts of simultaneous calls never overwhelm the rate limit.
  */
 export async function aiComplete(options: AIRequestOptions): Promise<string> {
+  assertCleanInput(options.messages);
   await acquireSlot(options.signal);
   try {
-    return await aiCompleteInner(options);
+    return warnIfStudyRefusal(await aiCompleteInner(options));
   } catch (e) {
     if (e instanceof DOMException && e.name === "AbortError") throw e;
     throw new Error(toUserFacingAIError(e));
@@ -410,9 +455,10 @@ export async function aiStream(
   options: AIRequestOptions,
   onToken: (token: string) => void
 ): Promise<string> {
+  assertCleanInput(options.messages);
   await acquireSlot(options.signal);
   try {
-    return await aiStreamInner(options, onToken);
+    return warnIfStudyRefusal(await aiStreamInner(options, onToken));
   } catch (e) {
     if (e instanceof DOMException && e.name === "AbortError") throw e;
     throw new Error(toUserFacingAIError(e));

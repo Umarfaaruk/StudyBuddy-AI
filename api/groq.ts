@@ -18,6 +18,7 @@
 
 import { requireAuth } from "./_verifyToken.js";
 import { consumeAiRequest, refundAiRequest } from "./_aiQuota.js";
+import { STUDY_ONLY_POLICY, STUDY_REFUSAL_MESSAGE, isEntertainmentAsk, isMaterialClassifierRequest } from "./_studyGuard.js";
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 
@@ -147,6 +148,27 @@ async function logUpstreamFailure(upstream: any, model: string, streamed: boolea
   );
 }
 
+/**
+ * Answer with the study-only refusal in the same shape Groq would, so every
+ * caller (streaming or not) shows it like a normal reply.
+ */
+function sendStudyRefusal(res: any, model: string, stream: boolean) {
+  if (stream) {
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+    res.setHeader("Cache-Control", "no-cache, no-transform");
+    const chunk = { choices: [{ index: 0, delta: { content: STUDY_REFUSAL_MESSAGE } }] };
+    res.write(`data: ${JSON.stringify(chunk)}\n\n`);
+    res.write("data: [DONE]\n\n");
+    res.end();
+    return;
+  }
+  return res.status(200).json({
+    model,
+    choices: [{ index: 0, message: { role: "assistant", content: STUDY_REFUSAL_MESSAGE }, finish_reason: "stop" }],
+  });
+}
+
 export default async function handler(req: any, res: any) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
@@ -162,7 +184,7 @@ export default async function handler(req: any, res: any) {
   try {
     const rawBody = typeof req.body === "string" ? req.body : JSON.stringify(req.body ?? {});
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
-    const { messages, temperature = 0.7, max_tokens, maxTokens, stream = false, model } = body ?? {};
+    const { messages, temperature = 0.7, max_tokens, maxTokens, stream = false, model, purpose } = body ?? {};
 
     // ── Message validation ───────────────────────────────────
     if (!Array.isArray(messages) || messages.length === 0) {
@@ -209,9 +231,20 @@ export default async function handler(req: any, res: any) {
     const safeTemperature = clamp(Number(temperature) || 0.7, 0, 1);
     const tokenLimit = clamp(Number(max_tokens || maxTokens) || MAX_TOKENS_CAP, 1, MAX_TOKENS_CAP);
 
+    // ── Study-only gate: plain entertainment asks get the refusal directly ──
+    // Classifier calls (purpose "classify") carry document excerpts, not typed
+    // asks, so the keyword gate would misread them. Only a request shaped
+    // exactly like the classifier's skips it, and the model still gets the
+    // study-only policy below.
+    const isClassifier = purpose === "classify" && isMaterialClassifierRequest(messages);
+    if (!isClassifier && isEntertainmentAsk(messages)) {
+      return sendStudyRefusal(res, requestedModel, stream);
+    }
+
     // ── Plan allowance (free tier: N AI requests per day) ───
-    // Checked AFTER validation so a malformed request never costs a credit,
-    // and BEFORE the upstream call so an over-limit request costs us nothing.
+    // Checked AFTER validation and the study-only gate, so a malformed or
+    // refused request never costs a credit, and BEFORE the upstream call so an
+    // over-limit request costs us nothing.
     const quota = await consumeAiRequest(req);
     if (quota && !quota.allowed) {
       return res.status(402).json({
@@ -232,7 +265,10 @@ export default async function handler(req: any, res: any) {
       },
       body: JSON.stringify({
         model: requestedModel,
-        messages,
+        // Study-only policy goes first on every request, server-side, so no
+        // feature (or a crafted client call) can turn the app into a lyrics
+        // or movie-gossip bot. See api/_studyGuard.js.
+        messages: [{ role: "system", content: STUDY_ONLY_POLICY }, ...messages],
         temperature: safeTemperature,
         max_tokens: tokenLimit,
         stream,

@@ -10,7 +10,7 @@ import { gradeAnswers, rollUpByTopic, buildMistakes } from "@/lib/grading";
 import { isMockLimitError, requestUpgrade } from "@/lib/plan";
 import {
   fetchMockTests, buildMockQuestionSet, startMockAttempt,
-  completeMockAttempt, captureMasterySnapshot,
+  completeMockAttempt, captureMasterySnapshot, awardMockXp,
   findOpenAttempt, saveMockProgress, loadMockProgress, clearMockProgress,
   type MockTest, type MockQuestionSet,
 } from "@/lib/mockTests";
@@ -167,6 +167,11 @@ const MockTestSession = () => {
       // Snapshot AFTER grading, so the captured mastery includes this attempt.
       if (user) await captureMasterySnapshot(user.uid);
 
+      // XP for real results: correct answers + beating your best mock.
+      const xpAward = user
+        ? await awardMockXp({ userId: user.uid, attemptId: attemptIdRef.current!, correctCount: graded.correct, score })
+        : null;
+
       // Submitted; the cache would now only be a stale resume point.
       if (attemptIdRef.current) clearMockProgress(attemptIdRef.current);
 
@@ -179,6 +184,7 @@ const MockTestSession = () => {
           title: test.title, score, percentile, expired,
           correct: graded.correct, total: answers.length,
           durationSeconds, perTopic, mistakes,
+          xpAward,
         },
       });
     } catch (err) {

@@ -2,13 +2,14 @@ import { useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Upload, FileText, ArrowRight, Loader2, Search, FolderOpen, Sparkles, LayoutGrid, List, Plus, Library, BookOpenCheck, ExternalLink, Trash2, Clock, AlertTriangle, StickyNote, Database } from "lucide-react";
+import { Upload, FileText, ArrowRight, Loader2, Search, FolderOpen, Sparkles, LayoutGrid, List, Plus, Library, BookOpenCheck, ExternalLink, Trash2, Clock, AlertTriangle, StickyNote, Database, GraduationCap } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { must } from "@/lib/dbWrite";
 import { aiComplete } from "@/lib/aiService";
+import { BLOCKED_MATERIAL_MESSAGE, isEntertainmentQuery, isStudyMaterial, showStudyOnlyWarning } from "@/lib/studyGuard";
 import { getAuthHeaders } from "@/lib/authHeaders";
 
 /**
@@ -341,6 +342,39 @@ const MaterialUpload = () => {
           // Step 2: Extract text client-side (PDF.js for PDFs)
           setUploadProgress(`Extracting text from ${file.name}...`);
           const extractedText = await extractTextFromFile(file);
+
+          // Study-only rule: songs, scripts, gossip and the like are not saved.
+          setUploadProgress(`Checking ${file.name} is study material...`);
+          const isImage = file.type.startsWith("image/");
+          if (!(await isStudyMaterial(file.name, isImage ? "" : extractedText))) {
+            const { error: deleteError } = await supabase.from("materials").delete().eq("id", materialId);
+            if (deleteError) {
+              // Leave no half-saved row that looks like real material: blank it
+              // and mark it failed so the student can delete it.
+              console.error("[Upload] Could not remove rejected material:", deleteError);
+              const { error: updateError } = await supabase.from("materials").update({
+                processing_status: "failed",
+                summary: "Removed: not study material",
+                extracted_text: "",
+              }).eq("id", materialId);
+              if (updateError) console.error("[Upload] Could not mark rejected material:", updateError);
+              // Show it as failed locally either way, so it never looks like real material.
+              queryClient.setQueryData<MaterialItem[]>(
+                ["materials", user.uid],
+                (old) => (old || []).map((m) =>
+                  m.id === materialId ? { ...m, processing_status: "failed", summary: "Removed: not study material" } : m
+                )
+              );
+              showStudyOnlyWarning(`${file.name}: ${BLOCKED_MATERIAL_MESSAGE} It could not be fully removed, so please delete it from your list.`);
+              continue;
+            }
+            queryClient.setQueryData<MaterialItem[]>(
+              ["materials", user.uid],
+              (old) => (old || []).filter((m) => m.id !== materialId)
+            );
+            showStudyOnlyWarning(`${file.name}: ${BLOCKED_MATERIAL_MESSAGE}`);
+            continue;
+          }
 
           let fileData = null;
           if (file.type.startsWith("image/")) {
@@ -991,6 +1025,10 @@ interface NDLIItem {
   editions: number;
   publisher: string | null;
   hasFullText: boolean;
+  /** Set on books from our standard GATE catalog (api/_gateBooks.js). */
+  curated?: boolean;
+  branchLabel?: string;
+  ndliUrl?: string;
 }
 
 interface NDLILinks {
@@ -998,6 +1036,58 @@ interface NDLILinks {
   higherEdSearch: string;
   researchSearch: string;
 }
+
+const LibraryBookCard = ({ item }: { item: NDLIItem }) => (
+    <div
+      className="bg-muted/30 border border-border rounded-xl p-4 hover:border-primary/40 hover:shadow-sm transition-all group flex gap-3"
+    >
+      {item.thumbnail ? (
+        <img src={item.thumbnail} alt="" className="h-20 w-14 rounded object-cover flex-shrink-0 bg-muted shadow-sm" />
+      ) : (
+        <div className="h-20 w-14 rounded bg-primary/10 flex items-center justify-center flex-shrink-0">
+          <BookOpenCheck className="h-5 w-5 text-primary" />
+        </div>
+      )}
+      <div className="flex-1 min-w-0 space-y-1.5">
+        <div className="text-sm font-medium text-foreground line-clamp-2 group-hover:text-primary transition-colors">{item.title}</div>
+        <div className="text-xs text-muted-foreground">
+          {item.author}{item.year ? ` · ${item.year}` : ""}
+        </div>
+        {item.subject && <div className="text-[10px] text-muted-foreground line-clamp-1">{item.subject}</div>}
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${item.hasFullText
+            ? "bg-green-500/10 text-green-600"
+            : "bg-muted text-muted-foreground"
+            }`}>
+            {item.type}
+          </span>
+          {item.pages && (
+            <span className="text-[10px] text-muted-foreground">{item.pages} pages</span>
+          )}
+          {item.editions > 1 && (
+            <span className="text-[10px] text-muted-foreground">{item.editions} editions</span>
+          )}
+        </div>
+        <div className="flex items-center gap-2 pt-1">
+          {item.hasFullText && item.readUrl ? (
+            <a href={item.readUrl} target="_blank" rel="noopener noreferrer">
+              <Button size="sm" className="h-7 text-[11px] gap-1 bg-green-600 hover:bg-green-700 text-white">
+                <BookOpenCheck className="h-3 w-3" /> Read Free
+              </Button>
+            </a>
+          ) : null}
+          <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
+            <ExternalLink className="h-3 w-3" /> Details
+          </a>
+          {item.ndliUrl && (
+            <a href={item.ndliUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
+              <Library className="h-3 w-3" /> NDLI
+            </a>
+          )}
+        </div>
+      </div>
+    </div>
+);
 
 const NDLISearch = () => {
   const [query, setQuery] = useState("");
@@ -1010,6 +1100,16 @@ const NDLISearch = () => {
 
   const handleSearch = async () => {
     if (!query.trim() || query.trim().length < 2) return;
+    // Checked here too, so the offline fallback below never links out an
+    // entertainment search.
+    if (isEntertainmentQuery(query)) {
+      setSearched(true);
+      setResults([]);
+      setNdliLinks(null);
+      setFallbackMsg("StudyBuddy only searches for education and knowledge material.");
+      showStudyOnlyWarning();
+      return;
+    }
     setLoading(true);
     setSearched(true);
     setFallbackMsg(null);
@@ -1019,6 +1119,14 @@ const NDLISearch = () => {
         headers: await getAuthHeaders(),
       });
       const data = await resp.json();
+
+      if (data.blocked) {
+        setResults([]);
+        setNdliLinks(null);
+        setFallbackMsg(data.message);
+        showStudyOnlyWarning();
+        return;
+      }
 
       setResults(data.items || []);
       setNdliLinks(data.ndliLinks || null);
@@ -1037,6 +1145,16 @@ const NDLISearch = () => {
       setLoading(false);
     }
   };
+
+  const curatedResults = results.filter((item) => item.curated);
+  const otherResults = results.filter((item) => !item.curated);
+  const curatedGroups = Object.entries(
+    curatedResults.reduce<Record<string, NDLIItem[]>>((acc, item) => {
+      const label = item.branchLabel || "GATE";
+      (acc[label] ||= []).push(item);
+      return acc;
+    }, {}),
+  );
 
   return (
     <div className="bg-card border border-border rounded-xl p-5 md:p-6 space-y-5">
@@ -1092,55 +1210,37 @@ const NDLISearch = () => {
           ) : results.length > 0 ? (
             <>
               <p className="text-xs text-muted-foreground">{results.length} books found</p>
-              <div className="grid sm:grid-cols-2 gap-3">
-                {results.map((item) => (
-                  <div
-                    key={item.id}
-                    className="bg-muted/30 border border-border rounded-xl p-4 hover:border-primary/40 hover:shadow-sm transition-all group flex gap-3"
-                  >
-                    {item.thumbnail ? (
-                      <img src={item.thumbnail} alt="" className="h-20 w-14 rounded object-cover flex-shrink-0 bg-muted shadow-sm" />
-                    ) : (
-                      <div className="h-20 w-14 rounded bg-primary/10 flex items-center justify-center flex-shrink-0">
-                        <BookOpenCheck className="h-5 w-5 text-primary" />
-                      </div>
-                    )}
-                    <div className="flex-1 min-w-0 space-y-1.5">
-                      <div className="text-sm font-medium text-foreground line-clamp-2 group-hover:text-primary transition-colors">{item.title}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {item.author}{item.year ? ` · ${item.year}` : ""}
-                      </div>
-                      {item.subject && <div className="text-[10px] text-muted-foreground line-clamp-1">{item.subject}</div>}
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${item.hasFullText
-                          ? "bg-green-500/10 text-green-600"
-                          : "bg-muted text-muted-foreground"
-                          }`}>
-                          {item.type}
-                        </span>
-                        {item.pages && (
-                          <span className="text-[10px] text-muted-foreground">{item.pages} pages</span>
-                        )}
-                        {item.editions > 1 && (
-                          <span className="text-[10px] text-muted-foreground">{item.editions} editions</span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2 pt-1">
-                        {item.hasFullText && item.readUrl ? (
-                          <a href={item.readUrl} target="_blank" rel="noopener noreferrer">
-                            <Button size="sm" className="h-7 text-[11px] gap-1 bg-green-600 hover:bg-green-700 text-white">
-                              <BookOpenCheck className="h-3 w-3" /> Read Free
-                            </Button>
-                          </a>
-                        ) : null}
-                        <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
-                          <ExternalLink className="h-3 w-3" /> Details
-                        </a>
+              {curatedResults.length > 0 && (
+                <div className="space-y-3">
+                  <div>
+                    <div className="text-sm font-semibold text-foreground flex items-center gap-2">
+                      <GraduationCap className="h-4 w-4 text-primary" />
+                      Standard GATE books ({curatedResults.length})
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      The reference textbooks toppers use, by branch. Add your branch to narrow it, e.g. "GATE CSE" or "GATE mechanical".
+                    </p>
+                  </div>
+                  {curatedGroups.map(([label, items]) => (
+                    <div key={label} className="space-y-2">
+                      <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</div>
+                      <div className="grid sm:grid-cols-2 gap-3">
+                        {items.map((item) => <LibraryBookCard key={item.id} item={item} />)}
                       </div>
                     </div>
+                  ))}
+                </div>
+              )}
+              {otherResults.length > 0 && (
+                <div className="space-y-2">
+                  {curatedResults.length > 0 && (
+                    <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">More from Open Library</div>
+                  )}
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    {otherResults.map((item) => <LibraryBookCard key={item.id} item={item} />)}
                   </div>
-                ))}
-              </div>
+                </div>
+              )}
             </>
           ) : (
             <div className="text-center py-8">

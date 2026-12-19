@@ -4,6 +4,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { supabase } from "@/lib/supabase";
 import { MessageSquare, Star, Send, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
+import { containsProfanity, PROFANITY_MESSAGE } from "@/lib/profanity";
 
 const FEEDBACK_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
@@ -120,6 +121,10 @@ const FeedbackEnforcer = () => {
     }
     if (comment.trim().length < 5) {
       toast.error("Please write at least a short comment");
+      return;
+    }
+    if (containsProfanity(comment)) {
+      toast.error(PROFANITY_MESSAGE);
       return;
     }
     if (!user) return;

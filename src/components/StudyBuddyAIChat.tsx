@@ -2,11 +2,12 @@ import { useState, useRef, useEffect } from "react";
 import { Bot, X, Send, Loader2, Sparkles, GripVertical } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { aiComplete } from "@/lib/aiService";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import AIMarkdown from "@/components/AIMarkdown";
 import { supabase } from "@/lib/supabase";
 import { useDraggable } from "@/hooks/useDraggable";
 import { getTutorStyleInstruction } from "@/lib/appSettings";
+import { containsProfanity, PROFANITY_MESSAGE } from "@/lib/profanity";
+import { toast } from "sonner";
 
 interface Message {
   role: "user" | "assistant";
@@ -127,6 +128,10 @@ const StudyBuddyAIChat = () => {
     if (!input.trim() || isLoading) return;
 
     const userMsg = input.trim();
+    if (containsProfanity(userMsg)) {
+      toast.error(PROFANITY_MESSAGE);
+      return;
+    }
     setInput("");
     setMessages((prev) => [...prev, { role: "user", content: userMsg }]);
     setIsLoading(true);
@@ -294,7 +299,7 @@ const StudyBuddyAIChat = () => {
                   >
                     {msg.role === "assistant" ? (
                       <div className="prose prose-xs max-w-none [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_a]:text-[#29ABE2] [&_a]:underline">
-                        <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
+                        <AIMarkdown>{msg.content}</AIMarkdown>
                       </div>
                     ) : (
                       <span className="whitespace-pre-wrap">{msg.content}</span>

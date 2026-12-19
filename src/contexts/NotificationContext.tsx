@@ -122,6 +122,7 @@ export const useNotifications = () => {
 /**
  * Standalone helper to create a notification for a specific user.
  * Can be called from anywhere (outside React components).
+ * Resolves to true when the row was written, false otherwise.
  */
 export async function createNotification(
   userId: string,
@@ -138,4 +139,5 @@ export async function createNotification(
   }
   const { error } = await supabase.from("notifications").insert(payload);
   if (error) console.error("[Notifications] createNotification error:", error);
+  return !error;
 }

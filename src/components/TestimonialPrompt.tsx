@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchAttemptSeries } from "@/lib/mockTests";
+import { containsProfanity, PROFANITY_MESSAGE } from "@/lib/profanity";
 
 /**
  * TESTIMONIAL CAPTURE  (Phase 3.5)
@@ -81,6 +82,10 @@ const TestimonialPrompt = ({ latestScore }: { latestScore?: number }) => {
 
   const submit = async () => {
     if (!user) return;
+    if (containsProfanity(quote)) {
+      toast.error(PROFANITY_MESSAGE);
+      return;
+    }
     setSaving(true);
     try {
       const { error } = await supabase.from("testimonials").insert({

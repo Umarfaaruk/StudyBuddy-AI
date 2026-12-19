@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import QuestionBankImport from "@/components/admin/QuestionBankImport";
 import CohortAnalytics from "@/components/admin/CohortAnalytics";
+import AdminReplyBox from "@/components/admin/AdminReplyBox";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { must } from "@/lib/dbWrite";
@@ -275,7 +276,8 @@ const AdminPanel = () => {
         : d.createdAt || "";
       return {
         id: d.id,
-        userId: d.userId || "anonymous",
+        // Rows come straight from Supabase, so the column is user_id.
+        userId: d.user_id || d.userId || "anonymous",
         userName: d.name || "Anonymous",
         userEmail: d.email || "—",
         rating: d.rating || 0,
@@ -390,6 +392,61 @@ const AdminPanel = () => {
     } finally {
       setUpdatingComplaintId(null);
     }
+  };
+
+  /** Trim a user's text for quoting inside a notification. */
+  const snippet = (text: string, max = 60) => {
+    const t = (text || "").replace(/\s+/g, " ").trim();
+    return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+  };
+
+  /**
+   * Reply to one piece of feedback. Delivered as an in-app notification to
+   * that user only (notifications are per user_id and RLS-scoped).
+   */
+  const handleReplyToFeedback = async (item: FeedbackItem, reply: string) => {
+    const ok = await createNotification(item.userId, {
+      title: "Reply from the StudyBuddy team",
+      message: item.comment
+        ? `About your feedback "${snippet(item.comment)}":\n${reply}`
+        : reply,
+      type: "system",
+      icon: "💬",
+    }, user?.uid);
+    if (ok) toast.success(`Reply sent to ${item.userName}`);
+    else toast.error("Could not send that reply. Please try again.");
+    return ok;
+  };
+
+  /**
+   * Reply to an issue report. Same delivery as feedback replies, and the reply
+   * is also written to the complaint's history so there is a record of it.
+   */
+  const handleReplyToComplaint = async (complaint: any, reply: string) => {
+    const ok = await createNotification(complaint.user_id, {
+      title: `Reply about your issue ${complaint.id}`,
+      message: complaint.title ? `About "${snippet(complaint.title)}":\n${reply}` : reply,
+      type: "system",
+      icon: "💬",
+    }, user?.uid);
+    if (!ok) {
+      toast.error("Could not send that reply. Please try again.");
+      return false;
+    }
+    const nowStr = new Date().toISOString();
+    const { error } = await supabase.from("complaint_history").insert({
+      id: `HST-${Math.floor(100000 + Math.random() * 900000)}`,
+      complaint_id: complaint.id,
+      old_status: complaint.status,
+      new_status: complaint.status,
+      changed_by: "admin",
+      notes: `Reply to user: ${reply}`,
+      created_at: nowStr,
+      user_id: complaint.user_id,
+    });
+    if (error) console.warn("[AdminPanel] Reply history insert failed:", error.message);
+    toast.success(`Reply sent to ${complaint.userName || "the user"}`);
+    return true;
   };
 
   /**
@@ -979,6 +1036,10 @@ const AdminPanel = () => {
                 <div className="text-[10px] text-gray-300 mt-2 font-medium">
                   {f.createdAt ? new Date(f.createdAt).toLocaleString() : "—"}
                 </div>
+                <AdminReplyBox
+                  onSend={(text) => handleReplyToFeedback(f, text)}
+                  disabledReason={f.userId === "anonymous" ? "Sent without an account, so there is no one to reply to." : undefined}
+                />
               </div>
             ))
           )}
@@ -1203,6 +1264,16 @@ const AdminPanel = () => {
                         placeholder="Add internal notes or responses for the user..."
                         rows={3}
                         className="w-full p-3 text-xs bg-gray-50 border border-gray-200 rounded-xl outline-none focus:border-[#29ABE2] text-gray-800 transition-all resize-none placeholder:text-gray-300"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-gray-400 uppercase tracking-wider block mb-1.5">Reply to User</label>
+                      <p className="text-[11px] text-gray-400">Sends a notification to this student only.</p>
+                      <AdminReplyBox
+                        key={activeComplaint.id}
+                        onSend={(text) => handleReplyToComplaint(activeComplaint, text)}
+                        disabledReason={activeComplaint.user_id ? undefined : "This report has no user account to reply to."}
                       />
                     </div>
 

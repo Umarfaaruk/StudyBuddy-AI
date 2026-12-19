@@ -10,11 +10,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/AuthContext";
+import { containsProfanity, PROFANITY_MESSAGE } from "@/lib/profanity";
 
 const feedbackSchema = z.object({
   rating: z.number().min(1, "Please select a rating").max(5),
-  comment: z.string().min(10, "Comment must be at least 10 characters long").max(1000, "Comment is too long"),
-  name: z.string().optional(),
+  comment: z
+    .string()
+    .min(10, "Comment must be at least 10 characters long")
+    .max(1000, "Comment is too long")
+    .refine((v) => !containsProfanity(v), PROFANITY_MESSAGE),
+  name: z.string().optional().refine((v) => !containsProfanity(v), PROFANITY_MESSAGE),
   email: z.string().email("Invalid email address").optional().or(z.literal("")),
 });
 
