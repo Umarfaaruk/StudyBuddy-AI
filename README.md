@@ -14,6 +14,17 @@ An intelligent learning platform with AI tutoring, study tracking, gamification,
 
 ## Features
 
+### Exam preparation (JEE Main, NEET, GATE CS / ECE)
+
+- **Exam Prep hub** (`/exam-prep`) — one path from diagnostic to mocks, with a readiness score, subject mastery, weakest chapters and today's plan
+- **Adaptive diagnostic** — 20 questions that adapt to your answers and rank your weakest chapters
+- **Study plan** — generated from the diagnostic and paced to your exam date
+- **Spaced revision** — SM-2 review queue that brings chapters back before you forget them
+- **Mock tests** — timed papers with a refresh-proof clock, percentile and score trend
+- **Change exam / date** any time from the hub
+
+### Learning tools
+
 - **AI Tutor** — Chat with an AI tutor about your study materials
 - **Lessons** — Curated learning paths with progress tracking & XP
 - **YouTube Workspace** — Embed videos inside lessons with side-by-side tools
