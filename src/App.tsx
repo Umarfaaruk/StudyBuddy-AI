@@ -90,6 +90,7 @@ const DiagnosticFlow = lazyWithReload(() => import("./pages/diagnostic/Diagnosti
 const DiagnosticResults = lazyWithReload(() => import("./pages/diagnostic/DiagnosticResults"));
 const PracticeSession = lazyWithReload(() => import("./pages/practice/PracticeSession"));
 const DynamicOnboarding = lazyWithReload(() => import("./pages/onboarding/DynamicOnboarding"));
+const ExamPrep = lazyWithReload(() => import("./pages/ExamPrep"));
 const MockTestList = lazyWithReload(() => import("./pages/mock/MockTestList"));
 const MockTestSession = lazyWithReload(() => import("./pages/mock/MockTestSession"));
 const MockTestResults = lazyWithReload(() => import("./pages/mock/MockTestResults"));
@@ -176,6 +177,7 @@ const App = () => (
               {/* Protected: App screens with sidebar layout */}
               <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
                 <Route path="/dashboard" element={<ErrorBoundary><Dashboard /></ErrorBoundary>} />
+                <Route path="/exam-prep" element={<ErrorBoundary><ExamPrep /></ErrorBoundary>} />
                 <Route path="/lessons" element={<ErrorBoundary><LessonList /></ErrorBoundary>} />
                 <Route path="/lessons/:id" element={<ErrorBoundary><LessonViewer /></ErrorBoundary>} />
                 <Route path="/doubts" element={<ErrorBoundary><DoubtInput /></ErrorBoundary>} />

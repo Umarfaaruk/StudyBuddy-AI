@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { authCopy } from "@/content/examPrepCopy";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -92,19 +93,15 @@ const Login = () => {
         {/* Hero copy */}
         <div className="relative z-10 space-y-6">
           <h1 className="text-4xl font-bold text-highlight tracking-tight leading-tight font-display">
-            Welcome back to<br />smarter learning.
+            {authCopy.loginHeadline}
           </h1>
           <p className="text-soft text-lg max-w-md leading-relaxed">
-            Pick up where you left off. Your AI tutor, quizzes, and study streaks are waiting.
+            {authCopy.loginSubheadline}
           </p>
 
           {/* Feature highlights */}
           <div className="space-y-3 pt-2">
-            {[
-              "AI-powered tutoring on any subject",
-              "Personalized quizzes & progress tracking",
-              "Daily streaks to build study habits",
-            ].map((t) => (
+            {authCopy.loginBullets.map((t) => (
               <div key={t} className="flex items-center gap-3">
                 <div className="h-5 w-5 rounded-full bg-primary/30 flex items-center justify-center flex-shrink-0">
                   <div className="h-2 w-2 rounded-full bg-highlight" />

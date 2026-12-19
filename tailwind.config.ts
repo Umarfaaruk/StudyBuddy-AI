@@ -145,6 +145,12 @@ export default {
           "0%": { transform: "translateX(100%)", opacity: "0" },
           "100%": { transform: "translateX(0)", opacity: "1" },
         },
+        // Slow drifting glow behind hero panels.
+        blob: {
+          "0%, 100%": { transform: "translate(0, 0) scale(1)" },
+          "33%": { transform: "translate(24px, -32px) scale(1.08)" },
+          "66%": { transform: "translate(-20px, 18px) scale(0.95)" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -153,6 +159,7 @@ export default {
         "fade-in": "fade-in 0.5s ease-out forwards",
         "xp-pop": "xp-pop 0.3s ease-in-out",
         "slide-in-right": "slide-in-right 0.3s ease-out",
+        blob: "blob 14s ease-in-out infinite",
       },
     },
   },
