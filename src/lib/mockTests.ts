@@ -18,6 +18,7 @@ import { supabase } from "@/lib/supabase";
 import type { DiagnosticQuestion } from "@/lib/diagnostic";
 import type { CollectedAnswer } from "@/components/QuestionPlayer";
 import type { PerTopicResult } from "@/lib/diagnostic";
+import { mockXp, type XpAward } from "@/lib/xpRules";
 
 export type MockScope = "full_syllabus" | "subject" | "chapter";
 
@@ -312,6 +313,43 @@ export async function completeMockAttempt(params: {
   if (error) throw error;
 
   return { score, percentile };
+}
+
+/**
+ * Award XP for a submitted mock: correct answers, plus a bonus for beating the
+ * student's best earlier mock score. Never throws - a failed award must not
+ * cost the student their result screen.
+ */
+export async function awardMockXp(params: {
+  userId: string;
+  attemptId: string;
+  correctCount: number;
+  score: number;
+}): Promise<XpAward | null> {
+  try {
+    const { data: prev } = await supabase
+      .from("mock_test_attempts")
+      .select("score")
+      .eq("user_id", params.userId)
+      .eq("status", "completed")
+      .neq("id", params.attemptId)
+      .order("score", { ascending: false })
+      .limit(1);
+    const best = prev?.[0]?.score;
+    const award = mockXp({
+      correct: params.correctCount,
+      scorePct: params.score,
+      prevBestPct: typeof best === "number" ? best : best != null ? Number(best) : null,
+    });
+    if (award.total > 0) {
+      const { error } = await supabase.rpc("add_xp", { p_amount: award.total, p_source: "mock" });
+      if (error) throw error;
+    }
+    return award;
+  } catch (err) {
+    console.error("[mockTests] XP award failed:", err);
+    return null;
+  }
 }
 
 /* ── Mastery time series (3.2) ───────────────────────────────────────────── */
