@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { must } from "@/lib/dbWrite";
 import { aiComplete } from "@/lib/aiService";
+import { BLOCKED_MATERIAL_MESSAGE, isEntertainmentQuery, isStudyMaterial, showStudyOnlyWarning } from "@/lib/studyGuard";
 import { getAuthHeaders } from "@/lib/authHeaders";
 
 /**
@@ -341,6 +342,31 @@ const MaterialUpload = () => {
           // Step 2: Extract text client-side (PDF.js for PDFs)
           setUploadProgress(`Extracting text from ${file.name}...`);
           const extractedText = await extractTextFromFile(file);
+
+          // Study-only rule: songs, scripts, gossip and the like are not saved.
+          setUploadProgress(`Checking ${file.name} is study material...`);
+          const isImage = file.type.startsWith("image/");
+          if (!(await isStudyMaterial(file.name, isImage ? "" : extractedText))) {
+            const { error: deleteError } = await supabase.from("materials").delete().eq("id", materialId);
+            if (deleteError) {
+              // Leave no half-saved row that looks like real material: blank it
+              // and mark it failed so the student can delete it.
+              console.error("[Upload] Could not remove rejected material:", deleteError);
+              await supabase.from("materials").update({
+                processing_status: "failed",
+                summary: "Removed: not study material",
+                extracted_text: "",
+              }).eq("id", materialId);
+              showStudyOnlyWarning(`${file.name}: ${BLOCKED_MATERIAL_MESSAGE} It could not be fully removed, so please delete it from your list.`);
+              continue;
+            }
+            queryClient.setQueryData<MaterialItem[]>(
+              ["materials", user.uid],
+              (old) => (old || []).filter((m) => m.id !== materialId)
+            );
+            showStudyOnlyWarning(`${file.name}: ${BLOCKED_MATERIAL_MESSAGE}`);
+            continue;
+          }
 
           let fileData = null;
           if (file.type.startsWith("image/")) {
@@ -1010,6 +1036,16 @@ const NDLISearch = () => {
 
   const handleSearch = async () => {
     if (!query.trim() || query.trim().length < 2) return;
+    // Checked here too, so the offline fallback below never links out an
+    // entertainment search.
+    if (isEntertainmentQuery(query)) {
+      setSearched(true);
+      setResults([]);
+      setNdliLinks(null);
+      setFallbackMsg("StudyBuddy only searches for education and knowledge material.");
+      showStudyOnlyWarning();
+      return;
+    }
     setLoading(true);
     setSearched(true);
     setFallbackMsg(null);
@@ -1019,6 +1055,14 @@ const NDLISearch = () => {
         headers: await getAuthHeaders(),
       });
       const data = await resp.json();
+
+      if (data.blocked) {
+        setResults([]);
+        setNdliLinks(null);
+        setFallbackMsg(data.message);
+        showStudyOnlyWarning();
+        return;
+      }
 
       setResults(data.items || []);
       setNdliLinks(data.ndliLinks || null);
