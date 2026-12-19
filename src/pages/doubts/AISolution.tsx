@@ -87,6 +87,7 @@ const AISolution = () => {
 
       try {
         let youtubeContext = "";
+        let blockedVideoMessage: string | null = null;
         if (youtubeUrl) {
           const videoId = extractYouTubeVideoId(youtubeUrl);
           if (videoId) {
@@ -97,7 +98,9 @@ const AISolution = () => {
               });
               if (resp.ok) {
                 const data = await resp.json();
-                if (data.transcript && data.transcript.trim().length > 50) {
+                if (data.blocked) {
+                  blockedVideoMessage = data.error || "StudyBuddy only works with study videos.";
+                } else if (data.transcript && data.transcript.trim().length > 50) {
                   // Cap transcript at 8 000 chars (was 15 000) — saves ~350 tokens per call
                   const transcript = data.transcript.substring(0, 8000);
                   youtubeContext = `\n\nYouTube Video Context:\nTitle: "${data.title || 'Video'}"\nChannel: "${data.channel || 'Unknown'}"\nTranscript:\n${transcript}`;
@@ -110,6 +113,9 @@ const AISolution = () => {
             }
           }
         }
+
+        // Entertainment videos (songs, dramas...) are refused, not answered.
+        if (blockedVideoMessage) throw new Error(blockedVideoMessage);
 
         // Retrieve syllabus text and past questions BEFORE streaming: the
         // grounding has to be in the system prompt from the first token, since

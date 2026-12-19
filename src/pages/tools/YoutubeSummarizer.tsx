@@ -512,6 +512,11 @@ export const YoutubeSummarizer = () => {
       // "No captions" is NOT fatal: the API still returns valid metadata, so we
       // fall back to a metadata-based summary. Only stop for real failures
       // (video not found / private / server misconfigured / etc.).
+      if (data.blocked) {
+        toast.error(data.error || "StudyBuddy only works with study videos.");
+        setIsLoading(false);
+        return;
+      }
       const noCaptions = data.hasTranscript !== true && /no captions/i.test(data.error || "");
       if (data.error && !noCaptions) {
         toast.error(`Error: ${data.error}`);

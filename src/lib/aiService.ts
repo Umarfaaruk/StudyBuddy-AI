@@ -17,6 +17,23 @@
 
 import { getAuthHeaders } from "@/lib/authHeaders";
 import { toUserFacingAIError } from "@/lib/userFacingErrors";
+import { toast } from "sonner";
+import { isStudyRefusal } from "../../api/_studyGuard";
+
+/**
+ * The server refuses entertainment asks with a fixed opening line
+ * (api/_studyGuard.js). Whatever page asked, show the same warning.
+ * Kept here, not in studyGuard.ts, to avoid a circular import.
+ */
+function warnIfStudyRefusal(text: string): string {
+  if (isStudyRefusal(text)) {
+    toast.warning(
+      "StudyBuddy only helps with education and knowledge. Entertainment requests (songs, movies, dramas, games) are blocked.",
+      { id: "study-only-warning", duration: 6000 }
+    );
+  }
+  return text;
+}
 
 const GROQ_PROXY_URL = "/api/groq";
 
@@ -358,7 +375,7 @@ export async function aiVisionComplete(
 
       if (resp.ok) {
         const data = await resp.json();
-        return data?.choices?.[0]?.message?.content || "";
+        return warnIfStudyRefusal(data?.choices?.[0]?.message?.content || "");
       }
 
       if (resp.status === 429) {
@@ -388,7 +405,7 @@ export async function aiVisionComplete(
 export async function aiComplete(options: AIRequestOptions): Promise<string> {
   await acquireSlot(options.signal);
   try {
-    return await aiCompleteInner(options);
+    return warnIfStudyRefusal(await aiCompleteInner(options));
   } catch (e) {
     if (e instanceof DOMException && e.name === "AbortError") throw e;
     throw new Error(toUserFacingAIError(e));
@@ -406,7 +423,7 @@ export async function aiStream(
 ): Promise<string> {
   await acquireSlot(options.signal);
   try {
-    return await aiStreamInner(options, onToken);
+    return warnIfStudyRefusal(await aiStreamInner(options, onToken));
   } catch (e) {
     if (e instanceof DOMException && e.name === "AbortError") throw e;
     throw new Error(toUserFacingAIError(e));

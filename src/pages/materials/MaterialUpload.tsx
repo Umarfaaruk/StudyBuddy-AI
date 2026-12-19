@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { must } from "@/lib/dbWrite";
 import { aiComplete } from "@/lib/aiService";
+import { BLOCKED_MATERIAL_MESSAGE, isStudyMaterial, showStudyOnlyWarning } from "@/lib/studyGuard";
 import { getAuthHeaders } from "@/lib/authHeaders";
 
 /**
@@ -341,6 +342,19 @@ const MaterialUpload = () => {
           // Step 2: Extract text client-side (PDF.js for PDFs)
           setUploadProgress(`Extracting text from ${file.name}...`);
           const extractedText = await extractTextFromFile(file);
+
+          // Study-only rule: songs, scripts, gossip and the like are not saved.
+          setUploadProgress(`Checking ${file.name} is study material...`);
+          const isImage = file.type.startsWith("image/");
+          if (!(await isStudyMaterial(file.name, isImage ? "" : extractedText))) {
+            await supabase.from("materials").delete().eq("id", materialId);
+            queryClient.setQueryData<MaterialItem[]>(
+              ["materials", user.uid],
+              (old) => (old || []).filter((m) => m.id !== materialId)
+            );
+            showStudyOnlyWarning(`${file.name}: ${BLOCKED_MATERIAL_MESSAGE}`);
+            continue;
+          }
 
           let fileData = null;
           if (file.type.startsWith("image/")) {
