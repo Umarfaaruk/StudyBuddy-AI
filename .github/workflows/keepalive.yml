@@ -67,11 +67,24 @@ jobs:
           # available without a session. An unauthenticated ping would 401
           # inside PostgREST without ever reaching Postgres, and so would not
           # register as activity at all.
+          rc=0
           code=$(curl -sS --max-time 30 --retry 3 --retry-delay 5 \
             -o body.json -w '%{http_code}' \
             -H "apikey: ${KEY}" \
             -H "Authorization: Bearer ${KEY}" \
-            "https://${REF}.supabase.co/rest/v1/exam_tracks?select=id&limit=1")
+            "https://${REF}.supabase.co/rest/v1/exam_tracks?select=id&limit=1") || rc=$?
+
+          # curl exit 6 = the hostname no longer resolves. Supabase removes the
+          # DNS record of a PAUSED project, so this is what a pause looks like
+          # from here. A ping cannot wake it: someone has to press Restore in
+          # the dashboard. Say so plainly instead of a bare "exit code 6".
+          if [ "${rc}" = "6" ]; then
+            echo "::error::${REF}.supabase.co does not resolve — the project is PAUSED (or deleted). Restore it at https://supabase.com/dashboard/project/${REF}"
+            exit 1
+          elif [ "${rc}" != "0" ]; then
+            echo "::error::${REF} request failed (curl exit ${rc}) — network or Supabase outage."
+            exit 1
+          fi
 
           echo "HTTP ${code}"
           echo "body: $(head -c 300 body.json)"
