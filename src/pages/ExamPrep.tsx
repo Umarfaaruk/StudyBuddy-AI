@@ -76,7 +76,7 @@ function buildSteps(o: ExamPrepOverview): Step[] {
             ? `/practice/${o.plan.today[0].syllabusNodeId}`
             : "/quiz",
       cta: o.dueReviews > 0 ? `Review ${o.dueReviews} due` : "Practise now",
-      meta: practised ? `${o.practisedChapters}/${o.totalChapters} chapters practised` : undefined,
+      meta: practised ? `${o.practisedChapters}/${o.totalChapters} chapters` : undefined,
     },
     {
       key: "mocks",
@@ -106,7 +106,7 @@ function ReadinessRing({ value }: { value: number | null }) {
   const r = 52;
   const c = 2 * Math.PI * r;
   const pct = value ?? 0;
-  const tone = pct >= 70 ? "text-success" : pct >= 40 ? "text-primary" : "text-cta";
+  const tone = pct >= 70 ? "text-success" : pct >= 40 ? "text-sky-400" : "text-amber-400";
 
   return (
     <div className="relative h-36 w-36 flex-shrink-0" role="img" aria-label={value === null ? "Readiness not measured yet" : `Readiness ${pct} percent`}>
@@ -300,7 +300,7 @@ const ExamPrep = () => {
                   <div className="mt-1.5 h-2 rounded-full bg-muted overflow-hidden">
                     <motion.div
                       className={`h-full rounded-full ${
-                        s.mastery === null ? "bg-muted" : s.mastery >= 70 ? "bg-success" : s.mastery >= 40 ? "bg-primary" : "bg-cta"
+                        s.mastery === null ? "bg-muted" : s.mastery >= 70 ? "bg-success" : s.mastery >= 40 ? "bg-primary" : "bg-amber-500"
                       }`}
                       initial={{ width: 0 }}
                       whileInView={{ width: `${s.mastery ?? 0}%` }}
@@ -338,7 +338,7 @@ const ExamPrep = () => {
                     to={`/practice/${c.syllabusNodeId}`}
                     className="group flex items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:border-primary/40 hover:bg-primary/5"
                   >
-                    <span className="h-9 w-9 rounded-lg bg-cta/10 text-cta text-xs font-bold flex items-center justify-center flex-shrink-0 tabular-nums">
+                    <span className="h-9 w-9 rounded-lg bg-amber-500/10 text-amber-600 text-xs font-bold flex items-center justify-center flex-shrink-0 tabular-nums">
                       {c.mastery}%
                     </span>
                     <span className="min-w-0 flex-1">
@@ -374,7 +374,7 @@ const ExamPrep = () => {
                     className="group flex items-start gap-3 rounded-xl border border-border p-3 transition-colors hover:border-primary/40 hover:bg-primary/5"
                   >
                     <span className={`mt-0.5 h-2 w-2 rounded-full flex-shrink-0 ${
-                      item.priority === "critical" ? "bg-cta" : item.priority === "high" ? "bg-primary" : "bg-success"
+                      item.priority === "critical" ? "bg-amber-500" : item.priority === "high" ? "bg-primary" : "bg-success"
                     }`} />
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-medium text-foreground">{item.topic}</span>
