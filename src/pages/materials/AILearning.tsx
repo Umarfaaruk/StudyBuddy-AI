@@ -5,8 +5,8 @@ import { Input } from "@/components/ui/input";
 import { ArrowLeft, FileText, Send, Sparkles, Loader2, AlertTriangle, Copy, Check, Square } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import AIMarkdown from "@/components/AIMarkdown";
+import { AI_MODEL_LABEL } from "@/lib/modelLabel";
 import { supabase } from "@/lib/supabase";
 import { aiStream } from "@/lib/aiService";
 import { getTutorStyleInstruction } from "@/lib/appSettings";
@@ -299,7 +299,7 @@ Always provide structured, comprehensive responses that help the student deeply 
         <div className="flex-1">
           <h1 className="text-lg font-bold text-foreground">{material.file_name}</h1>
           <p className="text-xs text-muted-foreground flex items-center gap-1">
-            <Sparkles className="h-3 w-3" /> AI Tutor powered by Llama 3 via Groq
+            <Sparkles className="h-3 w-3" /> AI Tutor powered by {AI_MODEL_LABEL}
           </p>
         </div>
       </div>
@@ -316,9 +316,8 @@ Always provide structured, comprehensive responses that help the student deeply 
               }`}
             >
               {msg.role === "assistant" ? (
-                <div className="prose prose-sm max-w-none dark:prose-invert [&_a]:text-accent [&_a]:underline [&_code]:bg-slate-700 [&_code]:px-2 [&_code]:py-1 [&_code]:rounded [&_pre]:bg-slate-900 [&_pre]:text-slate-100">
-                  <ReactMarkdown
-                    remarkPlugins={[remarkGfm]}
+                <div className="prose prose-sm max-w-none dark:prose-invert [&_a]:text-accent [&_a]:underline">
+                  <AIMarkdown
                     components={{
                       h1: ({ ...props }) => <h2 className="text-base font-bold mt-3 mb-2" {...props} />,
                       h2: ({ ...props }) => <h3 className="text-sm font-bold mt-2 mb-1" {...props} />,
@@ -328,7 +327,7 @@ Always provide structured, comprehensive responses that help the student deeply 
                     }}
                   >
                     {msg.content}
-                  </ReactMarkdown>
+                  </AIMarkdown>
                 </div>
               ) : (
                 <p className="whitespace-pre-wrap">{msg.content}</p>

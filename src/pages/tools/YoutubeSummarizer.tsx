@@ -26,8 +26,7 @@ import { aiComplete, aiStream, MODEL_SMALL } from "@/lib/aiService";
 import { toUserFacingAIError } from "@/lib/userFacingErrors";
 import { getAuthHeaders } from "@/lib/authHeaders";
 import { extractYouTubeVideoId } from "@/lib/youtube";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import AIMarkdown from "@/components/AIMarkdown";
 
 /* ─── Types ─────────────────────────────────────────────── */
 type Segment = { start: number; text: string };
@@ -366,8 +365,7 @@ function TimestampMarkdown({
   const processed = linkifyTimestamps(content);
   return (
     <div className="prose prose-sm max-w-none prose-slate prose-p:text-accent prose-p:leading-relaxed prose-strong:text-foreground prose-li:text-accent prose-li:my-1.5">
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+      <AIMarkdown
         components={{
           a: ({ href, children }) => {
             if (href?.startsWith("#t=")) {
@@ -407,13 +405,10 @@ function TimestampMarkdown({
               {children}
             </blockquote>
           ),
-          code: ({ children }) => (
-            <code className="bg-muted px-1.5 py-0.5 rounded text-xs font-mono">{children}</code>
-          ),
         }}
       >
         {processed}
-      </ReactMarkdown>
+      </AIMarkdown>
     </div>
   );
 }
