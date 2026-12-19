@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { supabase } from "@/lib/supabase";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { containsProfanity, PROFANITY_MESSAGE } from "@/lib/profanity";
 import {
   DEFAULT_APP_SETTINGS, loadAppSettings, saveAppSettings, type AppSettings, type TutorTone,
 } from "@/lib/appSettings";
@@ -74,6 +75,8 @@ const Settings = () => {
     const errors: Record<string, string> = {};
     if (!title.trim()) errors.title = "Issue Title is required";
     if (!description.trim()) errors.description = "Description is required";
+    if (!errors.title && containsProfanity(title)) errors.title = PROFANITY_MESSAGE;
+    if (!errors.description && containsProfanity(description)) errors.description = PROFANITY_MESSAGE;
 
     if (Object.keys(errors).length > 0) {
       setFormErrors(errors);

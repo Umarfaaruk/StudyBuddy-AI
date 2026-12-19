@@ -20,6 +20,9 @@ function timeAgo(dateStr: string): string {
 const NotificationPanel = () => {
   const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
   const [isOpen, setIsOpen] = useState(false);
+  // Long notifications (e.g. a reply from the team) are clamped to two lines;
+  // clicking one shows the full text.
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
   // Close on click outside
@@ -83,6 +86,7 @@ const NotificationPanel = () => {
                   key={notif.id}
                   onClick={() => {
                     if (!notif.read) markAsRead(notif.id);
+                    setExpandedId((prev) => (prev === notif.id ? null : notif.id));
                   }}
                   className={`w-full px-4 py-3 hover:bg-gray-50 transition-colors cursor-pointer border-b border-gray-50 last:border-0 text-left flex gap-3 ${
                     !notif.read ? "bg-[#29ABE2]/[0.02]" : ""
@@ -105,7 +109,7 @@ const NotificationPanel = () => {
                     <div className={`text-sm leading-tight ${!notif.read ? "font-semibold text-gray-900" : "font-medium text-gray-600"}`}>
                       {notif.title}
                     </div>
-                    <div className="text-xs text-gray-400 mt-0.5 line-clamp-2">{notif.message}</div>
+                    <div className={`text-xs text-gray-400 mt-0.5 ${expandedId === notif.id ? "whitespace-pre-wrap break-words" : "line-clamp-2"}`}>{notif.message}</div>
                     <div className="text-[10px] text-gray-300 mt-1 font-medium">{timeAgo(notif.created_at)}</div>
                   </div>
                 </button>

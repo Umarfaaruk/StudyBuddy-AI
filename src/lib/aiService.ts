@@ -17,6 +17,7 @@
 
 import { getAuthHeaders } from "@/lib/authHeaders";
 import { toUserFacingAIError } from "@/lib/userFacingErrors";
+import { containsProfanity, PROFANITY_MESSAGE } from "./profanity";
 
 const GROQ_PROXY_URL = "/api/groq";
 
@@ -337,6 +338,7 @@ export async function aiVisionComplete(
   options: AIRequestOptions
 ): Promise<string> {
   const { messages, temperature = 0.5, maxTokens = 2048, signal } = options;
+  assertCleanInput(messages);
 
   try {
     for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
@@ -382,10 +384,29 @@ export async function aiVisionComplete(
 }
 
 /**
+ * Bad-word gate for everything students type to the AI (doubts, tutor, chat).
+ * Only the latest user turn is checked, and only when it is short enough to be
+ * something the student typed: long turns carry uploaded notes or textbook
+ * pages, which we should not reject for a stray word.
+ */
+const TYPED_TEXT_LIMIT = 4000;
+function assertCleanInput(messages: ChatMessage[]) {
+  const last = [...messages].reverse().find((m) => m.role === "user");
+  if (!last) return;
+  const text = typeof last.content === "string"
+    ? last.content
+    : last.content.map((c) => c.text ?? "").join(" ");
+  if (text.length <= TYPED_TEXT_LIMIT && containsProfanity(text)) {
+    throw new Error(PROFANITY_MESSAGE);
+  }
+}
+
+/**
  * Public API: non-streaming completion, queued through the concurrency
  * limiter so bursts of simultaneous calls never overwhelm the rate limit.
  */
 export async function aiComplete(options: AIRequestOptions): Promise<string> {
+  assertCleanInput(options.messages);
   await acquireSlot(options.signal);
   try {
     return await aiCompleteInner(options);
@@ -404,6 +425,7 @@ export async function aiStream(
   options: AIRequestOptions,
   onToken: (token: string) => void
 ): Promise<string> {
+  assertCleanInput(options.messages);
   await acquireSlot(options.signal);
   try {
     return await aiStreamInner(options, onToken);
