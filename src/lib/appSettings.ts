@@ -149,7 +149,9 @@ async function loadInner(uid: string): Promise<AppSettings> {
         return getCachedAppSettings(uid);
       }
     } catch {
-      /* can't compare: keep the local change and try to upload it */
+      // Can't tell which copy is newer: keep the local change, still pending,
+      // and try again on the next load rather than risk overwriting newer data.
+      return getCachedAppSettings(uid);
     }
     if (await upload(uid, local, cached.savedAt)) {
       if ((saveVersion.get(uid) ?? 0) === versionAtStart && memory.get(uid) === local) remember(uid, local, false);
