@@ -31,6 +31,7 @@ const footerLinks: Record<string, { label: string; to: string }[]> = {
   ],
   Company: [
     { label: "About", to: "/about" },
+    { label: "Pricing", to: "/pricing" },
     { label: "Most improved students", to: "/most-improved" },
     { label: "Send feedback", to: "/feedback" },
   ],

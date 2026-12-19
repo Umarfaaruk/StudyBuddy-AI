@@ -9,6 +9,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import AdminRoute from "@/components/AdminRoute";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import ScrollToHash from "@/components/ScrollToHash";
+import UpgradeProvider from "@/components/UpgradeProvider";
 import AppLayout from "./components/layout/AppLayout";
 
 import { lazy, Suspense, type ComponentType } from "react";
@@ -57,6 +58,7 @@ import NotFound from "./pages/NotFound";
 
 // Lazy: everything behind auth or rarely hit on first visit
 const About = lazyWithReload(() => import("./pages/About"));
+const Pricing = lazyWithReload(() => import("./pages/Pricing"));
 const PrivacyPolicy = lazyWithReload(() => import("./pages/legal/PrivacyPolicy"));
 const TermsOfService = lazyWithReload(() => import("./pages/legal/TermsOfService"));
 const OnboardingFlow = lazyWithReload(() => import("./pages/onboarding/OnboardingFlow"));
@@ -143,7 +145,7 @@ const App = () => (
                   linked from the footer for a long time while 404ing. */}
               <Route path="/privacy" element={<ErrorBoundary><PrivacyPolicy /></ErrorBoundary>} />
               <Route path="/terms" element={<ErrorBoundary><TermsOfService /></ErrorBoundary>} />
-              <Route path="/pricing" element={<Navigate to="/" replace />} />
+              <Route path="/pricing" element={<ErrorBoundary><Pricing /></ErrorBoundary>} />
               <Route path="/login" element={<ErrorBoundary><Login /></ErrorBoundary>} />
               <Route path="/signup" element={<ErrorBoundary><Signup /></ErrorBoundary>} />
               <Route path="/admin-login" element={<ErrorBoundary><AdminLogin /></ErrorBoundary>} />
@@ -233,6 +235,8 @@ const App = () => (
               <Route path="*" element={<ErrorBoundary><NotFound /></ErrorBoundary>} />
             </Routes>
             </Suspense>
+            {/* One upgrade modal for the whole app; opened via requestUpgrade(). */}
+            <UpgradeProvider />
           </DeepFocusProvider>
           </NotificationProvider>
         </AuthProvider>

@@ -7,6 +7,7 @@ import QuestionPlayer, { type CollectedAnswer } from "@/components/QuestionPlaye
 import { useAuth } from "@/contexts/AuthContext";
 import { useStudentExamContext } from "@/lib/examTracks";
 import { gradeAnswers, rollUpByTopic, buildMistakes } from "@/lib/grading";
+import { isMockLimitError, requestUpgrade } from "@/lib/plan";
 import {
   fetchMockTests, buildMockQuestionSet, startMockAttempt,
   completeMockAttempt, captureMasterySnapshot,
@@ -60,6 +61,7 @@ const MockTestSession = () => {
   const [set, setSet] = useState<MockQuestionSet | null>(null);
   const [remaining, setRemaining] = useState<number>(0);
   const [errorMsg, setErrorMsg] = useState("");
+  const [limitHit, setLimitHit] = useState(false);
   const [resumed, setResumed] = useState(false);
   // Set when submission failed but the answers are still in hand, so the
   // student can retry instead of losing a finished test to a dropped network.
@@ -252,6 +254,13 @@ const MockTestSession = () => {
       setPhase("running");
     } catch (err) {
       console.error("[mock] could not start:", err);
+      if (isMockLimitError(err)) {
+        requestUpgrade("mock_limit");
+        setLimitHit(true);
+        setErrorMsg("Your free mock test for this month is used. Upgrade to Pro to take every mock test.");
+        setPhase("error");
+        return;
+      }
       setErrorMsg((err as Error).message || "Could not start the test.");
       setPhase("error");
     }
@@ -287,7 +296,7 @@ const MockTestSession = () => {
         <div className="h-14 w-14 rounded-2xl bg-destructive/10 flex items-center justify-center mx-auto">
           <AlertTriangle className="h-7 w-7 text-destructive" />
         </div>
-        <h1 className="text-xl font-bold text-foreground">Something went wrong</h1>
+        <h1 className="text-xl font-bold text-foreground">{limitHit ? "Free mock test used" : "Something went wrong"}</h1>
         <p className="text-sm text-muted-foreground">{errorMsg}</p>
         {/* Leaving only a "Back to tests" button here would throw away a
             finished test because a request failed once. */}
@@ -303,6 +312,7 @@ const MockTestSession = () => {
               Try submitting again
             </Button>
           )}
+          {limitHit && <Button onClick={() => requestUpgrade("mock_limit")}>Upgrade to Pro</Button>}
           <Button variant="outline" onClick={() => navigate("/mock")}>Back to tests</Button>
         </div>
       </div>

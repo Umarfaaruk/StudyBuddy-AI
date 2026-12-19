@@ -17,6 +17,7 @@
  */
 
 import { requireAuth } from "./_verifyToken.js";
+import { consumeAiRequest, refundAiRequest } from "./_aiQuota.js";
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 
@@ -156,6 +157,8 @@ export default async function handler(req: any, res: any) {
   const caller = await requireAuth(req, res);
   if (!caller) return; // requireAuth already wrote the 401 response
 
+  let refund: () => Promise<void> = () => Promise.resolve();
+
   try {
     const rawBody = typeof req.body === "string" ? req.body : JSON.stringify(req.body ?? {});
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
@@ -206,6 +209,20 @@ export default async function handler(req: any, res: any) {
     const safeTemperature = clamp(Number(temperature) || 0.7, 0, 1);
     const tokenLimit = clamp(Number(max_tokens || maxTokens) || MAX_TOKENS_CAP, 1, MAX_TOKENS_CAP);
 
+    // ── Plan allowance (free tier: N AI requests per day) ───
+    // Checked AFTER validation so a malformed request never costs a credit,
+    // and BEFORE the upstream call so an over-limit request costs us nothing.
+    const quota = await consumeAiRequest(req);
+    if (quota && !quota.allowed) {
+      return res.status(402).json({
+        error: "Daily free AI limit reached. Upgrade to Pro for unlimited AI help.",
+        code: "quota_exceeded",
+        used: quota.used,
+        limit: quota.daily_limit,
+      });
+    }
+    if (quota?.allowed && !quota.is_pro) refund = () => refundAiRequest(req);
+
     // ── Upstream call with timeout ───────────────────────────
     const upstream = await fetch(GROQ_URL, {
       method: "POST",
@@ -232,6 +249,7 @@ export default async function handler(req: any, res: any) {
     if (stream) {
       if (!upstream.ok || !upstream.body) {
         await logUpstreamFailure(upstream, requestedModel, true);
+        await refund();
         return res.status(upstream.status).json({ error: sanitizeUpstreamError(upstream.status) });
       }
 
@@ -254,6 +272,7 @@ export default async function handler(req: any, res: any) {
     // is the only thing that explains the failure.
     if (!upstream.ok) {
       await logUpstreamFailure(upstream, requestedModel, false);
+      await refund();
       return res.status(upstream.status).json({ error: sanitizeUpstreamError(upstream.status) });
     }
 
@@ -264,6 +283,7 @@ export default async function handler(req: any, res: any) {
 
     return res.status(200).json(data);
   } catch (error: any) {
+    await refund();
     if (error?.name === "TimeoutError" || error?.name === "AbortError") {
       return res.status(504).json({ error: "AI provider timed out. Please try again." });
     }

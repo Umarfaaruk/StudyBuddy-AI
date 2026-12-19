@@ -15,6 +15,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
 import BrandMark from "@/components/BrandMark";
+import PlanBadge from "@/components/PlanBadge";
 import { loadAppSettings } from "@/lib/appSettings";
 
 /**
@@ -242,6 +243,7 @@ const AppLayout = () => {
             </nav>
 
             <div className={`${sidebarCollapsed ? "px-2" : "px-4"} pb-6 flex-shrink-0`}>
+              <PlanBadge collapsed={sidebarCollapsed} />
               <Link
                 to="/profile"
                 className={`flex items-center ${sidebarCollapsed ? "justify-center" : "gap-3 px-4"} py-3 rounded-xl text-sm text-white/50 hover:text-white hover:bg-white/[0.06] transition-all duration-200`}
@@ -297,6 +299,9 @@ const AppLayout = () => {
                 />
               )}
             </nav>
+            <div className="px-3 pb-6" onClick={() => setMobileMenuOpen(false)}>
+              <PlanBadge />
+            </div>
           </aside>
         </div>
       )}

@@ -17,6 +17,7 @@
 
 import { getAuthHeaders } from "@/lib/authHeaders";
 import { toUserFacingAIError } from "@/lib/userFacingErrors";
+import { requestUpgrade } from "@/lib/plan";
 
 const GROQ_PROXY_URL = "/api/groq";
 
@@ -154,6 +155,11 @@ async function buildHeaders(): Promise<Record<string, string>> {
 async function handleErrorResponse(resp: Response): Promise<never> {
   const errData = await resp.json().catch(() => ({}));
   const raw = errData?.error?.message || errData?.error || "";
+  if (resp.status === 402 && errData?.code === "quota_exceeded") {
+    // Free daily allowance used up (enforced in api/groq.ts). Offer Pro.
+    requestUpgrade("ai_limit");
+    throw new Error("daily ai limit reached");
+  }
   if (resp.status === 401 || resp.status === 403) {
     throw new Error("unauthorized");
   }
