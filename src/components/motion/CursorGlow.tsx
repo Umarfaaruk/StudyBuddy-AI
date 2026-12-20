@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import usePrefersReducedMotion from "@/hooks/usePrefersReducedMotion";
 
 /**
  * A soft blue glow that trails the mouse across the whole app, so white areas
@@ -8,25 +9,29 @@ import { useEffect, useRef } from "react";
  *   instead of snapping. Position is written straight to the element's
  *   transform: no React re-render per frame.
  * - It hides over `.spotlight` boxes (the hero already has its own glow) and
- *   when the pointer leaves the window.
+ *   when the pointer leaves the window. Scrolling re-checks what is under the
+ *   still pointer, so the glow fades in/out as the hero scrolls past.
  * - Mouse only: touch and pen never show it, and it stays off for people who
- *   ask the OS to reduce motion.
+ *   ask the OS to reduce motion (re-checked live if that setting changes).
  */
 const SIZE = 440;
 const EASE = 0.14;
 
 const CursorGlow = () => {
   const ref = useRef<HTMLDivElement>(null);
+  const reducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.style.opacity = "0";
+    if (reducedMotion) return;
     if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
 
     let targetX = -SIZE, targetY = -SIZE, x = targetX, y = targetY;
     let frame = 0;
     let started = false;
+    let inside = false;
 
     const tick = () => {
       x += (targetX - x) * EASE;
@@ -45,20 +50,34 @@ const CursorGlow = () => {
         y = targetY;
         started = true;
       }
-      const overHero = (e.target as Element | null)?.closest?.(".spotlight");
-      el.style.opacity = overHero ? "0" : "1";
+      inside = true;
+      updateVisibility(e.target as Element | null);
       if (!frame) frame = requestAnimationFrame(tick);
     };
-    const onLeave = () => { el.style.opacity = "0"; };
+    const updateVisibility = (under: Element | null) => {
+      el.style.opacity = inside && !under?.closest?.(".spotlight") ? "1" : "0";
+    };
+    // The pointer stays still while the page scrolls under it, so look again
+    // at what is beneath it now (e.g. the hero sliding into view).
+    const onScroll = () => {
+      if (started && inside) updateVisibility(document.elementFromPoint(targetX, targetY));
+    };
+    const onLeave = () => {
+      inside = false;
+      el.style.opacity = "0";
+    };
 
     window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true, capture: true });
     document.documentElement.addEventListener("pointerleave", onLeave);
     return () => {
       window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("scroll", onScroll, { capture: true });
       document.documentElement.removeEventListener("pointerleave", onLeave);
       cancelAnimationFrame(frame);
+      el.style.opacity = "0";
     };
-  }, []);
+  }, [reducedMotion]);
 
   return (
     <div
