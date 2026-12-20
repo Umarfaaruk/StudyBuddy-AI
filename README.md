@@ -1,6 +1,9 @@
 <div align="center">
 
-# StudyBuddy AI
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="public/brand/logo-dark.svg">
+  <img src="public/brand/logo-light.svg" alt="StudyBudieai" width="520">
+</picture>
 
 **Crack JEE, NEET & GATE with an AI tutor that knows your weak spots.**
 

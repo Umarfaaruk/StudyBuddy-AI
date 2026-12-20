@@ -182,7 +182,7 @@ const AppLayout = () => {
                 </Link>
               ) : (
                 <Link to="/dashboard" className="block">
-                  <BrandMark size="sm" onDark />
+                  <BrandMark size="sm" onDark hideIcon />
                 </Link>
               )}
               <button
@@ -271,7 +271,7 @@ const AppLayout = () => {
           />
           <aside className="relative w-[min(82vw,300px)] bg-[#0F172A] flex flex-col h-full border-r border-white/10 shadow-2xl shadow-black/50">
             <div className="px-4 py-4 flex items-center justify-between border-b border-white/10">
-              <BrandMark size="sm" onDark />
+              <BrandMark size="sm" onDark hideIcon />
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
@@ -331,7 +331,7 @@ const AppLayout = () => {
           <button type="button" onClick={() => setMobileMenuOpen(true)} className="p-2 -ml-1 text-white/60 hover:text-white">
             <Menu className="h-5 w-5" />
           </button>
-          <BrandMark size="sm" onDark />
+          <BrandMark size="sm" onDark hideIcon />
           <Link to="/profile" className="p-2 -mr-1">
             <User className="h-5 w-5 text-white/60" />
           </Link>
