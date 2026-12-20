@@ -150,9 +150,16 @@ export const BLOCKED_MATERIAL_MESSAGE =
 export const BLOCKED_VIDEO_MESSAGE =
   "This looks like a song or entertainment video. StudyBudieai only works with study videos, so please paste a lesson, lecture or explainer instead.";
 
+/**
+ * The prefix used before the StudyBudieai rename. Still accepted so a reply
+ * cached or produced mid-deploy under the old name is recognised too.
+ */
+const LEGACY_STUDY_REFUSAL_PREFIX = "⚠️ StudyBuddy is for studying only.";
+
 /** True when an AI reply is the study-only refusal. */
 export function isStudyRefusal(text) {
-  return String(text || "").trimStart().startsWith(STUDY_REFUSAL_PREFIX);
+  const t = String(text || "").trimStart();
+  return t.startsWith(STUDY_REFUSAL_PREFIX) || t.startsWith(LEGACY_STUDY_REFUSAL_PREFIX);
 }
 
 /**

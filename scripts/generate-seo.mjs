@@ -91,6 +91,9 @@ function renderPage({ path, title, description, bodyHtml, jsonLd }) {
     `<meta property="og:description" content="${esc(description)}" />`
   );
 
+  // index.html ships a default og:url (the homepage); replace it so each page
+  // has exactly one, pointing at itself.
+  html = html.replace(/\s*<meta property="og:url"[^>]*>/g, "");
   const extraHead =
     `<link rel="canonical" href="${esc(url)}" />\n` +
     `    <meta property="og:url" content="${esc(url)}" />\n` +
