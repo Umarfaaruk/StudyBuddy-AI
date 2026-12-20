@@ -47,7 +47,7 @@ export function renderBootFailure(error: unknown, hint?: string): void {
         <div style="max-width:34rem;text-align:center">
           <div style="font-size:40px;line-height:1;margin-bottom:16px">&#9888;&#65039;</div>
           <h1 style="font-size:22px;font-weight:700;margin:0 0 12px;color:#f8fafc">
-            StudyBuddy AI couldn&rsquo;t start
+            StudyBudieai couldn&rsquo;t start
           </h1>
           <p style="font-size:14px;line-height:1.6;margin:0 0 8px;color:#94a3b8">
             ${escapeHtml(hint ?? "The app hit an error while loading.")}
@@ -62,6 +62,6 @@ export function renderBootFailure(error: unknown, hint?: string): void {
         </div>
       </div>`;
   } catch {
-    root.textContent = `StudyBuddy AI couldn't start: ${message}`;
+    root.textContent = `StudyBudieai couldn't start: ${message}`;
   }
 }

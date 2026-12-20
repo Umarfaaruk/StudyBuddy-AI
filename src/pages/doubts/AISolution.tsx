@@ -98,7 +98,7 @@ const AISolution = () => {
               if (resp.ok) {
                 const data = await resp.json();
                 if (data.blocked) {
-                  blockedVideoMessage = data.error || "StudyBuddy only works with study videos.";
+                  blockedVideoMessage = data.error || "StudyBudieai only works with study videos.";
                 } else if (data.transcript && data.transcript.trim().length > 50) {
                   // Cap transcript at 8 000 chars (was 15 000) — saves ~350 tokens per call
                   const transcript = data.transcript.substring(0, 8000);

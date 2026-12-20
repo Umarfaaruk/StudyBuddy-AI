@@ -114,7 +114,7 @@ export default function MinimalPaymentModal({
           <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-1">
             <Crown className="h-6 w-6 text-primary" />
           </div>
-          <DialogTitle>Upgrade to StudyBuddy Pro</DialogTitle>
+          <DialogTitle>Upgrade to StudyBudieai Pro</DialogTitle>
           <DialogDescription>{REASON_COPY[reason]}</DialogDescription>
         </DialogHeader>
 

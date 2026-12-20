@@ -29,7 +29,7 @@ const NotFound = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <header className="px-6 py-5">
-        <Link to="/" className="inline-flex" aria-label="StudyBuddy AI home">
+        <Link to="/" className="inline-flex" aria-label="StudyBudieai home">
           <BrandMark size="md" />
         </Link>
       </header>
@@ -81,7 +81,7 @@ const NotFound = () => {
                 className="inline-flex items-center gap-1.5 text-primary hover:underline"
               >
                 <Info className="h-3.5 w-3.5" />
-                About StudyBuddy AI
+                About StudyBudieai
               </Link>
               <Link
                 to="/feedback"

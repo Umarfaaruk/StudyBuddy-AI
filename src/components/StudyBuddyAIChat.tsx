@@ -14,7 +14,7 @@ interface Message {
   content: string;
 }
 
-const SYSTEM_PROMPT = `You are StudyBuddy AI — the intelligent assistant built into the StudyBuddy AI learning platform.
+const SYSTEM_PROMPT = `You are StudyBudieai — the intelligent assistant built into the StudyBudieai learning platform.
 
 Your capabilities:
 1. **Platform Navigation** — Guide users to features: AI Tutor (/materials/tutor), Practice Arena (/quiz), Lessons (/lessons), Study Timer (/timer), Dashboard (/progress), Leaderboard (/leaderboard), Resources (/materials), Profile (/profile), Settings (/settings), Feedback (/feedback).
@@ -31,7 +31,7 @@ Guidelines:
 - If the user seems confused, offer quick action suggestions`;
 
 /**
- * StudyBuddy AI — Floating side chatbot widget
+ * StudyBudieai — Floating side chatbot widget
  * 
  * Fixed to the right side of the screen, expands into a chat panel.
  * Handles: general conversation, platform navigation, Q&A, feedback.
@@ -160,7 +160,7 @@ const StudyBuddyAIChat = () => {
           await supabase.from("feedback").insert({
             user_id: user.uid,
             rating: 0,
-            comment: `[StudyBuddy AI Chat] ${userMsg}`,
+            comment: `[StudyBudieai Chat] ${userMsg}`,
             name: user.displayName || "User",
             email: user.email || "",
             platform: "web",
@@ -185,7 +185,7 @@ const StudyBuddyAIChat = () => {
     { label: "📖 Study tips", prompt: "Give me some effective study tips" },
     { label: "🧭 Navigate", prompt: "How do I use the AI Tutor?" },
     { label: "💬 Feedback", prompt: "I want to give feedback about the platform" },
-    { label: "❓ Help", prompt: "What features does StudyBuddy AI have?" },
+    { label: "❓ Help", prompt: "What features does StudyBudieai have?" },
   ];
 
   return (
@@ -205,7 +205,7 @@ const StudyBuddyAIChat = () => {
           className={`fixed z-50 h-14 w-14 rounded-full bg-[#29ABE2] text-white shadow-xl shadow-[#29ABE2]/25 flex items-center justify-center hover:scale-110 hover:shadow-2xl transition-all duration-300 group cursor-grab active:cursor-grabbing ${
             fab.position ? "" : "bottom-6 right-6 md:bottom-8 md:right-8"
           }`}
-          aria-label="Open StudyBuddy AI chat (drag to move)"
+          aria-label="Open StudyBudieai chat (drag to move)"
           title="Drag to move · click to open"
         >
           <Bot className="h-6 w-6 group-hover:rotate-12 transition-transform duration-300" />
@@ -240,7 +240,7 @@ const StudyBuddyAIChat = () => {
                 <Bot className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <h3 className="text-sm font-bold leading-tight">StudyBuddy AI</h3>
+                <h3 className="text-sm font-bold leading-tight">StudyBudieai</h3>
                 <p className="text-[10px] text-white/70 truncate">Drag to move • Ask anything</p>
               </div>
             </div>
@@ -328,7 +328,7 @@ const StudyBuddyAIChat = () => {
               <input
                 ref={inputRef}
                 type="text"
-                placeholder="Ask StudyBuddy AI..."
+                placeholder="Ask StudyBudieai..."
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => {

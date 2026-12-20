@@ -28,14 +28,13 @@ import Footer from "@/components/landing/Footer";
  * The reachable point of contact the DPDP Act requires for data-principal
  * requests — access, correction, erasure, and withdrawal of consent.
  *
- * Currently a personal address. Move it to a role address (support@ or
- * privacy@ on the company domain) once that domain exists: a policy that
- * outlives one person's inbox needs an address that does too.
+ * A role address on the company domain (Cloudflare Email Routing forwards it
+ * to the owner's inbox), so the policy outlives any one person's mailbox.
  */
-export const CONTACT_EMAIL = "umarfaaruk154246@gmail.com";
+export const CONTACT_EMAIL = "support@studybudieai.com";
 
 /** Bump whenever either document changes materially. */
-export const LAST_UPDATED = "5 September 2026";
+export const LAST_UPDATED = "20 December 2026";
 
 export const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="space-y-3">

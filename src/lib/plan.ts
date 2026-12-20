@@ -159,7 +159,7 @@ export async function startCheckout(
       order_id: order.orderId,
       amount: order.amount,
       currency: order.currency,
-      name: "StudyBuddy AI",
+      name: "StudyBudieai",
       description: order.label,
       prefill: { name: prefill.name, email: prefill.email },
       theme: { color: "#29ABE2" },

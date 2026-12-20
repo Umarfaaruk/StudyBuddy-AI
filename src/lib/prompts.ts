@@ -132,7 +132,7 @@ export function getDocSystemPrompt(fileName: string, documentContent: string): s
         `\n\n[Document truncated — showing first ${MAX_DOC_CONTEXT_CHARS} of ${documentContent.length} chars]`
       : documentContent;
 
-  return `You are StudyBuddy AI Tutor helping students understand their uploaded study material.
+  return `You are StudyBudieai Tutor helping students understand their uploaded study material.
 
 Rules:
 - Answer STRICTLY from the document content below

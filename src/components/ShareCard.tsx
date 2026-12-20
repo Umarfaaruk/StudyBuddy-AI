@@ -58,10 +58,10 @@ const ShareCard = ({ headline, subline, shareUrl }: Props) => {
     // Wordmark
     ctx.font = "700 44px Inter, system-ui, sans-serif";
     ctx.fillStyle = "#F8FAFC";
-    ctx.fillText("StudyBuddy", 80, 140);
-    const wordWidth = ctx.measureText("StudyBuddy").width;
-    ctx.fillStyle = "#F97316";
-    ctx.fillText(" AI", 80 + wordWidth, 140);
+    ctx.fillText("StudyBudie", 80, 140);
+    const wordWidth = ctx.measureText("StudyBudie").width;
+    ctx.fillStyle = "#29ABE2";
+    ctx.fillText("ai", 80 + wordWidth, 140);
 
     // Headline, wrapped by hand — canvas has no text wrapping.
     ctx.fillStyle = "#F8FAFC";

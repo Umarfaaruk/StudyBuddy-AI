@@ -115,7 +115,7 @@ const Signup = () => {
         </div>
 
         <div className="relative z-10 text-xs text-soft">
-          © 2026 StudyBuddy AI. All rights reserved.
+          © 2026 StudyBudieai. All rights reserved.
         </div>
       </div>
 

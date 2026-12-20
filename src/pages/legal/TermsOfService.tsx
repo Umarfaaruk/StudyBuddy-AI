@@ -19,18 +19,18 @@ import LegalLayout, { Section, Bullets, CONTACT_EMAIL } from "./LegalLayout";
 const TermsOfService = () => (
   <LegalLayout
     title="Terms of Service"
-    intro="These terms cover your use of StudyBuddy AI. They are written to be read, not to be skipped — the sections on AI accuracy and on our relationship to the examination bodies are the ones that actually matter to you."
+    intro="These terms cover your use of StudyBudieai. They are written to be read, not to be skipped — the sections on AI accuracy and on our relationship to the examination bodies are the ones that actually matter to you."
   >
     <Section title="Agreeing to these terms">
       <p>
-        By creating an account or using StudyBuddy AI, you agree to these terms.
+        By creating an account or using StudyBudieai, you agree to these terms.
         If you do not agree, please do not use the service.
       </p>
     </Section>
 
-    <Section title="Who may use StudyBuddy AI">
+    <Section title="Who may use StudyBudieai">
       <p>
-        You may use StudyBuddy AI if you are 18 or older, or if you are under 18
+        You may use StudyBudieai if you are 18 or older, or if you are under 18
         and your parent or legal guardian has given permission and accepts these
         terms on your behalf. If you are a parent or guardian permitting a
         child&rsquo;s use, you are responsible for their activity on the
@@ -41,7 +41,7 @@ const TermsOfService = () => (
     <Section title="No affiliation with any examination body">
       <p>
         <strong className="text-foreground">
-          StudyBuddy AI is an independent study tool. We are not affiliated with,
+          StudyBudieai is an independent study tool. We are not affiliated with,
           endorsed by, authorised by or connected to the National Testing Agency,
           the Indian Institutes of Technology, the Indian Institute of Science,
           or any other body that conducts JEE, NEET, GATE or any other
@@ -95,7 +95,7 @@ const TermsOfService = () => (
     </Section>
 
     <Section title="Acceptable use">
-      <p>While using StudyBuddy AI, please do not:</p>
+      <p>While using StudyBudieai, please do not:</p>
       <Bullets
         items={[
           "Attempt to extract answer keys, scrape the question bank, or bypass how marking works.",
@@ -103,6 +103,8 @@ const TermsOfService = () => (
           "Upload anything unlawful, abusive, or that infringes someone else's copyright.",
           "Use the service to cheat in a real examination.",
           "Resell or redistribute our content as your own.",
+          "Copy, mirror or clone the website, its design or its question bank, or use bots, scrapers or AI crawlers to collect its content.",
+          "Use any part of StudyBudieai's content to train, fine-tune or ground an AI model without our written permission.",
         ]}
       />
       <p>
@@ -144,14 +146,14 @@ const TermsOfService = () => (
       <p>
         To the extent permitted by law, we are not liable for indirect or
         consequential loss, or for examination outcomes, arising from your use
-        of StudyBuddy AI. Nothing in these terms limits liability that cannot be
+        of StudyBudieai. Nothing in these terms limits liability that cannot be
         limited by law, including liability for fraud.
       </p>
     </Section>
 
     <Section title="Ending your use">
       <p>
-        You can stop using StudyBuddy AI and delete your account at any time. We
+        You can stop using StudyBudieai and delete your account at any time. We
         may suspend or close an account that breaches these terms, and will tell
         you why unless we are prevented from doing so.
       </p>

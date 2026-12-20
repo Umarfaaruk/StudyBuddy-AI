@@ -406,7 +406,7 @@ const AdminPanel = () => {
    */
   const handleReplyToFeedback = async (item: FeedbackItem, reply: string) => {
     const ok = await createNotification(item.userId, {
-      title: "Reply from the StudyBuddy team",
+      title: "Reply from the StudyBudieai team",
       message: item.comment
         ? `About your feedback "${snippet(item.comment)}":\n${reply}`
         : reply,

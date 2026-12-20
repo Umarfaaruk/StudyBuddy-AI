@@ -93,7 +93,7 @@ const Footer = () => (
 
       <div className="border-t border-white/[0.06] mt-12 pt-8 text-center">
         <p className="text-xs text-slate-500">
-          © 2026 StudyBuddy AI. All rights reserved.
+          © 2026 StudyBudieai. All rights reserved.
         </p>
       </div>
     </div>

@@ -114,7 +114,7 @@ const Login = () => {
 
         {/* Footer */}
         <div className="relative z-10 text-xs text-soft">
-          © 2026 StudyBuddy AI. All rights reserved.
+          © 2026 StudyBudieai. All rights reserved.
         </div>
       </div>
 
@@ -208,7 +208,7 @@ const Login = () => {
               </div>
             </div>
 
-            {/* ✅ StudyBuddy AI: CTA button uses Amber (#F97316) */}
+            {/* ✅ StudyBudieai: CTA button uses Amber (#F97316) */}
             <Button
               type="submit"
               className="w-full h-11 bg-cta text-cta-foreground hover:bg-cta/90 font-semibold gap-2"

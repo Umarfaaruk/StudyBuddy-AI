@@ -169,7 +169,7 @@ export const DigitalLibrary = () => {
       setSearched(true);
       setResults([]);
       setNdliLinks(null);
-      setFallbackMsg("StudyBuddy only searches for education and knowledge material.");
+      setFallbackMsg("StudyBudieai only searches for education and knowledge material.");
       showStudyOnlyWarning();
       return;
     }
@@ -227,7 +227,7 @@ export const DigitalLibrary = () => {
         </div>
         <div>
           <h2 className="text-lg font-bold text-foreground">Digital Library</h2>
-          <p className="text-xs text-muted-foreground">Search books from Open Library & NDLI and read them right here in StudyBuddy</p>
+          <p className="text-xs text-muted-foreground">Search books from Open Library & NDLI and read them right here in StudyBudieai</p>
         </div>
       </div>
 

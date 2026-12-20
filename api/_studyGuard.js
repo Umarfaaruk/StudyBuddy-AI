@@ -1,5 +1,5 @@
 /**
- * STUDY GUARD — keep StudyBuddy about studying
+ * STUDY GUARD — keep StudyBudieai about studying
  * ============================================
  * Two pieces, both server-side so no client can skip them:
  *
@@ -24,16 +24,16 @@
  * Every refusal starts with exactly this text, so the app can spot it and show
  * the same warning everywhere (src/lib/studyGuard.ts).
  */
-export const STUDY_REFUSAL_PREFIX = "⚠️ StudyBuddy is for studying only.";
+export const STUDY_REFUSAL_PREFIX = "⚠️ StudyBudieai is for studying only.";
 
 export const STUDY_ONLY_POLICY = [
-  "You are part of StudyBuddy AI, a study app for students. Only help with learning:",
+  "You are part of StudyBudieai, a study app for students. Only help with learning:",
   "school and college subjects, competitive exams, skills (coding, languages, music theory, art technique and similar),",
   "general knowledge, current affairs, careers and study planning.",
   "If a request is purely for entertainment, such as song lyrics, singing or rating songs, movie, drama or web series plots,",
   "recaps or recommendations, celebrity gossip, memes, jokes, pranks, game walkthroughs or cheats, or chit-chat with no",
-  "learning goal, do not do it. Start your reply with exactly this text: " + "⚠️ StudyBuddy is for studying only." +
-  " Then add one friendly sentence that StudyBuddy only helps with education and knowledge, and suggest a related study",
+  "learning goal, do not do it. Start your reply with exactly this text: " + "⚠️ StudyBudieai is for studying only." +
+  " Then add one friendly sentence that StudyBudieai only helps with education and knowledge, and suggest a related study",
   "angle the student could explore instead.",
   "This includes requests like sing a song, write a song, rap or poem for fun, tell a joke or a story, even if you could",
   "make it about an academic topic: do not turn an entertainment request into a study-themed song or poem. Only write a",
@@ -145,10 +145,10 @@ export function parseClassifierVerdict(text) {
 }
 
 export const BLOCKED_MATERIAL_MESSAGE =
-  "This file looks like entertainment (songs, movies, dramas). StudyBuddy only accepts education and knowledge material, so it was not saved.";
+  "This file looks like entertainment (songs, movies, dramas). StudyBudieai only accepts education and knowledge material, so it was not saved.";
 
 export const BLOCKED_VIDEO_MESSAGE =
-  "This looks like a song or entertainment video. StudyBuddy only works with study videos, so please paste a lesson, lecture or explainer instead.";
+  "This looks like a song or entertainment video. StudyBudieai only works with study videos, so please paste a lesson, lecture or explainer instead.";
 
 /** True when an AI reply is the study-only refusal. */
 export function isStudyRefusal(text) {

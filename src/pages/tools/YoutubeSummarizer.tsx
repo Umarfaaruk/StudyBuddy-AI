@@ -508,7 +508,7 @@ export const YoutubeSummarizer = () => {
       // fall back to a metadata-based summary. Only stop for real failures
       // (video not found / private / server misconfigured / etc.).
       if (data.blocked) {
-        toast.error(data.error || "StudyBuddy only works with study videos.");
+        toast.error(data.error || "StudyBudieai only works with study videos.");
         setIsLoading(false);
         return;
       }
@@ -1224,7 +1224,7 @@ export const YoutubeSummarizer = () => {
                 Powered by{" "}
                 <span className="inline-flex items-center gap-0.5 font-medium text-foreground/70">
                   <Sparkles className="h-3 w-3 text-primary" />
-                  StudyBuddy AI
+                  StudyBudieai
                 </span>
               </p>
             </div>

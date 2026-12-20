@@ -246,7 +246,7 @@ const OnboardingFlow = () => {
       }, { onConflict: "user_id" });
       if (prefsError) throw prefsError;
 
-      toast.success("Welcome to StudyBuddy AI! 🚀");
+      toast.success("Welcome to StudyBudieai! 🚀");
 
       // Flip the flag in the cache synchronously, so the redirect to /dashboard
       // is not raced by ProtectedRoute reading a stale onboarding_completed and
@@ -558,7 +558,7 @@ const OnboardingFlow = () => {
               </div>
 
               <div className="space-y-3">
-                <label className="text-sm font-medium text-foreground">11. Do you want StudyBuddy AI to organize all your learning resources in one place?</label>
+                <label className="text-sm font-medium text-foreground">11. Do you want StudyBudieai to organize all your learning resources in one place?</label>
                 <div className="grid grid-cols-1 gap-2">
                   {autoOrganizeList.map((o) => (
                     <button key={o} onClick={() => setAutoOrganizePref(o)}
