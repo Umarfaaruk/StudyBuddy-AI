@@ -9,9 +9,9 @@
 
 Diagnostic-led practice, syllabus-grounded answers, and a study plan built around your exam date.
 
-[**Try it live →**](https://study-buddy-ai-nu-seven.vercel.app) &nbsp;·&nbsp;
-[Take the free diagnostic](https://study-buddy-ai-nu-seven.vercel.app/free-test) &nbsp;·&nbsp;
-[Pricing](https://study-buddy-ai-nu-seven.vercel.app/pricing)
+[**Try it live →**](https://studybudieai.com) &nbsp;·&nbsp;
+[Take the free diagnostic](https://studybudieai.com/free-test) &nbsp;·&nbsp;
+[Pricing](https://studybudieai.com/pricing)
 
 ![React](https://img.shields.io/badge/React_18-20232A?logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)

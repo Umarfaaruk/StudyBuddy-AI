@@ -103,7 +103,7 @@ const TermsOfService = () => (
           "Upload anything unlawful, abusive, or that infringes someone else's copyright.",
           "Use the service to cheat in a real examination.",
           "Resell or redistribute our content as your own.",
-          "Copy, mirror or clone the website, its design or its question bank, or use bots, scrapers or AI crawlers to collect its content.",
+          "Copy, mirror or clone the website, its design or its question bank, or use scrapers, AI crawlers or other bots to collect its content (ordinary search-engine indexing and link previews allowed by our robots.txt are fine).",
           "Use any part of StudyBudieai's content to train, fine-tune or ground an AI model without our written permission.",
         ]}
       />
