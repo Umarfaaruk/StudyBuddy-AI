@@ -120,12 +120,47 @@ function writePage(path, html) {
 
 /* ── Static public routes ─────────────────────────────────────────────────── */
 
+// Organization + WebSite on the homepage is what lets Google show the brand
+// name and logo for searches like "StudyBudieai".
+const HOME_JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${SITE}/#organization`,
+      name: "StudyBudieai",
+      url: `${SITE}/`,
+      logo: `${SITE}/icon-512.png`,
+      email: "support@studybudieai.com",
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE}/#website`,
+      name: "StudyBudieai",
+      alternateName: ["StudyBudie AI", "Study Budie AI"],
+      url: `${SITE}/`,
+      inLanguage: "en-IN",
+      publisher: { "@id": `${SITE}/#organization` },
+    },
+  ],
+};
+
 const STATIC_PAGES = [
   {
     path: "/",
     title: "StudyBudieai — JEE, NEET & GATE preparation with an AI tutor",
+    h1: "StudyBudieai: AI study partner for JEE, NEET and GATE",
     description:
       "Diagnostic-led practice for JEE, NEET and GATE: syllabus-grounded answers and a study plan built around your exam date. Free to start.",
+    extra:
+      "<ul>" +
+      "<li>Free 8-question diagnostic that finds the chapters costing you the most marks</li>" +
+      "<li>AI doubt solving grounded in the JEE, NEET and GATE syllabus</li>" +
+      "<li>A day-by-day study plan built around your exam date</li>" +
+      "<li>Mock tests, flashcards and spaced revision</li>" +
+      "</ul>" +
+      '<p><a href="/signup">Create a free account</a> or <a href="/free-test">take the free test first</a>.</p>',
+    jsonLd: HOME_JSON_LD,
   },
   {
     path: "/about",
@@ -164,6 +199,36 @@ const STATIC_PAGES = [
       "Measured score improvement between students' first and latest mock test, shared with their permission.",
   },
 ];
+
+/* ── Crawlable text for the static pages ──────────────────────────────────
+ * The static routes used to ship an empty #root, so a crawler that does not
+ * run JavaScript (and Google's first, pre-render pass) saw a title and nothing
+ * else. Each page now carries its heading, its description and links to the
+ * other public pages. React replaces this on mount, exactly like topic pages.
+ */
+const PUBLIC_LINKS = [
+  ["/", "Home"],
+  ["/free-test", "Free diagnostic test"],
+  ["/pricing", "Pricing"],
+  ["/about", "About"],
+  ["/most-improved", "Most improved students"],
+  ["/privacy", "Privacy"],
+  ["/terms", "Terms"],
+];
+
+function staticBody(page) {
+  const heading = page.h1 ?? page.title;
+  const links = PUBLIC_LINKS
+    .filter(([href]) => href !== page.path)
+    .map(([href, label]) => `<li><a href="${href}">${esc(label)}</a></li>`)
+    .join("");
+  return (
+    `<main><h1>${esc(heading)}</h1>` +
+    `<p>${esc(page.description)}</p>` +
+    (page.extra ?? "") +
+    `<nav aria-label="StudyBudieai"><ul>${links}</ul></nav></main>`
+  );
+}
 
 /* ── Topic pages from real syllabus + question data ───────────────────────── */
 
@@ -268,7 +333,7 @@ if (!existsSync(DIST)) {
 const urls = [];
 
 for (const page of STATIC_PAGES) {
-  writePage(page.path, renderPage(page));
+  writePage(page.path, renderPage({ ...page, bodyHtml: staticBody(page) }));
   urls.push({ loc: `${SITE}${page.path}`, priority: page.path === "/" ? "1.0" : "0.7" });
 }
 console.log(`  ${STATIC_PAGES.length} static pages`);
