@@ -10,6 +10,9 @@ import { Input } from "@/components/ui/input";
 import { Loader2, Calendar, RefreshCw, FileText, CheckCircle2, CalendarDays, Sparkles, Target, Clock, BookOpen, Zap, BrainCircuit } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
+import { useStudentExamContext } from "@/lib/examTracks";
+import { normalizePlanDay } from "@/lib/planDay";
+import PlanDayDetail from "@/components/planner/PlanDayDetail";
 
 /**
  * Force one AI-generated task into a string.
@@ -78,6 +81,8 @@ export default function StudyPlanner() {
   const [planMode, setPlanMode] = useState<"smart" | "material">("smart");
   const [selectedMaterial, setSelectedMaterial] = useState<any>(null);
   const [showCreationForm, setShowCreationForm] = useState(false);
+  const [openDay, setOpenDay] = useState<number | null>(null);
+  const { data: examCtx } = useStudentExamContext();
 
   // Load user preferences from onboarding
   const { data: preferences } = useQuery({
@@ -380,7 +385,10 @@ Limit the response to match the number of days (${daysDiff} days), max 14 entrie
 
           {/* Day-wise timeline */}
           <div className="relative border-l-2 border-border ml-3 space-y-6 py-4">
-            {activePlan.schedule.map((dayObj: any, index: number) => (
+            {activePlan.schedule.map((rawDay: any, index: number) => {
+              const dayObj = normalizePlanDay(rawDay, index, taskToText);
+              const isOpen = openDay === index;
+              return (
               <div key={index} className="relative pl-6">
                 {/* Timeline node */}
                 <button
@@ -392,32 +400,52 @@ Limit the response to match the number of days (${daysDiff} days), max 14 entrie
                   {dayObj.completed && <CheckCircle2 className="h-3 w-3 text-primary-foreground" />}
                 </button>
 
-                <div className={`bg-card border rounded-xl p-4 transition-all ${
-                  dayObj.completed ? 'border-primary/20 opacity-70' : 'border-border shadow-sm hover:shadow-md'
-                }`}>
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-expanded={isOpen}
+                  onClick={() => setOpenDay(isOpen ? null : index)}
+                  onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return;
+                    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpenDay(isOpen ? null : index); }
+                  }}
+                  className={`bg-card border rounded-xl p-4 transition-all cursor-pointer ${
+                    isOpen ? 'border-primary/40 shadow-md' : dayObj.completed ? 'border-primary/20 opacity-70' : 'border-border shadow-sm hover:shadow-md'
+                  }`}>
                   <div className="flex items-center gap-2 mb-2">
                     <span className={`text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded ${
                       dayObj.completed ? 'bg-primary/20 text-primary' : 'bg-muted text-muted-foreground'
                     }`}>
-                      Day {dayObj.day || index + 1}
+                      Day {dayObj.dayNumber}
                     </span>
                     <h4 className={`font-semibold text-sm ${dayObj.completed ? 'line-through text-muted-foreground' : 'text-foreground'}`}>
                       {dayObj.title}
                     </h4>
                     <span className="ml-auto text-xs font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full flex items-center gap-1">
-                      <Clock className="h-3 w-3" /> ~{dayObj.estimated_minutes || 60} min
+                      <Clock className="h-3 w-3" /> ~{dayObj.minutes} min
                     </span>
                   </div>
+                  {(dayObj.date || dayObj.priority) && (
+                    <div className="flex items-center gap-2 mb-2 text-[11px] text-muted-foreground">
+                      {dayObj.date && <span>{new Date(`${dayObj.date}T00:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}</span>}
+                      {dayObj.priority && (
+                        <span className={`font-semibold uppercase px-1.5 py-0.5 rounded ${
+                          dayObj.priority === "critical" ? "bg-destructive/10 text-destructive" : dayObj.priority === "high" ? "bg-amber-500/10 text-amber-600" : "bg-muted"
+                        }`}>{dayObj.priority}</span>
+                      )}
+                    </div>
+                  )}
                   <ul className={`text-sm space-y-1.5 pl-5 list-disc ${dayObj.completed ? 'text-muted-foreground' : 'text-muted-foreground'}`}>
-                    {(Array.isArray(dayObj.tasks) ? dayObj.tasks : [])
-                      .map(taskToText)
-                      .filter(Boolean)
-                      .map((task: string, tIdx: number) => (
-                        <li key={tIdx}>{task}</li>
-                      ))}
+                    {dayObj.tasks.map((task: string, tIdx: number) => (
+                      <li key={tIdx}>{task}</li>
+                    ))}
                   </ul>
+                  <div className="mt-2 text-[11px] font-medium text-primary">
+                    {isOpen ? "Hide details ▲" : "Tap for topic & previous year questions ▼"}
+                  </div>
+                  {isOpen && <PlanDayDetail day={dayObj} examTrackId={examCtx?.examTrackId ?? null} />}
                   {activePlan.topic_id && (
-                    <div className="mt-4 pt-3 border-t border-border flex flex-wrap gap-2">
+                    <div className="mt-4 pt-3 border-t border-border flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
                       <Link
                         to={`/lessons/${activePlan.topic_id}`}
                         className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary/80 bg-primary/10 hover:bg-primary/20 px-3 py-1.5 rounded-lg transition-all"
@@ -448,7 +476,8 @@ Limit the response to match the number of days (${daysDiff} days), max 14 entrie
                   )}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       ) : (
