@@ -64,7 +64,7 @@ const LegalLayout = ({ title, intro, children }: Props) => {
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <Navbar />
+      <Navbar onDark={false} />
 
       <main className="flex-grow pt-28 pb-24">
         <article className="container max-w-3xl mx-auto px-6 space-y-10">
