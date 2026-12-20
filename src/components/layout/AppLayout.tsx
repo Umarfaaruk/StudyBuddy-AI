@@ -14,7 +14,7 @@ import SnapEnhance from "@/components/SnapEnhance";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
-import BrandMark, { BrandIcon } from "@/components/BrandMark";
+import BrandMark from "@/components/BrandMark";
 import PlanBadge from "@/components/PlanBadge";
 import { loadAppSettings } from "@/lib/appSettings";
 
@@ -177,8 +177,8 @@ const AppLayout = () => {
           <div className="relative flex flex-col h-full">
             <div className={`pt-7 pb-5 flex-shrink-0 flex items-center justify-between ${sidebarCollapsed ? "px-2 flex-col gap-4" : "px-6"}`}>
               {sidebarCollapsed ? (
-                <Link to="/dashboard" aria-label="StudyBudieai home" className="block">
-                  <BrandIcon className="h-8 w-8" />
+                <Link to="/dashboard" aria-label="StudyBudieai home" className="h-8 w-8 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center font-display font-extrabold text-white text-sm shadow-md">
+                  S
                 </Link>
               ) : (
                 <Link to="/dashboard" className="block">

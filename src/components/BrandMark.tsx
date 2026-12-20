@@ -5,8 +5,9 @@ import { cn } from "@/lib/utils";
  * ==========
  * The single source of truth for how the "StudyBudieai" logo is rendered.
  *
- * The logo is the "sb" app icon (an SVG in /public/brand) next to a live-text
- * wordmark. The wordmark stays as real text rather than artwork: it is crisp
+ * Inside the website the logo is the wordmark alone (no "sb" icon, by the
+ * owner's choice; the icon is kept for the favicon and app icons). The
+ * wordmark stays as real text rather than artwork: it is crisp
  * at every density, readable to screen readers and search engines, and set in
  * Sora ExtraBold, the same face the exported logo files are outlined from.
  *
@@ -15,24 +16,13 @@ import { cn } from "@/lib/utils";
  */
 
 const SIZES = {
-  sm: { text: "text-lg", icon: "h-7 w-7", gap: "gap-2", spark: "h-2.5 w-2.5" },
-  md: { text: "text-xl md:text-2xl", icon: "h-8 w-8 md:h-9 md:w-9", gap: "gap-2.5", spark: "h-3 w-3" },
-  lg: { text: "text-2xl md:text-3xl", icon: "h-9 w-9 md:h-11 md:w-11", gap: "gap-3", spark: "h-3 w-3 md:h-3.5 md:w-3.5" },
-  xl: { text: "text-3xl md:text-4xl", icon: "h-11 w-11 md:h-12 md:w-12", gap: "gap-3", spark: "h-3.5 w-3.5 md:h-4 md:w-4" },
+  sm: { text: "text-lg", spark: "h-2.5 w-2.5" },
+  md: { text: "text-xl md:text-2xl", spark: "h-3 w-3" },
+  lg: { text: "text-2xl md:text-3xl", spark: "h-3 w-3 md:h-3.5 md:w-3.5" },
+  xl: { text: "text-3xl md:text-4xl", spark: "h-3.5 w-3.5 md:h-4 md:w-4" },
 } as const;
 
 type BrandSize = keyof typeof SIZES;
-
-/** The square "sb" app icon on its own (collapsed sidebar, avatars, etc). */
-export const BrandIcon = ({ className }: { className?: string }) => (
-  <img
-    src="/brand/logo-icon.svg"
-    alt=""
-    aria-hidden="true"
-    draggable={false}
-    className={cn("shrink-0 select-none", className)}
-  />
-);
 
 /** The four-point spark that sits over the end of the wordmark. */
 const Spark = ({ className }: { className?: string }) => (
@@ -52,20 +42,17 @@ interface BrandMarkProps {
    * Light mode inherits the current text colour instead.
    */
   onDark?: boolean;
-  /** Hide the "sb" icon and show the wordmark alone. */
-  hideIcon?: boolean;
   className?: string;
 }
 
-const BrandMark = ({ size = "md", onDark = false, hideIcon = false, className }: BrandMarkProps) => {
+const BrandMark = ({ size = "md", onDark = false, className }: BrandMarkProps) => {
   const s = SIZES[size];
   return (
     <span
-      className={cn("inline-flex items-center whitespace-nowrap select-none", s.gap, className)}
+      className={cn("inline-flex items-center whitespace-nowrap select-none", className)}
       aria-label="StudyBudieai"
       role="img"
     >
-      {!hideIcon && <BrandIcon className={s.icon} />}
       <span
         aria-hidden="true"
         className={cn(
