@@ -9,10 +9,10 @@
 
 import { requireAuth } from "./_verifyToken.js";
 import { isEntertainmentQuery, STUDY_REFUSAL_MESSAGE } from "./_studyGuard.js";
-import { parseGateQuery, gateBooksFor, openLibraryQueryFor, matchDoc, toCuratedItem, isFiction } from "./_gateBooks.js";
+import { parseGateQuery, gateBooksFor, openLibraryQueryFor, matchDoc, toCuratedItem, isFiction, readerIdFor } from "./_gateBooks.js";
 
 const OPEN_LIBRARY_API = "https://openlibrary.org/search.json";
-const OL_FIELDS = "key,title,author_name,first_publish_year,subject,language,cover_i,edition_count,ebook_access,isbn,publisher,number_of_pages_median";
+const OL_FIELDS = "key,title,author_name,first_publish_year,subject,language,cover_i,edition_count,ebook_access,isbn,publisher,number_of_pages_median,ia,lending_identifier_s";
 const OL_HEADERS = {
   "Accept": "application/json",
   "User-Agent": "StudyBuddyAI-LearningPlatform/1.0 (educational)",
@@ -122,6 +122,8 @@ export default async function handler(req, res) {
         editions: doc.edition_count || 0,
         publisher: doc.publisher ? doc.publisher[0] : null,
         hasFullText: doc.ebook_access === "public" || doc.ebook_access === "borrowable",
+        access: doc.ebook_access || "no_ebook",
+        readerId: readerIdFor(doc),
       };
     });
 

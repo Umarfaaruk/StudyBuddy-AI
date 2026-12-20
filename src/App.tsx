@@ -72,6 +72,7 @@ const TopicSelection = lazyWithReload(() => import("./pages/quiz/TopicSelection"
 const QuizPage = lazyWithReload(() => import("./pages/quiz/QuizPage"));
 const QuizResults = lazyWithReload(() => import("./pages/quiz/QuizResults"));
 const MaterialUpload = lazyWithReload(() => import("./pages/materials/MaterialUpload"));
+const DigitalLibraryPage = lazyWithReload(() => import("./pages/library/DigitalLibraryPage"));
 const AILearning = lazyWithReload(() => import("./pages/materials/AILearning"));
 const AITutor = lazyWithReload(() => import("./pages/materials/AITutor"));
 const Flashcards = lazyWithReload(() => import("./pages/materials/Flashcards"));
@@ -196,6 +197,7 @@ const App = () => (
                 <Route path="/quiz/:id" element={<ErrorBoundary><QuizPage /></ErrorBoundary>} />
                 <Route path="/quiz/:id/results" element={<ErrorBoundary><QuizResults /></ErrorBoundary>} />
                 <Route path="/materials" element={<ErrorBoundary><MaterialUpload /></ErrorBoundary>} />
+                <Route path="/library" element={<ErrorBoundary><DigitalLibraryPage /></ErrorBoundary>} />
                 <Route path="/materials/learn/:id" element={<ErrorBoundary><AILearning /></ErrorBoundary>} />
                 <Route path="/materials/tutor" element={<ErrorBoundary><AITutor /></ErrorBoundary>} />
                 <Route path="/materials/flashcards" element={<ErrorBoundary><Flashcards /></ErrorBoundary>} />
