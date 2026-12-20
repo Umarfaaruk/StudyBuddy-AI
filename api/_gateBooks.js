@@ -250,6 +250,19 @@ export function matchDoc(book, docs) {
   return best;
 }
 
+/**
+ * Internet Archive scan id for the in-app reader (archive.org/embed/<id>).
+ * Public books open in full, borrowable ones in full after a free
+ * archive.org borrow, and print-disabled ones as a page preview.
+ */
+export function readerIdFor(doc) {
+  if (!doc) return null;
+  const access = doc.ebook_access;
+  if (access !== "public" && access !== "borrowable" && access !== "printdisabled") return null;
+  const id = doc.lending_identifier_s || (Array.isArray(doc.ia) ? doc.ia[0] : null);
+  return typeof id === "string" && /^[A-Za-z0-9._-]{1,120}$/.test(id) ? id : null;
+}
+
 /** Build the item shape the Digital Library UI renders. */
 export function toCuratedItem(book, doc) {
   const key = doc?.key || "";
@@ -273,6 +286,8 @@ export function toCuratedItem(book, doc) {
     editions: doc?.edition_count || 0,
     publisher: null,
     hasFullText: readable,
+    access: access || "no_ebook",
+    readerId: readerIdFor(doc),
     curated: true,
     branch: book.branch,
     branchLabel: book.branchLabel,

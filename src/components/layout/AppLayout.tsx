@@ -4,7 +4,7 @@ import {
   LayoutDashboard, BookOpen, MessageCircleQuestion, Trophy,
   BarChart3, Upload, Settings, User, Gamepad2, Bot,
   Focus, X, Menu, ShieldCheck, ChevronLeft, ChevronRight,
-  Stethoscope, FileText, GraduationCap,
+  Stethoscope, FileText, GraduationCap, Library,
 } from "lucide-react";
 import { useDeepFocus } from "@/hooks/useDeepFocus";
 import GlobalTimer from "@/components/GlobalTimer";
@@ -33,6 +33,7 @@ const sidebarLinks = [
   { to: "/diagnostic", icon: Stethoscope, label: "Diagnostic" },
   { to: "/mock", icon: FileText, label: "Mock Tests" },
   { to: "/lessons", icon: BookOpen, label: "Academy" },
+  { to: "/library", icon: Library, label: "Digital Library" },
   { to: "/tools", icon: Bot, label: "AI Tutor" },
   { to: "/progress", icon: BarChart3, label: "Progress" },
   { to: "/doubts", icon: MessageCircleQuestion, label: "Ask Doubt" },

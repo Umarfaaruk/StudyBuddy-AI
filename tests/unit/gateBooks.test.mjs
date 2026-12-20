@@ -2,7 +2,7 @@
  * Unit tests for the GATE book catalog used by the Digital Library search.
  *   node tests/unit/gateBooks.test.mjs
  */
-import { parseGateQuery, gateBooksFor, matchDoc, toCuratedItem, openLibraryQueryFor, isFiction, GATE_BRANCHES } from "../../api/_gateBooks.js";
+import { parseGateQuery, gateBooksFor, matchDoc, toCuratedItem, readerIdFor, openLibraryQueryFor, isFiction, GATE_BRANCHES } from "../../api/_gateBooks.js";
 
 let passed = 0, failed = 0;
 function check(name, cond) {
@@ -54,6 +54,12 @@ const item = toCuratedItem(book, docs[3]);
 check("curated item is readable when borrowable", item.hasFullText && item.readUrl?.includes("/works/D"));
 const bare = toCuratedItem(book, null);
 check("curated item without Open Library data still links somewhere", bare.url.startsWith("https://openlibrary.org/search?") && bare.ndliUrl.includes("ndl.iitkgp.ac.in") && bare.curated);
+
+check("reader id prefers the lending copy", readerIdFor({ ebook_access: "borrowable", ia: ["scanA", "scanB"], lending_identifier_s: "scanB" }) === "scanB");
+check("reader id falls back to first scan for preview-only books", readerIdFor({ ebook_access: "printdisabled", ia: ["introductiontoal00corm"] }) === "introductiontoal00corm");
+check("no reader id without a scan", readerIdFor({ ebook_access: "no_ebook" }) === null && readerIdFor(null) === null);
+check("reader id rejects unsafe ids", readerIdFor({ ebook_access: "public", ia: ["../evil?x=1"] }) === null);
+check("curated item carries reader id", toCuratedItem(book, { ...docs[3], ia: ["osc0000silb"] }).readerId === "osc0000silb");
 
 check("accented author names still match", matchDoc({ title: "Thermodynamics: An Engineering Approach", author: "Yunus Cengel" }, [{ key: "/works/X", title: "Thermodynamics", author_name: ["Yunus A. Çengel"] }])?.key === "/works/X");
 check("fiction is detected", isFiction({ subject: ["Fiction", "Space warfare"] }));
