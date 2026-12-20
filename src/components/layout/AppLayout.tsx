@@ -14,7 +14,7 @@ import SnapEnhance from "@/components/SnapEnhance";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
-import BrandMark, { BrandIcon } from "@/components/BrandMark";
+import BrandMark from "@/components/BrandMark";
 import PlanBadge from "@/components/PlanBadge";
 import { loadAppSettings } from "@/lib/appSettings";
 
@@ -177,12 +177,12 @@ const AppLayout = () => {
           <div className="relative flex flex-col h-full">
             <div className={`pt-7 pb-5 flex-shrink-0 flex items-center justify-between ${sidebarCollapsed ? "px-2 flex-col gap-4" : "px-6"}`}>
               {sidebarCollapsed ? (
-                <Link to="/dashboard" aria-label="StudyBudieai home" className="block">
-                  <BrandIcon className="h-8 w-8" />
+                <Link to="/dashboard" aria-label="StudyBudieai home" className="h-8 w-8 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center font-display font-extrabold text-white text-sm shadow-md">
+                  S
                 </Link>
               ) : (
                 <Link to="/dashboard" className="block">
-                  <BrandMark size="sm" onDark hideIcon />
+                  <BrandMark size="sm" onDark />
                 </Link>
               )}
               <button
@@ -271,7 +271,7 @@ const AppLayout = () => {
           />
           <aside className="relative w-[min(82vw,300px)] bg-[#0F172A] flex flex-col h-full border-r border-white/10 shadow-2xl shadow-black/50">
             <div className="px-4 py-4 flex items-center justify-between border-b border-white/10">
-              <BrandMark size="sm" onDark hideIcon />
+              <BrandMark size="sm" onDark />
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
@@ -331,7 +331,7 @@ const AppLayout = () => {
           <button type="button" onClick={() => setMobileMenuOpen(true)} className="p-2 -ml-1 text-white/60 hover:text-white">
             <Menu className="h-5 w-5" />
           </button>
-          <BrandMark size="sm" onDark hideIcon />
+          <BrandMark size="sm" onDark />
           <Link to="/profile" className="p-2 -mr-1">
             <User className="h-5 w-5 text-white/60" />
           </Link>
