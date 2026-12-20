@@ -11,11 +11,12 @@ import usePrefersReducedMotion from "@/hooks/usePrefersReducedMotion";
  * - It hides over `.spotlight` boxes (the hero already has its own glow) and
  *   when the pointer leaves the window. Scrolling re-checks what is under the
  *   still pointer, so the glow fades in/out as the hero scrolls past.
- * - Mouse only: touch and pen never show it, and it stays off for people who
- *   ask the OS to reduce motion (re-checked live if that setting changes).
+ * - Mouse only: touch and pen never show it. With the OS "reduce motion"
+ *   setting on (common on Windows laptops with animation effects turned off)
+ *   it still shows, but sticks to the pointer instead of gliding, since it
+ *   only moves when the user moves the mouse. Re-checked live.
  */
-const SIZE = 440;
-const EASE = 0.14;
+const SIZE = 480;
 
 const CursorGlow = () => {
   const ref = useRef<HTMLDivElement>(null);
@@ -25,7 +26,7 @@ const CursorGlow = () => {
     const el = ref.current;
     if (!el) return;
     el.style.opacity = "0";
-    if (reducedMotion) return;
+    const ease = reducedMotion ? 1 : 0.14;
     if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
 
     let targetX = -SIZE, targetY = -SIZE, x = targetX, y = targetY;
@@ -34,8 +35,8 @@ const CursorGlow = () => {
     let inside = false;
 
     const tick = () => {
-      x += (targetX - x) * EASE;
-      y += (targetY - y) * EASE;
+      x += (targetX - x) * ease;
+      y += (targetY - y) * ease;
       el.style.transform = `translate3d(${x - SIZE / 2}px, ${y - SIZE / 2}px, 0)`;
       frame = Math.abs(targetX - x) + Math.abs(targetY - y) > 0.3 ? requestAnimationFrame(tick) : 0;
     };

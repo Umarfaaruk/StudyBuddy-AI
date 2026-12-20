@@ -271,7 +271,7 @@
     z-index: 60;
     pointer-events: none;
     border-radius: 9999px;
-    background: radial-gradient(circle, rgb(41 171 226 / 0.16), rgb(41 171 226 / 0.06) 40%, transparent 70%);
+    background: radial-gradient(circle, rgb(41 171 226 / 0.32), rgb(41 171 226 / 0.14) 35%, rgb(41 171 226 / 0.04) 55%, transparent 70%);
     opacity: 0;
     transition: opacity 0.35s ease;
     will-change: transform;
