@@ -15,11 +15,11 @@ import LegalLayout, { Section, Bullets, CONTACT_EMAIL } from "./LegalLayout";
 const PrivacyPolicy = () => (
   <LegalLayout
     title="Privacy Policy"
-    intro="This policy explains what StudyBuddy AI collects, why, who it is shared with, and what you can ask us to do with it. It describes how the product actually works rather than reserving every right we could imagine needing."
+    intro="This policy explains what StudyBudieai collects, why, who it is shared with, and what you can ask us to do with it. It describes how the product actually works rather than reserving every right we could imagine needing."
   >
     <Section title="Who we are">
       <p>
-        StudyBuddy AI is an exam-preparation platform for Indian competitive
+        StudyBudieai is an exam-preparation platform for Indian competitive
         examinations. We are the data fiduciary for the personal data described
         below. You can reach us at{" "}
         <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary hover:underline">

@@ -469,7 +469,7 @@ const DynamicOnboarding = () => {
                     <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
                       Terms of Service
                     </a>
-                    , and agrees to me using StudyBuddy AI.
+                    , and agrees to me using StudyBudieai.
                   </span>
                 </label>
                 {consentTouched && gIssues.guardianConsentConfirmed && (

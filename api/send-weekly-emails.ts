@@ -19,7 +19,7 @@
  *                                   Vercel Cron sends this automatically; with
  *                                   it unset the endpoint refuses to run.
  * Optional:
- *   RESEND_FROM                   – e.g. "StudyBuddy AI <noreply@yourdomain.com>"
+ *   RESEND_FROM                   – e.g. "StudyBudieai <noreply@yourdomain.com>"
  *                                   (defaults to Resend's onboarding sender)
  */
 import { Resend } from "resend";
@@ -54,7 +54,7 @@ function emailHtml(name: string, weeklyXp: number, totalXp: number, streak: numb
   <div style="max-width:560px;margin:0 auto;padding:24px;">
     <div style="background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 8px 30px -12px rgba(0,0,0,.15);">
       <div style="background:linear-gradient(135deg,#29ABE2,#1E96CC);padding:28px 28px 22px;color:#fff;">
-        <div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.85;">StudyBuddy AI · Weekly Recap</div>
+        <div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.85;">StudyBudieai · Weekly Recap</div>
         <h1 style="margin:6px 0 0;font-size:24px;">Nice work this week, ${name}! 🎉</h1>
       </div>
       <div style="padding:24px 28px;">
@@ -80,7 +80,7 @@ function emailHtml(name: string, weeklyXp: number, totalXp: number, streak: numb
         </div>
       </div>
       <div style="padding:16px 28px;background:#f8fafc;color:#94a3b8;font-size:11px;text-align:center;">
-        You're receiving this because you have an StudyBuddy AI account. Keep learning! 💙
+        You're receiving this because you have a StudyBudieai account. Keep learning! 💙
       </div>
     </div>
   </div></body></html>`;
@@ -125,7 +125,7 @@ export default async function handler(req: any, res: any) {
     });
   }
   const resend = new Resend(apiKey);
-  const from = process.env.RESEND_FROM || "StudyBuddy AI <onboarding@resend.dev>";
+  const from = process.env.RESEND_FROM || "StudyBudieai <onboarding@resend.dev>";
 
   try {
     const db = getDb();
@@ -187,7 +187,7 @@ export default async function handler(req: any, res: any) {
         const { error } = await resend.emails.send({
           from,
           to: profile.email,
-          subject: `Your StudyBuddy AI week: +${xpWeek.toLocaleString()} XP 🚀`,
+          subject: `Your StudyBudieai week: +${xpWeek.toLocaleString()} XP 🚀`,
           html: emailHtml(name, xpWeek, totalXp, streak, counts.get(uid) || 0),
         });
         if (error) {

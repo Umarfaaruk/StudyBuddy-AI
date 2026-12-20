@@ -17,7 +17,7 @@ import {
 export { BLOCKED_MATERIAL_MESSAGE, isEntertainmentQuery, isStudyRefusal };
 
 export const STUDY_ONLY_WARNING =
-  "StudyBuddy only helps with education and knowledge. Entertainment requests (songs, movies, dramas, games) are blocked.";
+  "StudyBudieai only helps with education and knowledge. Entertainment requests (songs, movies, dramas, games) are blocked.";
 
 /** One shared toast id, so a refusal never stacks several warnings. */
 export function showStudyOnlyWarning(message: string = STUDY_ONLY_WARNING) {

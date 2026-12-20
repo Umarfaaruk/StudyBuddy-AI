@@ -9,9 +9,9 @@
 
 Diagnostic-led practice, syllabus-grounded answers, and a study plan built around your exam date.
 
-[**Try it live →**](https://study-buddy-ai-nu-seven.vercel.app) &nbsp;·&nbsp;
-[Take the free diagnostic](https://study-buddy-ai-nu-seven.vercel.app/free-test) &nbsp;·&nbsp;
-[Pricing](https://study-buddy-ai-nu-seven.vercel.app/pricing)
+[**Try it live →**](https://studybudieai.com) &nbsp;·&nbsp;
+[Take the free diagnostic](https://studybudieai.com/free-test) &nbsp;·&nbsp;
+[Pricing](https://studybudieai.com/pricing)
 
 ![React](https://img.shields.io/badge/React_18-20232A?logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
@@ -21,16 +21,16 @@ Diagnostic-led practice, syllabus-grounded answers, and a study plan built aroun
 ![Vercel](https://img.shields.io/badge/Vercel-000000?logo=vercel&logoColor=white)
 ![Groq](https://img.shields.io/badge/AI-Groq_Llama_3.3-F55036)
 
-<img src="docs/screenshots/landing-hero.png" alt="StudyBuddy AI landing page" width="900" />
+<img src="docs/screenshots/landing-hero.png" alt="StudyBudieai landing page" width="900" />
 
 </div>
 
 ---
 
-## Why StudyBuddy AI
+## Why StudyBudieai
 
 Most students preparing for competitive exams don't fail for lack of content. They fail because they
-spend hours on chapters they already know and avoid the ones that cost them marks. StudyBuddy AI finds
+spend hours on chapters they already know and avoid the ones that cost them marks. StudyBudieai finds
 those weak chapters first, then builds every day of practice around fixing them, paced to your exam date.
 
 - 🎯 **Diagnostic first.** A 20-question adaptive test ranks your weakest chapters before you study anything.
@@ -212,10 +212,10 @@ Found a bug or have an idea? Use **Feedback** inside the app or open an issue.
 ## License
 
 This project was built as part of a freelancing engagement for a company called
-**StudyBuddy AI**. StudyBuddy AI holds all rights to this product and its associated
+**StudyBudieai**. StudyBudieai holds all rights to this product and its associated
 deliverables. My role was specifically that of the **developer and UI designer**.
 
-This repository and its contents are proprietary to StudyBuddy AI and are not licensed
+This repository and its contents are proprietary to StudyBudieai and are not licensed
 for reuse, redistribution, or modification without their explicit permission.
 
-© 2026 StudyBuddy AI. All rights reserved.
+© 2026 StudyBudieai. All rights reserved.

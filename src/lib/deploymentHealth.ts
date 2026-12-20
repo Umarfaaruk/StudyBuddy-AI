@@ -49,7 +49,7 @@ export function getHealthEndpoints(): HealthEndpoint[] {
   return [
     {
       id: "app",
-      label: "StudyBuddy AI",
+      label: "StudyBudieai",
       url: "/api/log-error",
       timeoutMs: DEFAULT_TIMEOUT_MS,
     },

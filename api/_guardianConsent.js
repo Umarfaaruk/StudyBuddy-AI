@@ -26,7 +26,7 @@ export const MINOR_AGE = 18;
  * this whenever LAST_UPDATED in src/pages/legal/LegalLayout.tsx changes, so
  * existing records still say what was actually agreed.
  */
-export const POLICY_VERSION = "2026-09-05";
+export const POLICY_VERSION = "2026-12-20";
 
 /**
  * Whole years old on a given date.

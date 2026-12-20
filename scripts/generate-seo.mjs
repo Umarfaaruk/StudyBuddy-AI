@@ -55,7 +55,7 @@ const SUPABASE_KEY = env.VITE_SUPABASE_ANON_KEY;
 // Absolute URLs are required in canonical/og tags — relative ones are ignored
 // by most crawlers.
 const SITE =
-  (env.VITE_SITE_URL || env.PUBLIC_APP_URL || "https://study-buddy-ai-nu-seven.vercel.app")
+  (env.VITE_SITE_URL || env.PUBLIC_APP_URL || "https://studybudieai.com")
     .replace(/\/+$/, "");
 
 const slug = (s) =>
@@ -91,6 +91,9 @@ function renderPage({ path, title, description, bodyHtml, jsonLd }) {
     `<meta property="og:description" content="${esc(description)}" />`
   );
 
+  // index.html ships a default og:url (the homepage); replace it so each page
+  // has exactly one, pointing at itself.
+  html = html.replace(/\s*<meta property="og:url"[^>]*>/g, "");
   const extraHead =
     `<link rel="canonical" href="${esc(url)}" />\n` +
     `    <meta property="og:url" content="${esc(url)}" />\n` +
@@ -120,19 +123,19 @@ function writePage(path, html) {
 const STATIC_PAGES = [
   {
     path: "/",
-    title: "StudyBuddy AI — JEE, NEET & GATE preparation with an AI tutor",
+    title: "StudyBudieai — JEE, NEET & GATE preparation with an AI tutor",
     description:
       "Diagnostic-led practice for JEE, NEET and GATE: syllabus-grounded answers and a study plan built around your exam date. Free to start.",
   },
   {
     path: "/about",
-    title: "About StudyBuddy AI",
+    title: "About StudyBudieai",
     description:
-      "Why StudyBuddy AI exists and how diagnostic-led, syllabus-grounded practice differs from generic AI tutoring.",
+      "Why StudyBudieai exists and how diagnostic-led, syllabus-grounded practice differs from generic AI tutoring.",
   },
   {
     path: "/pricing",
-    title: "Pricing — StudyBuddy AI Free and Pro plans",
+    title: "Pricing — StudyBudieai Free and Pro plans",
     description:
       "Start free with daily AI help, a monthly mock test and the diagnostic. Pro unlocks unlimited AI and every mock test. Pay by UPI.",
   },
@@ -144,19 +147,19 @@ const STATIC_PAGES = [
   },
   {
     path: "/privacy",
-    title: "Privacy Policy — StudyBuddy AI",
+    title: "Privacy Policy — StudyBudieai",
     description:
-      "What StudyBuddy AI collects, who processes it, and how to have it corrected or deleted. Includes our position on students under 18.",
+      "What StudyBudieai collects, who processes it, and how to have it corrected or deleted. Includes our position on students under 18.",
   },
   {
     path: "/terms",
-    title: "Terms of Service — StudyBuddy AI",
+    title: "Terms of Service — StudyBudieai",
     description:
-      "Terms for using StudyBuddy AI, including our independence from the examination bodies and the limits of AI-generated study material.",
+      "Terms for using StudyBudieai, including our independence from the examination bodies and the limits of AI-generated study material.",
   },
   {
     path: "/most-improved",
-    title: "Most improved students — StudyBuddy AI",
+    title: "Most improved students — StudyBudieai",
     description:
       "Measured score improvement between students' first and latest mock test, shared with their permission.",
   },
@@ -279,7 +282,7 @@ try {
 }
 
 for (const t of topics) {
-  const title = `${t.track} ${t.subject} — ${t.chapter} practice questions | StudyBuddy AI`;
+  const title = `${t.track} ${t.subject} — ${t.chapter} practice questions | StudyBudieai`;
   const description =
     `Practise ${t.count} ${t.chapter} questions for ${t.track} ${t.subject}, ` +
     `with explanations and revision scheduled from your performance. Free diagnostic, no signup.`;
@@ -296,7 +299,7 @@ for (const t of topics) {
       educationalLevel: t.track,
       about: `${t.subject} — ${t.chapter}`,
       url: `${SITE}${t.path}`,
-      provider: { "@type": "Organization", name: "StudyBuddy AI", url: SITE },
+      provider: { "@type": "Organization", name: "StudyBudieai", url: SITE },
     },
   }));
   urls.push({ loc: `${SITE}${t.path}`, priority: "0.6" });

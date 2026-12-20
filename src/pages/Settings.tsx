@@ -388,7 +388,7 @@ const Settings = () => {
           <div className="bg-gradient-to-br from-primary to-primary/80 text-white rounded-xl p-4 space-y-2 shadow-sm">
             <div className="text-xs font-bold uppercase tracking-wider opacity-90">Current Plan</div>
             <div className="text-lg font-bold">Free · everything included</div>
-            <p className="text-xs opacity-80">AI tutor, diagnostics, mock tests and analytics are free while StudyBuddy is in early access. No card needed.</p>
+            <p className="text-xs opacity-80">AI tutor, diagnostics, mock tests and analytics are free while StudyBudieai is in early access. No card needed.</p>
           </div>
         </div>
 
@@ -547,7 +547,7 @@ const Settings = () => {
                   // request through the existing Report Issue form, pre-filled.
                   onClick={() => {
                     setTitle("Please deactivate my account");
-                    setDescription("I would like my StudyBuddy AI account deactivated.");
+                    setDescription("I would like my StudyBudieai account deactivated.");
                     setIsReportModalOpen(true);
                   }}
                   className="text-sm text-destructive hover:underline"

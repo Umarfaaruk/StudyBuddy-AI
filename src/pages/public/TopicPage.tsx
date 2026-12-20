@@ -95,8 +95,8 @@ const TopicPage = () => {
   const title = useMemo(
     () =>
       data
-        ? `${data.trackName} ${data.subject} — ${data.chapter} practice questions | StudyBuddy AI`
-        : "Practice questions | StudyBuddy AI",
+        ? `${data.trackName} ${data.subject} — ${data.chapter} practice questions | StudyBudieai`
+        : "Practice questions | StudyBudieai",
     [data]
   );
 

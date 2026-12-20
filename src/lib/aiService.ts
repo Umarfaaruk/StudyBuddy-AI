@@ -30,7 +30,7 @@ import { isStudyRefusal } from "../../api/_studyGuard";
 function warnIfStudyRefusal(text: string): string {
   if (isStudyRefusal(text)) {
     toast.warning(
-      "StudyBuddy only helps with education and knowledge. Entertainment requests (songs, movies, dramas, games) are blocked.",
+      "StudyBudieai only helps with education and knowledge. Entertainment requests (songs, movies, dramas, games) are blocked.",
       { id: "study-only-warning", duration: 6000 }
     );
     // A refusal is not a finished summary, quiz or answer: fail the request

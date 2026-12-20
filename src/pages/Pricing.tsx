@@ -26,7 +26,7 @@ const COMPARISON: { feature: string; free: string | boolean; pro: string | boole
 const FAQ = [
   {
     q: "How do I pay?",
-    a: "Through Razorpay: UPI (GPay, PhonePe, Paytm), debit/credit cards, netbanking or wallets. Your payment details go to Razorpay directly; StudyBuddy never sees them.",
+    a: "Through Razorpay: UPI (GPay, PhonePe, Paytm), debit/credit cards, netbanking or wallets. Your payment details go to Razorpay directly; StudyBudieai never sees them.",
   },
   {
     q: "Will I be charged automatically every month?",
@@ -59,7 +59,7 @@ const Pricing = () => {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    document.title = "Pricing | StudyBuddy AI";
+    document.title = "Pricing | StudyBudieai";
   }, []);
 
   const proCta = (label: string) =>
