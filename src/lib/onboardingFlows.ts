@@ -12,7 +12,7 @@
  */
 
 import { useQuery } from "@tanstack/react-query";
-import { z } from "zod";
+import * as z from "zod";
 import type {
   FlowType, OnboardingQuestion, ShowIfCondition,
 } from "../../api/_onboardingSchemas";
@@ -112,6 +112,8 @@ export function buildSchemaForQuestions(
   questions: OnboardingQuestion[],
   answers: Record<string, unknown> = {}
 ) {
+  // Zod's own wording for a missing answer is not fit to show a student.
+  const REQUIRED = { error: "This field is required" };
   const shape: Record<string, z.ZodTypeAny> = {};
 
   // Only validate what the student can actually see. Validating a hidden
@@ -122,23 +124,23 @@ export function buildSchemaForQuestions(
     switch (q.type) {
       case "single_select":
         field = q.options?.length
-          ? z.enum(q.options as [string, ...string[]])
-          : z.string();
+          ? z.enum(q.options as [string, ...string[]], REQUIRED)
+          : z.string(REQUIRED);
         if (q.required) field = (field as z.ZodString).refine?.(Boolean) ?? field;
         break;
 
       case "multi_select": {
         const item = q.options?.length
-          ? z.enum(q.options as [string, ...string[]])
-          : z.string();
-        let arr = z.array(item);
+          ? z.enum(q.options as [string, ...string[]], REQUIRED)
+          : z.string(REQUIRED);
+        let arr = z.array(item, REQUIRED);
         if (q.required || q.minSelected) arr = arr.min(q.minSelected ?? 1, "Select at least one option");
         field = arr;
         break;
       }
 
       case "number": {
-        let num = z.number({ invalid_type_error: "Enter a number" }).int();
+        let num = z.number({ error: "Enter a number" }).int();
         if (typeof q.min === "number") num = num.min(q.min, `Must be at least ${q.min}`);
         if (typeof q.max === "number") num = num.max(q.max, `Must be at most ${q.max}`);
         // An untouched optional number posts null, not undefined.
@@ -149,7 +151,7 @@ export function buildSchemaForQuestions(
       case "text":
       case "textarea":
       default: {
-        let str = z.string();
+        let str = z.string(REQUIRED);
         if (typeof q.maxLength === "number") str = str.max(q.maxLength);
         field = q.required ? str.min(1, "This field is required") : str.nullable().optional();
         break;

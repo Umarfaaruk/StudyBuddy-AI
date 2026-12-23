@@ -386,7 +386,7 @@ function buildFlowSchema(flowType, questions) {
           v === undefined || v === null || v === "" ||
           (Array.isArray(v) && v.length === 0);
         if (missing) {
-          ctx.addIssue({ code: z.ZodIssueCode.custom, path: [q.id], message: "This field is required" });
+          ctx.addIssue({ code: "custom", path: [q.id], message: "This field is required" });
           continue;
         }
       }
@@ -395,7 +395,7 @@ function buildFlowSchema(flowType, questions) {
         const min = q.minSelected ?? (q.required ? 1 : 0);
         if (v.length < min) {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom, path: [q.id],
+            code: "custom", path: [q.id],
             message: `Select at least ${min} option${min === 1 ? "" : "s"}`,
           });
         }
@@ -412,7 +412,7 @@ function buildFlowSchema(flowType, questions) {
       const present = !(v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0));
       if (present) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom, path: [q.id],
+          code: "custom", path: [q.id],
           message: "Answer supplied for a question that does not apply",
         });
       }

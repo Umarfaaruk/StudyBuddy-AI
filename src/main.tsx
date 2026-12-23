@@ -4,6 +4,7 @@ import { initErrorMonitor } from "@/lib/errorMonitor";
 import { initSentry } from "@/lib/sentry";
 import { enforceCanonicalDomain } from "@/lib/canonicalDomain";
 import { renderBootFailure } from "@/lib/bootFailure";
+import { clearBootReload, reloadOnceForStaleChunk } from "@/lib/staleChunk";
 import { clearLegacyStorage } from "@/lib/legacyStorage";
 import { capturePendingAttribution } from "@/lib/referrals";
 
@@ -52,7 +53,11 @@ async function bootstrap(): Promise<void> {
         <App />
       </ErrorBoundary>
     );
+    clearBootReload();
   } catch (error) {
+    // The app's own files failed to download (old page after a deploy, or a
+    // network blip). One fresh load usually fixes it.
+    if (reloadOnceForStaleChunk(error)) return;
     renderBootFailure(error);
   }
 }

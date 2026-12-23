@@ -71,14 +71,14 @@ export function dateOfBirthIssue(dateOfBirth, asOf = new Date()) {
 }
 
 const guardianSchema = z.object({
-  guardianName: z.string().trim().min(2, "Enter your parent or guardian's full name.").max(120),
-  guardianEmail: z.string().trim().email("Enter a valid email address.").max(200),
+  guardianName: z.string({ error: "Enter your parent or guardian's full name." }).trim().min(2, "Enter your parent or guardian's full name.").max(120),
+  guardianEmail: z.string({ error: "Enter a valid email address." }).trim().email("Enter a valid email address.").max(200),
   guardianRelationship: z.enum(["Mother", "Father", "Legal guardian"], {
-    errorMap: () => ({ message: "Select the relationship." }),
+    error: "Select the relationship.",
   }),
   // Must be an explicit affirmation. A default-true checkbox is not consent.
   guardianConsentConfirmed: z.literal(true, {
-    errorMap: () => ({ message: "Your parent or guardian must agree before you can continue." }),
+    error: "Your parent or guardian must agree before you can continue.",
   }),
 });
 
@@ -104,7 +104,7 @@ export function validateConsentBlock(input, asOf = new Date()) {
 
   const parsed = guardianSchema.safeParse(input?.guardian ?? {});
   if (!parsed.success) {
-    for (const err of parsed.error.errors) {
+    for (const err of parsed.error.issues) {
       issues.push({ path: `guardian.${err.path.join(".")}`, message: err.message });
     }
     return { ok: false, issues };
