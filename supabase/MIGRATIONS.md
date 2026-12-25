@@ -76,6 +76,15 @@ current state, but reading one in isolation can mislead:
 Only `0015` is still held. `0016` and `0017` were applied on 2026-09-17, and
 `0018` on 2026-10-27; all three are described below for the record.
 
+### 0025: XP writes locked, leaderboard shows everyone  ·  NOT APPLIED YET
+
+`0025_lock_xp_and_leaderboard.sql` removes students' direct write access to
+`xp_logs` and `profiles.total_xp`, adds per-award and per-day limits for every
+source to `add_xp()`, and adds `get_leaderboard()`.
+
+Apply it **before** deploying the matching app code: the Leaderboard page calls
+`get_leaderboard()`. The older app keeps working after it is applied.
+
 ### 0023 and 0024: admin gap and other students' profiles  ·  APPLIED 2026-12-25 (Mumbai)
 
 `0023_close_admin_and_storage_gaps.sql` stops a student from setting
@@ -203,8 +212,10 @@ select 'create policy ' || quote_ident(policyname)
   it can return only opted-in display names.
 - **`add_xp` executable by authenticated.** Intentional — the app awards XP
   from the browser. It is hardened: the user comes from `auth.uid()` (so you
-  cannot grant XP to someone else), the amount is capped at 1–2000, the source
-  is whitelisted, and `search_path` is pinned.
+  cannot grant XP to someone else), the source is whitelisted, `search_path` is
+  pinned, and each source has a limit per award and per day (0025). AI quizzes
+  and lessons are marked in the browser, so a hand-made call can still claim up
+  to those daily limits.
 - **42 "unused" indexes.** Not dead — unexercised. The database has served 63
   index scans against 2006 sequential scans because every table fits in a page
   or two, so the planner correctly ignores indexes. Dropping them now would

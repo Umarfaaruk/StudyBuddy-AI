@@ -170,8 +170,8 @@ const PrivacyPolicy = () => (
 
     <Section title="What is public, and only with your permission">
       <p>
-        Nothing about you is published by default. Two features can make
-        information visible to others, and both are strictly opt-in:
+        Nothing about you is published to the open internet by default. Two
+        features can do that, and both are strictly opt-in:
       </p>
       <Bullets
         items={[
@@ -189,6 +189,14 @@ const PrivacyPolicy = () => (
         ]}
       />
       <p>You can withdraw both permissions at any time.</p>
+      <p>
+        <strong className="text-foreground">Inside the app</strong>, other
+        signed-in students can see you. The Leaderboard shows your first name,
+        the initial of your last name, and your XP. Anyone who searches for you
+        by name, or by your exact email address, to add you as a friend sees
+        your full name, picture, XP and study streak. Other students are never
+        shown your email address, date of birth or location.
+      </p>
     </Section>
 
     <Section title="Storage on your device">

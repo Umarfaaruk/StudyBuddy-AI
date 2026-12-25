@@ -101,24 +101,14 @@ export const useDashboardData = () => {
   });
 
   /* ── totalXp: sum of xp_logs (de-dup enforced by a DB unique index) ──────
-   * xp_logs is the single source of truth; we sum it on every load and write
-   * the corrected value back to profiles.total_xp so any other read self-heals. */
+   * xp_logs is the single source of truth. profiles.total_xp is kept in step
+   * by add_xp() and cannot be written from the browser. */
   const { data: totalXp } = useQuery({
     queryKey: ["totalXp", user?.uid],
     queryFn: async () => {
       if (!user) return 0;
       const { data } = await supabase.from("xp_logs").select("xp_amount").eq("user_id", user.uid);
-      const total = (data ?? []).reduce((sum, r) => sum + (r.xp_amount || 0), 0);
-      try {
-        await supabase.from("profiles").update({
-          total_xp: total,
-          xp_reconciled: true,
-          updated_at: new Date().toISOString(),
-        }).eq("id", user.uid);
-      } catch {
-        // Cache write failure is non-fatal — we still return the correct sum.
-      }
-      return total;
+      return (data ?? []).reduce((sum, r) => sum + (r.xp_amount || 0), 0);
     },
     enabled: !!user,
     staleTime: 1000 * 30,

@@ -18,7 +18,8 @@ import { supabase } from "@/lib/supabase";
 import type { DiagnosticQuestion } from "@/lib/diagnostic";
 import type { CollectedAnswer } from "@/components/QuestionPlayer";
 import type { PerTopicResult } from "@/lib/diagnostic";
-import { mockXp, type XpAward } from "@/lib/xpRules";
+import { mockXp, grantedAward, type XpAward } from "@/lib/xpRules";
+import { addXp } from "@/lib/addXp";
 
 export type MockScope = "full_syllabus" | "subject" | "chapter";
 
@@ -341,11 +342,8 @@ export async function awardMockXp(params: {
       scorePct: params.score,
       prevBestPct: typeof best === "number" ? best : best != null ? Number(best) : null,
     });
-    if (award.total > 0) {
-      const { error } = await supabase.rpc("add_xp", { p_amount: award.total, p_source: "mock" });
-      if (error) throw error;
-    }
-    return award;
+    if (award.total === 0) return award;
+    return grantedAward(award, await addXp(award.total, "mock"));
   } catch (err) {
     console.error("[mockTests] XP award failed:", err);
     return null;

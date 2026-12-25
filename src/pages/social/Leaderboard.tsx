@@ -4,16 +4,17 @@ import { useState, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
-import { getStudentCards, searchStudents } from "@/lib/students";
+import { getLeaderboard, getStudentCards, searchStudents } from "@/lib/students";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { weekStart, daysUntilWeeklyReset } from "@/lib/xpRules";
+import { daysUntilWeeklyReset } from "@/lib/xpRules";
 import { fetchFriendRecords, friendStatusFor, sendFriendRequest, acceptFriendRequest, type FriendRecord } from "@/lib/friends";
 
 /* ── Profile preview modal (opened from the leaderboard / search) ───────── */
 const ProfileModal = ({
   uid,
+  displayName,
   currentUid,
   friendRecords,
   onAddFriend,
@@ -21,6 +22,8 @@ const ProfileModal = ({
   onClose,
 }: {
   uid: string;
+  /** The name as the list showed it, so the card does not reveal more. */
+  displayName: string;
   currentUid: string;
   friendRecords: FriendRecord[];
   onAddFriend: (uid: string) => void;
@@ -35,7 +38,7 @@ const ProfileModal = ({
     },
   });
 
-  const name = data?.full_name || "Student";
+  const name = displayName;
   const initials = name.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase();
   const fs = friendStatusFor(friendRecords, currentUid, uid);
 
@@ -101,7 +104,7 @@ const Leaderboard = () => {
   const [search, setSearch] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [searching, setSearching] = useState(false);
-  const [profileUid, setProfileUid] = useState<string | null>(null);
+  const [profile, setProfile] = useState<{ uid: string; name: string } | null>(null);
 
   const { data: myProfile } = useQuery({
     queryKey: ["my-profile", user?.uid],
@@ -176,61 +179,19 @@ const Leaderboard = () => {
   };
 
   // ── Leaderboard for the selected window (today / week / all) + scope ──
-  const { data: lb } = useQuery({
+  const { data: lb, isLoading: lbLoading, isError: lbError } = useQuery({
     queryKey: ["leaderboard", timeFilter, tab, user?.uid, [...friendUids].sort().join(",")],
     queryFn: async () => {
-      // Time threshold for the window
-      let thr: Date | null = null;
-      if (timeFilter === "today") {
-        thr = new Date(); thr.setHours(0, 0, 0, 0);
-      } else if (timeFilter === "week") {
-        thr = weekStart();
-      }
-
-      // Aggregate XP per user from the event log, DE-DUPLICATING identical
-      // entries (same user + amount + source + timestamp = an accidental
-      // double-write) so totals are exact.
-      let xpQuery = supabase.from("xp_logs").select("user_id, xp_amount, source_type, created_at");
-      if (thr) xpQuery = xpQuery.gte("created_at", thr.toISOString());
-      const { data: xpRows } = await xpQuery;
-      const seen = new Set<string>();
-      const totals = new Map<string, number>();
-      (xpRows ?? []).forEach((x: any) => {
-        if (!x.user_id || typeof x.xp_amount !== "number") return;
-        const ms = x.created_at ? new Date(x.created_at).getTime() : 0;
-        const sig = `${x.user_id}|${x.xp_amount}|${x.source_type}|${ms}`;
-        if (seen.has(sig)) return;
-        seen.add(sig);
-        totals.set(x.user_id, (totals.get(x.user_id) || 0) + x.xp_amount);
-      });
-
-      const activeCount = totals.size; // distinct users with activity in the window
-
-      let entries = [...totals.entries()].filter(([, v]) => v > 0);
-      if (tab === "friends") {
-        entries = entries.filter(([uid]) => uid === user?.uid || friendUids.has(uid));
-      }
-      entries.sort((a, b) => b[1] - a[1]);
-      const top = entries.slice(0, 20);
-
-      // Resolve names in one call.
-      const uids = top.map(([uid]) => uid);
-      const nameMap = new Map<string, string>();
-      if (uids.length > 0) {
-        (await getStudentCards(uids)).forEach((p) => nameMap.set(p.id, p.full_name || "Student"));
-      }
-
-      const users = top.map(([uid, xpVal], i) => {
-        const name = nameMap.get(uid) || "Student";
-        return {
-          uid,
-          name,
-          avatar: name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase(),
-          xp: xpVal,
-          isYou: uid === user?.uid,
-          rank: i + 1,
-        };
-      });
+      const rows = await getLeaderboard(timeFilter, tab === "friends");
+      const users = rows.map((r) => ({
+        uid: r.id,
+        name: r.display_name,
+        avatar: r.display_name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase(),
+        xp: r.xp,
+        isYou: r.is_you,
+        rank: r.place,
+      }));
+      const activeCount = rows[0]?.participants ?? 0;
       return { users, activeCount };
     },
     enabled: !!user,
@@ -351,7 +312,7 @@ const Leaderboard = () => {
                     <p className="text-sm font-semibold text-gray-900 truncate">{p.full_name || "Student"}</p>
                   </div>
                   <button
-                    onClick={() => setProfileUid(p.uid)}
+                    onClick={() => setProfile({ uid: p.uid, name: p.full_name || "Student" })}
                     className="h-8 w-8 shrink-0 inline-flex items-center justify-center rounded-lg bg-gray-100 text-gray-500 hover:bg-gray-200 transition-all"
                     title="View profile"
                   >
@@ -468,13 +429,17 @@ const Leaderboard = () => {
               {displayUsers.length === 0 ? (
                 <div className="text-sm text-gray-400 text-center py-12">
                   <Trophy className="h-10 w-10 text-gray-200 mx-auto mb-3" />
-                  <p className="font-medium">No data yet</p>
-                  <p className="text-xs mt-1">Start studying to appear on the leaderboard!</p>
+                  <p className="font-medium">{lbLoading ? "Loading…" : lbError ? "Couldn't load the leaderboard" : "No data yet"}</p>
+                  {!lbLoading && (
+                    <p className="text-xs mt-1">
+                      {lbError ? "Check your connection and refresh the page." : "Start studying to appear on the leaderboard!"}
+                    </p>
+                  )}
                 </div>
               ) : (
                 (rest.length > 0 ? rest : displayUsers).map((u) => (
                   <div
-                    key={`row-${u.name}-${u.rank}`}
+                    key={u.uid}
                     className={`grid grid-cols-[28px_minmax(0,1fr)_auto_auto] lg:grid-cols-[50px_minmax(0,1fr)_140px_100px] gap-2 md:gap-4 items-center px-3 md:px-5 py-3.5 transition-all duration-200 group ${
                       u.isYou
                         ? "bg-[#29ABE2]/5 border-l-4 border-l-[#29ABE2]"
@@ -522,7 +487,7 @@ const Leaderboard = () => {
                       ) : u.uid ? (
                         <>
                           <button
-                            onClick={() => setProfileUid(u.uid)}
+                            onClick={() => setProfile({ uid: u.uid, name: u.name })}
                             className="h-7 w-7 shrink-0 inline-flex items-center justify-center rounded-lg bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-gray-700 transition-all"
                             title="View profile"
                           >
@@ -630,7 +595,7 @@ const Leaderboard = () => {
                 <div className="flex items-center gap-3">
                   <span className="text-2xl">🏆</span>
                   <div className="text-center">
-                    <p className="text-xs font-semibold text-[#29ABE2]">Rank #{myRank}</p>
+                    <p className="text-xs font-semibold text-[#29ABE2]">{myRank > 0 ? `Rank #${myRank}` : "No rank yet"}</p>
                     <p className="text-lg font-black">{xp.toLocaleString()} XP</p>
                   </div>
                   <span className="text-2xl">🏆</span>
@@ -665,7 +630,7 @@ const Leaderboard = () => {
               <div className="h-px bg-gray-100" />
               <div className="flex items-center justify-between">
                 <span className="text-xs text-gray-500">Current Rank</span>
-                <span className="text-sm font-bold text-[#29ABE2]">#{myRank}</span>
+                <span className="text-sm font-bold text-[#29ABE2]">{myRank > 0 ? `#${myRank}` : "—"}</span>
               </div>
               <div className="h-px bg-gray-100" />
               <div className="flex items-center justify-between">
@@ -685,14 +650,15 @@ const Leaderboard = () => {
         </div>
       </div>
 
-      {profileUid && (
+      {profile && (
         <ProfileModal
-          uid={profileUid}
+          uid={profile.uid}
+          displayName={profile.name}
           currentUid={user?.uid || ""}
           friendRecords={friendRecords}
           onAddFriend={handleAddFriend}
           onAccept={handleAccept}
-          onClose={() => setProfileUid(null)}
+          onClose={() => setProfile(null)}
         />
       )}
     </div>

@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import { toDateKey } from "@/lib/utils";
 import { studySessionXp, nextStreak } from "@/lib/xpRules";
+import { addXp } from "@/lib/addXp";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -194,12 +195,10 @@ export async function saveStudySession(
   const earnedToday = (todayRows ?? []).reduce((sum, r) => sum + (Number(r.xp_amount) || 0), 0);
   const xp = studySessionXp(durationSeconds, earnedToday);
 
-  const [, streakResult] = await Promise.allSettled([
+  const [xpResult, streakResult] = await Promise.allSettled([
     // add_xp() RPC inserts the xp_log AND bumps profiles.total_xp atomically,
     // de-duplicating via a unique index. Replaces the old two writes.
-    xp > 0
-      ? sbQuiet(supabase.rpc("add_xp", { p_amount: xp, p_source: "study_session" }), "rpc add_xp")
-      : Promise.resolve({ data: null, error: null }),
+    xp > 0 ? withTimeout(addXp(xp, "study_session"), 15_000, "rpc add_xp") : Promise.resolve(0),
 
     // Read + update streak
     (async () => {
@@ -257,18 +256,8 @@ export async function saveStudySession(
     newStreak = currentStreak.current_streak;
   }
 
-  return { xp, newStreak, freezeUsed };
-}
-
-/**
- * awardXP — non-blocking XP award via the add_xp() RPC (xp_log + total_xp).
- */
-export async function awardXP(
-  userId: string,
-  amount: number,
-  sourceType: "quiz" | "lesson" | "study_session" | "achievement" | "daily_login"
-): Promise<void> {
-  // userId is accepted for API compatibility; add_xp() uses auth.uid() server-side.
-  void userId;
-  await sbQuiet(supabase.rpc("add_xp", { p_amount: amount, p_source: sourceType }), "rpc add_xp");
+  if (xpResult.status === "rejected") {
+    console.warn("[StudySession] ⚠️ add_xp failed (non-critical):", xpResult.reason);
+  }
+  return { xp: xpResult.status === "fulfilled" ? xpResult.value : 0, newStreak, freezeUsed };
 }

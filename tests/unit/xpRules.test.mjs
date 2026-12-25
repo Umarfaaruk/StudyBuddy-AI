@@ -53,7 +53,19 @@ check("beating the best mock by 11.1 points adds ~56", m2.total === 100 + 56);
 const m3 = X.mockXp({ correct: 30, scorePct: 33, prevBestPct: 44.4 });
 check("a lower mock earns only correct-answer XP", m3.total === 60);
 check("correct-answer XP capped at 150", X.mockXp({ correct: 180, scorePct: 99, prevBestPct: 99 }).total === 150);
-check("never above the add_xp limit", X.mockXp({ correct: 100000, scorePct: 100, prevBestPct: 0 }).total <= X.ADD_XP_MAX);
+check("never above the add_xp limit", X.mockXp({ correct: 100000, scorePct: 100, prevBestPct: 0 }).total <= X.XP_LIMITS.mock.perAward);
+
+// ── limits shared with the database ──
+const bestQuiz = X.quizXp({ correct: 5, total: 5, prevBestCorrect: null, prevBestPct: null, prevTopicAvgPct: 40 });
+check("a perfect 5-question quiz with every bonus fits the quiz limit", bestQuiz.total === 100 && bestQuiz.total <= X.XP_LIMITS.quiz.perAward);
+const sql = readFileSync(`${ROOT}/supabase/migrations/0025_lock_xp_and_leaderboard.sql`, "utf8");
+for (const [source, l] of Object.entries(X.XP_LIMITS)) {
+  const m = sql.match(new RegExp(`when '${source}'\\s+then v_per_award := (\\d+);\\s+v_per_day := (\\d+);`));
+  check(`${source} limits match migration 0025`, !!m && Number(m[1]) === l.perAward && Number(m[2]) === l.perDay);
+}
+check("a full grant is shown as asked", X.grantedAward(bestQuiz, 100) === bestQuiz);
+const trimmed = X.grantedAward(bestQuiz, 40);
+check("a trimmed grant shows the real number and says why", trimmed.total === 40 && /limit/.test(trimmed.lines[0].label));
 
 // ── streak + freeze ──
 const base = { current: 5, longest: 5, lastFreezeDate: null, freezeSupported: true };

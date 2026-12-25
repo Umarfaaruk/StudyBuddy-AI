@@ -15,8 +15,8 @@
  *   • Mock test   — 2 XP per correct answer (max 150), +50 for your first
  *                   mock, then +5 XP for every point you beat your best by.
  *
- * Server side, migration 0022 enforces the same daily study-time cap inside
- * add_xp(), so calling the RPC directly cannot get round it.
+ * Server side, add_xp() (migration 0025) trims every award to XP_LIMITS, so
+ * calling the RPC directly cannot get round them.
  */
 
 export const STUDY_XP_PER_MINUTE = 1;
@@ -36,8 +36,19 @@ export const MOCK_FIRST_BONUS = 50;
 export const MOCK_XP_PER_POINT_GAINED = 5;
 export const MOCK_GAIN_XP_CAP = 250;
 
-/** add_xp() rejects anything above this in one call. */
-export const ADD_XP_MAX = 2000;
+/**
+ * What add_xp() allows for each source, per award and per day (India time).
+ * Keep in sync with migration 0025. A rule above must never pay more than its
+ * perAward, or the student is shown XP the database then trims.
+ */
+export const XP_LIMITS = {
+  study_session: { perAward: 60, perDay: STUDY_XP_DAILY_CAP },
+  quiz: { perAward: 100, perDay: 300 },
+  lesson: { perAward: 20, perDay: 100 },
+  mock: { perAward: 400, perDay: 400 },
+} as const;
+
+export type XpSource = keyof typeof XP_LIMITS;
 
 export interface XpLine {
   label: string;
@@ -52,9 +63,9 @@ export interface XpAward {
 const clampInt = (n: number, lo: number, hi: number) =>
   Math.max(lo, Math.min(hi, Math.floor(Number.isFinite(n) ? n : 0)));
 
-function award(lines: XpLine[]): XpAward {
+function award(lines: XpLine[], max: number): XpAward {
   const kept = lines.filter((l) => l.xp > 0);
-  const total = Math.min(ADD_XP_MAX, kept.reduce((s, l) => s + l.xp, 0));
+  const total = Math.min(max, kept.reduce((s, l) => s + l.xp, 0));
   return { total, lines: kept };
 }
 
@@ -102,7 +113,7 @@ export function quizXp(input: QuizXpInput): XpAward {
     lines.push({ label: "Weak chapter improving", xp: WEAK_CHAPTER_BONUS });
   }
 
-  return award(lines);
+  return award(lines, XP_LIMITS.quiz.perAward);
 }
 
 export interface MockXpInput {
@@ -127,7 +138,17 @@ export function mockXp(input: MockXpInput): XpAward {
       xp: Math.min(MOCK_GAIN_XP_CAP, Math.round(points * MOCK_XP_PER_POINT_GAINED)),
     });
   }
-  return award(lines);
+  return award(lines, XP_LIMITS.mock.perAward);
+}
+
+/**
+ * The award as the database granted it. Over the daily limit, add_xp() gives
+ * less than asked, and the screen must show that number.
+ */
+export function grantedAward(asked: XpAward, granted: number): XpAward {
+  return granted >= asked.total
+    ? asked
+    : { total: granted, lines: [{ label: "Daily XP limit reached", xp: granted }] };
 }
 
 /* ── Streak freeze ──────────────────────────────────────────────────────── */
