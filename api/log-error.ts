@@ -14,6 +14,8 @@
  *   • Always returns 204 fast — never blocks or fails the client
  */
 
+import { allowForIp } from "./_rateLimit.js";
+
 const MAX_BODY = 10_000;
 
 export default async function handler(req: any, res: any) {
@@ -21,6 +23,9 @@ export default async function handler(req: any, res: any) {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
   }
+
+  // Dropped silently, like an oversized body: never punish the client.
+  if (!allowForIp(req, "log-error", 30)) return res.status(204).end();
 
   try {
     const raw = typeof req.body === "string" ? req.body : JSON.stringify(req.body ?? {});

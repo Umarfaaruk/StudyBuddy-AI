@@ -49,13 +49,16 @@ function getDb() {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
+const escapeHtml = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 function emailHtml(name: string, weeklyXp: number, totalXp: number, streak: number, awards: number) {
   return `<!doctype html><html><body style="margin:0;background:#f3f4f6;font-family:Inter,Arial,sans-serif;">
   <div style="max-width:560px;margin:0 auto;padding:24px;">
     <div style="background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 8px 30px -12px rgba(0,0,0,.15);">
       <div style="background:linear-gradient(135deg,#29ABE2,#1E96CC);padding:28px 28px 22px;color:#fff;">
         <div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.85;">StudyBudieai · Weekly Recap</div>
-        <h1 style="margin:6px 0 0;font-size:24px;">Nice work this week, ${name}! 🎉</h1>
+        <h1 style="margin:6px 0 0;font-size:24px;">Nice work this week, ${escapeHtml(name)}! 🎉</h1>
       </div>
       <div style="padding:24px 28px;">
         <p style="color:#475569;font-size:15px;margin:0 0 18px;">Here's how your learning went over the last 7 days:</p>
@@ -80,7 +83,8 @@ function emailHtml(name: string, weeklyXp: number, totalXp: number, streak: numb
         </div>
       </div>
       <div style="padding:16px 28px;background:#f8fafc;color:#94a3b8;font-size:11px;text-align:center;">
-        You're receiving this because you have a StudyBudieai account. Keep learning! 💙
+        You're receiving this because you have a StudyBudieai account.<br>
+        Don't want these? <a href="${APP_URL}/settings" style="color:#64748b;">Turn off the weekly email</a> in Settings → Notifications, or email support@studybudieai.com.
       </div>
     </div>
   </div></body></html>`;
@@ -188,6 +192,7 @@ export default async function handler(req: any, res: any) {
           from,
           to: profile.email,
           subject: `Your StudyBudieai week: +${xpWeek.toLocaleString()} XP 🚀`,
+          headers: { "List-Unsubscribe": "<mailto:support@studybudieai.com?subject=Unsubscribe%20weekly%20email>" },
           html: emailHtml(name, xpWeek, totalXp, streak, counts.get(uid) || 0),
         });
         if (error) {
@@ -210,6 +215,6 @@ export default async function handler(req: any, res: any) {
     });
   } catch (err: any) {
     console.error("[send-weekly-emails] Error:", err);
-    return res.status(500).json({ error: err?.message || "Internal server error" });
+    return res.status(500).json({ error: "Internal server error" });
   }
 }

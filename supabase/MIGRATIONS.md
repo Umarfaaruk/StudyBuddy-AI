@@ -71,6 +71,19 @@ current state, but reading one in isolation can mislead:
 
 ## Not yet applied
 
+### 0023 and 0024: admin self-promotion, other students' profiles
+
+`0023_close_admin_and_storage_gaps.sql` can go in at any time. It stops a
+student from setting `profiles.role = 'admin'` on their own row, adds the
+missing storage policies on Mumbai, makes issue screenshots private, and adds
+the lookup and rate-limit functions the app calls.
+
+`0024_hide_other_students_profiles.sql` must wait until the app code that uses
+those lookup functions is live. Before that, friend names and friend search
+would go blank.
+
+### Held earlier
+
 Only `0015` is still held. `0016` and `0017` were applied on 2026-09-17, and
 `0018` on 2026-10-27; all three are described below for the record.
 

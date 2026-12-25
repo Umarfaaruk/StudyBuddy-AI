@@ -193,6 +193,12 @@ const STATIC_PAGES = [
       "Terms for using StudyBudieai, including our independence from the examination bodies and the limits of AI-generated study material.",
   },
   {
+    path: "/refunds",
+    title: "Refund and Cancellation Policy — StudyBudieai",
+    description:
+      "How refunds work for StudyBudieai Pro: a one-time pass with no automatic renewal and a 7-day refund.",
+  },
+  {
     path: "/most-improved",
     title: "Most improved students — StudyBudieai",
     description:
@@ -214,6 +220,7 @@ const PUBLIC_LINKS = [
   ["/most-improved", "Most improved students"],
   ["/privacy", "Privacy"],
   ["/terms", "Terms"],
+  ["/refunds", "Refunds"],
 ];
 
 function staticBody(page) {

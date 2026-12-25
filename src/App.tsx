@@ -62,6 +62,7 @@ const About = lazyWithReload(() => import("./pages/About"));
 const Pricing = lazyWithReload(() => import("./pages/Pricing"));
 const PrivacyPolicy = lazyWithReload(() => import("./pages/legal/PrivacyPolicy"));
 const TermsOfService = lazyWithReload(() => import("./pages/legal/TermsOfService"));
+const RefundPolicy = lazyWithReload(() => import("./pages/legal/RefundPolicy"));
 const OnboardingFlow = lazyWithReload(() => import("./pages/onboarding/OnboardingFlow"));
 const Dashboard = lazyWithReload(() => import("./pages/Dashboard"));
 const DoubtInput = lazyWithReload(() => import("./pages/doubts/DoubtInput"));
@@ -148,6 +149,7 @@ const App = () => (
                   linked from the footer for a long time while 404ing. */}
               <Route path="/privacy" element={<ErrorBoundary><PrivacyPolicy /></ErrorBoundary>} />
               <Route path="/terms" element={<ErrorBoundary><TermsOfService /></ErrorBoundary>} />
+              <Route path="/refunds" element={<ErrorBoundary><RefundPolicy /></ErrorBoundary>} />
               <Route path="/pricing" element={<ErrorBoundary><Pricing /></ErrorBoundary>} />
               <Route path="/login" element={<ErrorBoundary><Login /></ErrorBoundary>} />
               <Route path="/signup" element={<ErrorBoundary><Signup /></ErrorBoundary>} />

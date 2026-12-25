@@ -209,6 +209,7 @@ const Signup = () => {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -231,6 +232,7 @@ const Signup = () => {
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  aria-label={showConfirmPassword ? "Hide password" : "Show password"}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
                   {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -246,6 +248,11 @@ const Signup = () => {
               {isLoading ? "Creating account…" : "Create Account"}
               {!isLoading && <ArrowRight className="h-4 w-4" />}
             </Button>
+            <p className="text-center text-xs text-muted-foreground">
+              By creating an account you agree to our{" "}
+              <Link to="/terms" className="text-primary underline">Terms</Link> and{" "}
+              <Link to="/privacy" className="text-primary underline">Privacy Policy</Link>.
+            </p>
           </form>
 
           <p className="text-center text-sm text-muted-foreground">

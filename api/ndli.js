@@ -8,6 +8,7 @@
  */
 
 import { requireAuth } from "./_verifyToken.js";
+import { allowForUser } from "./_rateLimit.js";
 import { isEntertainmentQuery, STUDY_REFUSAL_MESSAGE } from "./_studyGuard.js";
 import { parseGateQuery, gateBooksFor, openLibraryQueryFor, matchDoc, toCuratedItem, isFiction, readerIdFor } from "./_gateBooks.js";
 
@@ -66,6 +67,8 @@ export default async function handler(req, res) {
   if (isEntertainmentQuery(q)) {
     return res.status(200).json({ query: q, items: [], blocked: true, message: STUDY_REFUSAL_MESSAGE });
   }
+
+  if (!(await allowForUser(req, res, "library"))) return;
 
   const gate = parseGateQuery(q);
 

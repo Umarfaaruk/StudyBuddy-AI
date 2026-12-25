@@ -6,6 +6,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
+import { getStudentCards, searchStudents } from "@/lib/students";
 import { sendFriendRequest, acceptFriendRequest, removeFriendRecord } from "@/lib/friends";
 
 const Friends = () => {
@@ -66,12 +67,7 @@ const Friends = () => {
     queryFn: async () => {
       if (relevantIds.length === 0) return [];
       try {
-        const { data, error } = await supabase
-          .from("profiles")
-          .select("id, full_name, avatar_url")
-          .in("id", relevantIds);
-        if (error) throw error;
-        return (data ?? []).map((d: any) => ({ user_id: d.id, ...d }));
+        return (await getStudentCards(relevantIds)).map((d) => ({ user_id: d.id, ...d }));
       } catch (error) {
         console.error("[Friends] Fetch profiles error:", error);
         return [];
@@ -97,13 +93,7 @@ const Friends = () => {
     if (!search.trim() || !user) return;
     setSearching(true);
     try {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("id, full_name, avatar_url")
-        .ilike("full_name", `%${search}%`)
-        .limit(10);
-      if (error) throw error;
-      setSearchResults((data ?? []).map((d: any) => ({ user_id: d.id, ...d })));
+      setSearchResults((await searchStudents(search)).map((d) => ({ user_id: d.id, ...d })));
     } catch (error) {
       console.error("[Friends] Search error:", error);
       toast.error("Search failed");

@@ -1,0 +1,17 @@
+-- ============================================================================
+-- 0024: a student can no longer read other students' profile rows
+-- ============================================================================
+-- APPLY ONLY AFTER the app code that calls search_students(),
+-- get_student_cards() and find_referrer() (0023) is live. Applied earlier,
+-- friend names and friend search go blank until that deploy.
+--
+-- profiles_read_authenticated was `using (true)`: any signed-in account could
+-- read every student's email, date of birth, age and place, many of whom are
+-- under 18. Own-row access (profiles_self_rw) and admin access
+-- (profiles_admin_all) are unchanged.
+--
+-- Rollback:
+--   create policy "profiles_read_authenticated" on public.profiles
+--     for select to authenticated using (true);
+-- ============================================================================
+drop policy if exists "profiles_read_authenticated" on public.profiles;

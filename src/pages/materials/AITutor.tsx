@@ -11,6 +11,7 @@ import { useStudentExamContext } from "@/lib/examTracks";
 import { retrieveExamContext, citationLabels } from "@/lib/examRetrieval";
 import GroundingCitations from "@/components/GroundingCitations";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { loadPdfjs } from "@/lib/pdfWorker";
 import { supabase } from "@/lib/supabase";
 import {
   Select,
@@ -129,19 +130,8 @@ Return ONLY valid JSON.`;
  * Extract text from uploaded PDF using pdfjs-dist
  */
 async function extractTextFromPDF(file: File): Promise<string> {
-  let blobUrl = "";
   try {
-    const pdfjsLib = await import("pdfjs-dist");
-
-    // Load worker via blob to bypass browser CORS restrictions for web workers
-    const workerUrl = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
-    if (import.meta.env.DEV) console.log(`[PDF] Fetching worker from ${workerUrl}`);
-    const response = await fetch(workerUrl);
-    if (!response.ok) throw new Error(`Failed to fetch PDF worker from CDN: ${response.statusText}`);
-    const blob = await response.blob();
-    blobUrl = URL.createObjectURL(blob);
-    
-    pdfjsLib.GlobalWorkerOptions.workerSrc = blobUrl;
+    const pdfjsLib = await loadPdfjs();
 
     const arrayBuffer = await file.arrayBuffer();
     const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
@@ -167,10 +157,6 @@ async function extractTextFromPDF(file: File): Promise<string> {
   } catch (err) {
     console.error("[AITutor] PDF extraction failed:", err);
     return `[PDF: ${file.name}] Unable to extract text.`;
-  } finally {
-    if (blobUrl) {
-      URL.revokeObjectURL(blobUrl);
-    }
   }
 }
 

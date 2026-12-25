@@ -22,6 +22,7 @@
  * returns is safe to hand out.
  */
 import { createClient } from "@supabase/supabase-js";
+import { allowForIp } from "./_rateLimit.js";
 
 /** A free test is 5-10 questions; anything larger is someone probing. */
 const MAX_QUESTIONS = 10;
@@ -72,6 +73,11 @@ function isAnswerCorrect(
 export default async function handler(req: any, res: any) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  if (!allowForIp(req, "public-grade", 10)) {
+    res.setHeader("Retry-After", "60");
+    return res.status(429).json({ error: "Too many tests in a short time. Please wait a minute and try again." });
   }
 
   let body: any = req.body;

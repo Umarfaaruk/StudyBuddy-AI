@@ -1,3 +1,4 @@
+import { ComplaintScreenshot } from "@/components/ComplaintScreenshot";
 import { useState, useEffect, useMemo } from "react";
 import {
   ShieldCheck, Users, Clock, Flame, Search, ChevronDown, ChevronUp,
@@ -1222,15 +1223,17 @@ const AdminPanel = () => {
                   {activeComplaint.screenshot && (
                     <div>
                       <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Screenshot Attachment</h4>
+                      <ComplaintScreenshot path={activeComplaint.screenshot}>{(url) => (
                       <div
-                        onClick={() => setShowScreenshotUrl(activeComplaint.screenshot)}
+                        onClick={() => setShowScreenshotUrl(url)}
                         className="relative group cursor-pointer overflow-hidden rounded-xl border border-gray-200 bg-gray-50 max-h-36 flex items-center justify-center"
                       >
-                        <img src={activeComplaint.screenshot} alt="Screenshot" className="object-contain max-h-36 transition-transform duration-300 group-hover:scale-[1.02]" />
+                        <img src={url} alt="Screenshot" className="object-contain max-h-36 transition-transform duration-300 group-hover:scale-[1.02]" />
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-xs font-semibold text-white gap-1.5">
                           <Eye className="h-4 w-4" /> Click to enlarge
                         </div>
                       </div>
+                      )}</ComplaintScreenshot>
                     </div>
                   )}
 

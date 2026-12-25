@@ -48,7 +48,7 @@ const Settings = () => {
       return;
     }
 
-    if (!file.type.startsWith("image/")) {
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
       setFormErrors(prev => ({ ...prev, screenshot: "File must be an image (PNG, JPG, WEBP)" }));
       setScreenshot(null);
       setScreenshotPreview(null);
@@ -86,16 +86,15 @@ const Settings = () => {
     setSubmitting(true);
     const refToast = toast.loading("Submitting report...");
     try {
-      let screenshotUrl = null;
+      // The storage path, not a URL: the bucket is private (see ComplaintScreenshot).
+      let screenshotPath: string | null = null;
       if (screenshot) {
-        const fileExtension = screenshot.name.split(".").pop();
-        const path = `${user!.uid}/${Date.now()}_screenshot.${fileExtension}`;
+        const path = `${user!.uid}/${Date.now()}_screenshot.${screenshot.type.split("/")[1]}`;
         const { error: upErr } = await supabase.storage
           .from("complaints")
-          .upload(path, screenshot, { contentType: screenshot.type, upsert: true });
-        if (!upErr) {
-          screenshotUrl = supabase.storage.from("complaints").getPublicUrl(path).data.publicUrl;
-        }
+          .upload(path, screenshot, { contentType: screenshot.type });
+        if (upErr) throw upErr;
+        screenshotPath = path;
       }
 
       const complaintId = `CMP-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -107,7 +106,7 @@ const Settings = () => {
         title: title.trim(),
         category,
         description: description.trim(),
-        screenshot: screenshotUrl,
+        screenshot: screenshotPath,
         priority,
         status: "Pending",
         admin_notes: "",
@@ -763,7 +762,7 @@ const Settings = () => {
                     Choose Image
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/png,image/jpeg,image/webp"
                       className="hidden"
                       onChange={handleScreenshotChange}
                     />
