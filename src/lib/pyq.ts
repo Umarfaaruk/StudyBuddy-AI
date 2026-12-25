@@ -1,3 +1,21 @@
+/**
+ * PREVIOUS YEAR QUESTIONS (PYQs)
+ *
+ * Exam papers are copyrighted, so the bank does not copy their text. Each PYQ
+ * is a pointer: year, question number, page, topic and a link to the official
+ * paper, with the official answer kept server-side like any other answer.
+ */
+
+/** Every pointer's question_text starts with this; there is no other marker. */
+export const PAPER_POINTER_PREFIX = "Solve this from the official paper:";
+
+/** PostgREST pattern, for screens that need questions answerable in place. */
+export const PAPER_POINTER_LIKE = `${PAPER_POINTER_PREFIX}%`;
+
+export function isPaperPointer(questionText: string): boolean {
+  return questionText.startsWith(PAPER_POINTER_PREFIX);
+}
+
 /** The badge shown on a real previous year question, e.g. "PYQ 2026 · CS Paper 1". */
 export function pyqLabel(q: { pyq_year: number | null; pyq_session: string | null }): string {
   return `PYQ ${q.pyq_year ?? ""}${q.pyq_session ? ` · ${q.pyq_session}` : ""}`.trim();

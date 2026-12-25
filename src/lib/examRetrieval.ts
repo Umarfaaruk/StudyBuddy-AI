@@ -16,6 +16,7 @@
  * surface what the student could already select.
  */
 
+import { isPaperPointer } from "@/lib/pyq";
 import { supabase } from "@/lib/supabase";
 
 /** Words too common to narrow a search; they only add noise to an OR query. */
@@ -30,6 +31,10 @@ const STOPWORDS = new Set([
 
 /** Cap terms so one pasted essay can't build a pathological tsquery. */
 const MAX_TERMS = 12;
+/** Questions quoted to the AI. */
+const QUOTED_QUESTIONS = 3;
+/** PYQs rank first and are mostly pointers, so fetch past them to find quotable ones. */
+const QUESTION_FETCH_LIMIT = 30;
 
 /**
  * Turn free text into a safe OR-joined tsquery.
@@ -113,7 +118,7 @@ export async function retrieveExamContext(
       p_exam_track_id: examTrackId,
       p_query: tsQuery,
       p_syllabus_limit: 3,
-      p_question_limit: 3,
+      p_question_limit: QUESTION_FETCH_LIMIT,
     });
     if (error) throw error;
 
@@ -121,11 +126,15 @@ export async function retrieveExamContext(
     const questions = (data?.questions ?? []) as QuestionCitation[];
     if (syllabus.length === 0 && questions.length === 0) return EMPTY_EXAM_CONTEXT;
 
+    // A pointer to an official paper holds no question text, so the AI cannot
+    // have used it and it must not be cited as a source.
+    const quoted = questions.filter((q) => !isPaperPointer(q.question_text)).slice(0, QUOTED_QUESTIONS);
+
     return {
       syllabus,
       questions,
-      grounded: true,
-      contextText: formatContext(syllabus, questions),
+      grounded: syllabus.length > 0 || quoted.length > 0,
+      contextText: formatContext(syllabus, quoted),
     };
   } catch (err) {
     console.error("[examRetrieval] retrieval failed:", err);
@@ -180,7 +189,7 @@ export function citationLabels(ctx: ExamContext): string[] {
   return [
     ...ctx.syllabus.map((s) => (s.subject ? `${s.subject} › ${s.name}` : s.name)),
     ...ctx.questions
-      .filter((q) => q.is_pyq)
+      .filter((q) => q.is_pyq && !isPaperPointer(q.question_text))
       .map((q) => `${q.pyq_year ?? "PYQ"}${q.pyq_session ? ` ${q.pyq_session}` : ""}`),
   ];
 }

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Loader2, History, ExternalLink, Target } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { retrieveExamContext } from "@/lib/examRetrieval";
-import { pyqLabel } from "@/lib/pyq";
+import { isOfficialSource, pyqLabel } from "@/lib/pyq";
 import { officialPapersLink, type PlanDayView } from "@/lib/planDay";
 
 /**
@@ -21,6 +21,8 @@ interface DayQuestion {
   is_pyq: boolean;
   pyq_year: number | null;
   pyq_session: string | null;
+  /** Official paper link. Absent when the question came from text search. */
+  source?: string | null;
 }
 
 const QUESTION_LIMIT = 5;
@@ -42,7 +44,7 @@ async function fetchDayQuestions(
 
     const { data, error } = await supabase
       .from("questions")
-      .select("id, question_text, is_pyq, pyq_year, pyq_session")
+      .select("id, question_text, is_pyq, pyq_year, pyq_session, source")
       .eq("exam_track_id", examTrackId)
       .eq("status", "published")
       .in("syllabus_node_id", nodeIds)
@@ -121,6 +123,16 @@ export default function PlanDayDetail({
                 <span className="text-foreground">
                   {q.question_text.length > 220 ? `${q.question_text.slice(0, 220)}…` : q.question_text}
                 </span>
+                {q.is_pyq && isOfficialSource(q.source) && (
+                  <a
+                    href={q.source!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ml-2 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                  >
+                    <ExternalLink className="h-3 w-3" /> Open official paper
+                  </a>
+                )}
               </li>
             ))}
           </ul>

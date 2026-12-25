@@ -14,6 +14,7 @@
  * way every time.
  */
 
+import { PAPER_POINTER_LIKE } from "@/lib/pyq";
 import { supabase } from "@/lib/supabase";
 import type { DiagnosticQuestion } from "@/lib/diagnostic";
 import type { CollectedAnswer } from "@/components/QuestionPlayer";
@@ -116,6 +117,7 @@ export async function buildMockQuestionSet(test: MockTest): Promise<MockQuestion
     .select("*")
     .eq("exam_track_id", test.exam_track_id)
     .eq("status", "published")
+    .not("question_text", "like", PAPER_POINTER_LIKE)
     .limit(test.question_count * 5);
 
   if (scopeIds && scopeIds.length > 0) query = query.in("syllabus_node_id", scopeIds);

@@ -17,7 +17,7 @@ for (const name of ["pyq", "questionImport"]) {
   writeFileSync(`${OUT}/${name}.mjs`, js);
 }
 const { validateImport } = await import(pathToFileURL(`${OUT}/questionImport.mjs`).href);
-const { isOfficialSource } = await import(pathToFileURL(`${OUT}/pyq.mjs`).href);
+const { isOfficialSource, isPaperPointer } = await import(pathToFileURL(`${OUT}/pyq.mjs`).href);
 const { isAnswerCorrect } = await import(pathToFileURL(`${ROOT}/api/_answerMatch.js`).href);
 
 let passed = 0, failed = 0;
@@ -51,6 +51,10 @@ check("reversed range rejected", !ok({ ...pyq, question_type: "numerical", optio
 check("non-numeric numerical rejected", !ok({ ...pyq, question_type: "numerical", options: [], correct_answer: "abc" }));
 check("lookalike host is not official", !isOfficialSource("https://iitg.ac.in.example.com/a.pdf"));
 check("NTA is official", isOfficialSource("https://neet.nta.nic.in/a.pdf"));
+
+// Pointers to an official paper
+check("pointer recognised", isPaperPointer("Solve this from the official paper: GATE 2026, CS Paper 1, Question 1"));
+check("ordinary question is not a pointer", !isPaperPointer("Two dice are rolled."));
 
 // Grading
 check("mcq match", isAnswerCorrect("A", "a", "mcq") && !isAnswerCorrect("b", "a", "mcq"));

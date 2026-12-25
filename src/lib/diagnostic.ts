@@ -22,6 +22,7 @@
  * abandoned.
  */
 
+import { PAPER_POINTER_LIKE } from "@/lib/pyq";
 import { supabase } from "@/lib/supabase";
 import type { Difficulty, PublicQuestion } from "@/lib/examTracks";
 
@@ -74,7 +75,8 @@ export async function isDiagnosticAvailable(examTrackId: string): Promise<boolea
     .from("questions")
     .select("id", { count: "exact", head: true })
     .eq("exam_track_id", examTrackId)
-    .eq("status", "published");
+    .eq("status", "published")
+    .not("question_text", "like", PAPER_POINTER_LIKE);
   if (error) return true;
   return (count ?? 0) >= DIAGNOSTIC_MIN_QUESTIONS;
 }
@@ -88,6 +90,7 @@ export async function fetchDiagnosticPool(
     .select("*")
     .eq("exam_track_id", examTrackId)
     .eq("status", "published")
+    .not("question_text", "like", PAPER_POINTER_LIKE)
     .limit(length * 12);
   if (error) throw error;
 
