@@ -1,7 +1,7 @@
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { NotificationProvider } from "@/contexts/NotificationContext";
 import { DeepFocusProvider } from "@/hooks/useDeepFocus";
@@ -12,7 +12,9 @@ import ScrollToHash from "@/components/ScrollToHash";
 import UpgradeProvider from "@/components/UpgradeProvider";
 import AppLayout from "./components/layout/AppLayout";
 
-import { lazy, Suspense, type ComponentType } from "react";
+import { openedFromResetLink, RESET_PATH } from "@/lib/passwordRecovery";
+
+import { lazy, Suspense, useEffect, type ComponentType } from "react";
 import { MotionConfig } from "framer-motion";
 
 /**
@@ -101,8 +103,23 @@ const MockTestSession = lazyWithReload(() => import("./pages/mock/MockTestSessio
 const MockTestResults = lazyWithReload(() => import("./pages/mock/MockTestResults"));
 const FreeTest = lazyWithReload(() => import("./pages/public/FreeTest"));
 const PublicLeaderboard = lazyWithReload(() => import("./pages/public/PublicLeaderboard"));
+const ResetPassword = lazyWithReload(() => import("./pages/auth/ResetPassword"));
 const ParentConsent = lazyWithReload(() => import("./pages/public/ParentConsent"));
 const TopicPage = lazyWithReload(() => import("./pages/public/TopicPage"));
+
+/**
+ * Reset links emailed before /reset-password existed land on /login, and
+ * Supabase falls back to the home page for an address it does not allow-list.
+ * Once per page load, so the person can still leave the page afterwards.
+ */
+const ResetLinkRedirect = () => {
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (openedFromResetLink) navigate(RESET_PATH, { replace: true });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return null;
+};
 
 /** Shared loading fallback shown while a route chunk downloads */
 const PageLoader = () => (
@@ -135,6 +152,7 @@ const App = () => (
       <BrowserRouter>
         {/* Inside the router so it can read the location; renders nothing. */}
         <ScrollToHash />
+        <ResetLinkRedirect />
         <AuthProvider>
           <NotificationProvider>
           <DeepFocusProvider>
@@ -151,6 +169,7 @@ const App = () => (
               <Route path="/refunds" element={<ErrorBoundary><RefundPolicy /></ErrorBoundary>} />
               <Route path="/pricing" element={<ErrorBoundary><Pricing /></ErrorBoundary>} />
               <Route path="/login" element={<ErrorBoundary><Login /></ErrorBoundary>} />
+              <Route path={RESET_PATH} element={<ErrorBoundary><ResetPassword /></ErrorBoundary>} />
               <Route path="/signup" element={<ErrorBoundary><Signup /></ErrorBoundary>} />
               <Route path="/admin-login" element={<ErrorBoundary><AdminLogin /></ErrorBoundary>} />
 
