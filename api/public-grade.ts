@@ -21,6 +21,7 @@
  * conversion mechanism, not a security boundary — everything this endpoint
  * returns is safe to hand out.
  */
+import { isAnswerCorrect } from "./_answerMatch.js";
 import { createClient } from "@supabase/supabase-js";
 import { allowForIp } from "./_rateLimit.js";
 
@@ -42,32 +43,6 @@ function getDb() {
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-}
-
-/** Same comparison rules as the authenticated grader, kept deliberately in sync. */
-function isAnswerCorrect(
-  submitted: string | null,
-  correct: string | null,
-  questionType: string
-): boolean {
-  if (submitted == null || correct == null) return false;
-  const a = submitted.trim().toLowerCase();
-  const b = correct.trim().toLowerCase();
-  if (!a) return false;
-
-  if (questionType === "numerical") {
-    const na = Number(a);
-    const nb = Number(b);
-    if (Number.isFinite(na) && Number.isFinite(nb)) {
-      return Math.abs(na - nb) <= Math.max(Math.abs(nb) * 0.01, 1e-6);
-    }
-    return a === b;
-  }
-  if (questionType === "multi_correct") {
-    const norm = (s: string) => s.split(/[,\s]+/).filter(Boolean).sort().join(",");
-    return norm(a) === norm(b);
-  }
-  return a === b;
 }
 
 export default async function handler(req: any, res: any) {

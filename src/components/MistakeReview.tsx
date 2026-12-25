@@ -75,7 +75,12 @@ const MistakeReview = ({ mistakes, sessionId }: { mistakes: Mistake[]; sessionId
   };
 
   const labelFor = (m: Mistake, id: string | null) =>
-    m.options.find((o) => o.id === id)?.text ?? id ?? "—";
+    m.options.find((o) => o.id === id)?.text ??
+    // Multiple-select answers are stored as "a,c": show each option's text.
+    (id && m.options.length > 0
+      ? id.split(",").map((part) => m.options.find((o) => o.id === part)?.text ?? part).join("; ")
+      : id) ??
+    "—";
 
   return (
     <section className="space-y-3">

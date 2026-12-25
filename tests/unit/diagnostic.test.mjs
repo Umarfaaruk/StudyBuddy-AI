@@ -34,6 +34,7 @@ function compile(src, name, strip = [], prepend = "") {
 
 const diagUrl = compile("diagnostic.ts", "diagnostic.mjs", [
   /import \{ supabase \}[^\n]*\n/,
+  /import \{ PAPER_POINTER_LIKE \}[^\n]*\n/,
   /import type \{[^}]*\} from "@\/lib\/examTracks";\n/,
   /export async function fetchDiagnosticPool[\s\S]*?\n\}\n/,
   /export async function startDiagnosticSession[\s\S]*?\n\}\n/,
@@ -215,10 +216,12 @@ check("wrong answer drops 44 -> 33", sr.updateMastery(44, false, 0) === 33);
 check("clamped 0..100", sr.updateMastery(100, true, 5) <= 100 && sr.updateMastery(0, false, 0) >= 0);
 
 console.log("\n=== exam retrieval: buildTsQuery ===");
+const pyqUrl = compile("pyq.ts", "pyq.mjs");
 const retrUrl = compile("examRetrieval.ts", "examRetrieval.mjs", [
   /import \{ supabase \}[^\n]*\n/,
+  /import \{ isPaperPointer \}[^\n]*\n/,
   /export async function retrieveExamContext[\s\S]*?\n\}\n/,
-]);
+], `import { isPaperPointer } from ${JSON.stringify(pyqUrl)};\n`);
 const retr = await import(retrUrl);
 
 const q1 = retr.buildTsQuery("How do I solve projectile motion problems?");
@@ -228,6 +231,13 @@ check("joins with OR", q1.includes(" | "), q1);
 
 // AND semantics cannot match a chapter literally named "Kinematics"; verified
 // against the live database, where the AND form returned zero rows.
+check("official paper links are never cited as sources", retr.citationLabels({
+  syllabus: [],
+  questions: [
+    { question_text: "Solve this from the official paper: GATE 2026, EC, Question 1", is_pyq: true, pyq_year: 2026, pyq_session: "EC" },
+    { question_text: "A full question", is_pyq: true, pyq_year: 2024, pyq_session: null },
+  ],
+}).join() === "2024");
 check("never emits AND operators", !q1.includes("&"), q1);
 
 // tsquery operators must not survive: to_tsquery would either error or be

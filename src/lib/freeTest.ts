@@ -14,6 +14,7 @@
  * write a lead but can never read the lead list back.
  */
 
+import { PAPER_POINTER_LIKE } from "@/lib/pyq";
 import { supabase } from "@/lib/supabase";
 import type { DiagnosticQuestion } from "@/lib/diagnostic";
 
@@ -50,9 +51,10 @@ export async function fetchFreeTestQuestions(
 ): Promise<DiagnosticQuestion[]> {
   const { data: rows, error } = await supabase
     .from("questions")
-    .select("id, exam_track_id, syllabus_node_id, question_text, question_type, options, difficulty, is_pyq, pyq_year, pyq_session, tags")
+    .select("id, exam_track_id, syllabus_node_id, question_text, question_type, options, difficulty, is_pyq, pyq_year, pyq_session, source, tags")
     .eq("exam_track_id", examTrackId)
     .eq("status", "published")
+    .not("question_text", "like", PAPER_POINTER_LIKE)
     .limit(length * 10);
   if (error) throw error;
 

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { DiagnosticQuestion } from "@/lib/diagnostic";
+import { isOfficialSource, pyqLabel } from "@/lib/pyq";
 
 /**
  * QUESTION PLAYER
@@ -108,6 +109,21 @@ const QuestionPlayer = ({
 
   if (!current) return null;
 
+  const isMulti = current.question_type === "multi_correct";
+  const isNumerical = current.question_type === "numerical";
+  const chosen = selected ? selected.split(",") : [];
+  const isChosen = (id: string) => (isMulti ? chosen.includes(id) : selected === id);
+
+  const choose = (id: string) => {
+    if (!isMulti) return setSelected(id);
+    const next = chosen.includes(id) ? chosen.filter((c) => c !== id) : [...chosen, id].sort();
+    setSelected(next.length > 0 ? next.join(",") : null);
+  };
+
+  const canSubmit = isNumerical
+    ? !!selected?.trim() && Number.isFinite(Number(selected))
+    : selected !== null;
+
   const progressPct = Math.round((index / total) * 100);
 
   return (
@@ -131,19 +147,54 @@ const QuestionPlayer = ({
       </div>
 
       <div className="rounded-2xl border border-border bg-card p-6 space-y-5">
+        {current.is_pyq && (
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-primary/15 text-primary">
+              {pyqLabel(current)}
+            </span>
+            {isOfficialSource(current.source) && (
+              <a
+                href={current.source!}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+              >
+                <ExternalLink className="h-3.5 w-3.5" /> Open official paper
+              </a>
+            )}
+          </div>
+        )}
         <p className="text-base text-foreground leading-relaxed whitespace-pre-wrap">
           {current.question_text}
         </p>
+
+        {isNumerical && (
+          <input
+            type="text"
+            inputMode="decimal"
+            value={selected ?? ""}
+            onChange={(e) => setSelected(e.target.value || null)}
+            aria-label="Your answer (a number)"
+            placeholder="Type a number"
+            autoComplete="off"
+            className="w-full h-12 px-4 rounded-xl border border-border bg-background text-foreground"
+          />
+        )}
+        {isMulti && (
+          <p className="text-xs text-muted-foreground">
+            One or more options can be correct. Select all that apply.
+          </p>
+        )}
 
         <div className="space-y-2">
           {current.options.map((opt) => (
             <button
               key={opt.id}
               type="button"
-              onClick={() => setSelected(opt.id)}
-              aria-pressed={selected === opt.id}
+              onClick={() => choose(opt.id)}
+              aria-pressed={isChosen(opt.id)}
               className={`w-full text-left px-4 py-3 rounded-xl border text-sm transition-colors ${
-                selected === opt.id
+                isChosen(opt.id)
                   ? "bg-primary text-primary-foreground border-primary"
                   : "bg-background border-border text-foreground hover:border-primary/40"
               }`}
@@ -165,7 +216,7 @@ const QuestionPlayer = ({
             Skip
           </button>
         ) : <span />}
-        <Button onClick={commit} disabled={selected === null} className="gap-2 h-11">
+        <Button onClick={commit} disabled={!canSubmit} className="gap-2 h-11">
           {index + 1 >= total ? finishLabel : "Next"}
           <ArrowRight className="h-4 w-4" />
         </Button>
