@@ -263,20 +263,6 @@
     transition: opacity 0.3s;
   }
 
-  /* Blue glow that trails the mouse app-wide; see components/motion/CursorGlow.tsx. */
-  .cursor-glow {
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: 60;
-    pointer-events: none;
-    border-radius: 9999px;
-    background: radial-gradient(circle, rgb(41 171 226 / 0.32), rgb(41 171 226 / 0.14) 35%, rgb(41 171 226 / 0.04) 55%, transparent 70%);
-    opacity: 0;
-    transition: opacity 0.35s ease;
-    will-change: transform;
-  }
-
   /* Slowly shifting brand gradient for accent text. */
   .text-gradient-animated {
     background: linear-gradient(90deg, hsl(var(--primary)), #29ABE2, hsl(var(--cta)), hsl(var(--primary)));
