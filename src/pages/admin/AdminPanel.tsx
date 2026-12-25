@@ -549,6 +549,21 @@ const AdminPanel = () => {
   const feedbackLoading = isLoading;
   const statsError = null;
 
+  // The tables are loaded once, not live, so a deleted user has to be dropped
+  // from local state too. Mirrors the database: study data cascades away, while
+  // feedback and complaints are kept with user_id set to null.
+  const removeUserFromView = (uid: string) => {
+    const notTheirs = (row: any) => (row.user_id ?? row.id) !== uid;
+    [
+      setProfiles, setXpLogs, setUserStreaks, setStudySessions, setQuizAttempts,
+      setMaterials, setDoubtSessions, setFlashcards, setStudyPlans,
+    ].forEach((setRows) => setRows((prev) => prev.filter(notTheirs)));
+
+    const unlink = (row: any) => (row.user_id === uid ? { ...row, user_id: null } : row);
+    setFeedback((prev) => prev.map(unlink));
+    setComplaints((prev) => prev.map(unlink));
+  };
+
   // All data cleanup happens SERVER-SIDE in /api/admin-delete-user using the
   // Supabase service role. Deleting the Supabase Auth account cascades (ON
   // DELETE CASCADE) to every user-owned table in one transaction; the server
@@ -578,14 +593,21 @@ const AdminPanel = () => {
         return;
       }
 
+      const name = platformStats.users.find((u) => u.uid === uid)?.name || "User";
+      removeUserFromView(uid);
+
       if (Array.isArray(result.failures) && result.failures.length > 0) {
         // Auth + most data removed, but some cleanup steps reported errors —
         // surface it instead of pretending everything succeeded.
         toast.warning(
-          `User deleted (${result.deletedDocs ?? 0} records removed), but ${result.failures.length} cleanup step(s) reported issues. Check Vercel logs.`
+          `${name} was deleted, but ${result.failures.length} cleanup step(s) reported issues. Check Vercel logs.`
         );
       } else {
-        toast.success(`User fully deleted — ${result.deletedDocs ?? 0} records removed.`);
+        toast.success(
+          result.alreadyDeleted
+            ? `${name} was already deleted. Removed from the list.`
+            : `${name} and all their study data were deleted.`
+        );
       }
     } catch (err: any) {
       console.error("[Admin] Delete user error:", err);

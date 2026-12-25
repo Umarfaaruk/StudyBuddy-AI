@@ -72,7 +72,9 @@ export default async function handler(req: any, res: any) {
 
     // ── Delete the Auth account → cascades to every user-owned table ──
     const { error: delErr } = await sb.auth.admin.deleteUser(uid);
-    if (delErr && !/not found/i.test(delErr.message)) {
+    // Already gone (e.g. a second click): fine, but tell the panel so it can say so.
+    const alreadyDeleted = !!delErr && /not found/i.test(delErr.message);
+    if (delErr && !alreadyDeleted) {
       // Detail to the server log, not to the caller — see the catch below.
       console.error("[admin-delete-user] deleteUser failed:", delErr);
       return res.status(500).json({ error: "Could not delete that user. Please try again." });
@@ -92,8 +94,7 @@ export default async function handler(req: any, res: any) {
 
     return res.status(200).json({
       success: true,
-      message: `User ${uid} fully deleted`,
-      deletedDocs: 0, // cascade — exact row count not tracked
+      alreadyDeleted,
       failures,
     });
   } catch (error: any) {
