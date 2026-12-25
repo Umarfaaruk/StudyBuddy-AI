@@ -74,7 +74,7 @@ const PracticeArena = () => {
               className={`px-5 py-2 rounded-full text-xs font-bold border-2 transition-all duration-200 ${
                 difficulty === lvl
                   ? "bg-[#29ABE2] text-white border-[#29ABE2] shadow-md shadow-[#29ABE2]/20"
-                  : "bg-white text-gray-500 border-gray-200 hover:border-[#29ABE2]/40 hover:text-[#29ABE2]"
+                  : "bg-white text-gray-500 border-gray-200 hover:border-[#29ABE2]/40 hover:text-primary"
               }`}
             >
               {lvl}
@@ -110,7 +110,7 @@ const PracticeArena = () => {
               >
                 {/* Thumbnail Area */}
                 <div className="relative h-44 bg-gradient-to-br from-gray-100 to-gray-50 flex items-center justify-center overflow-hidden">
-                  <FileText className="h-12 w-12 text-gray-300 group-hover:text-[#29ABE2]/30 transition-colors duration-300" />
+                  <FileText className="h-12 w-12 text-gray-300 group-hover:text-primary/30 transition-colors duration-300" />
                   {/* PDF Badge */}
                   <span className="absolute top-3 left-3 bg-[#29ABE2]/90 text-white text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wide">
                     PDF Document
@@ -150,7 +150,7 @@ const PracticeArena = () => {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="w-full text-xs font-bold gap-1.5 rounded-lg border-gray-200 text-gray-600 hover:border-[#29ABE2]/40 hover:text-[#29ABE2] transition-all duration-200"
+                        className="w-full text-xs font-bold gap-1.5 rounded-lg border-gray-200 text-gray-600 hover:border-[#29ABE2]/40 hover:text-primary transition-all duration-200"
                       >
                         <BrainCircuit className="h-3.5 w-3.5" /> Flashcards
                       </Button>
@@ -162,7 +162,7 @@ const PracticeArena = () => {
           ) : (
             <div className="col-span-full text-center py-16 bg-gray-50/60 rounded-2xl border-2 border-dashed border-gray-200">
               <div className="h-14 w-14 rounded-2xl bg-[#29ABE2]/10 flex items-center justify-center mx-auto mb-4">
-                <FileText className="h-7 w-7 text-[#29ABE2]/50" />
+                <FileText className="h-7 w-7 text-primary/50" />
               </div>
               <p className="text-sm text-gray-500 mb-1 font-medium">No materials uploaded yet</p>
               <p className="text-xs text-gray-400 mb-5">Upload a PDF or text to start practicing!</p>
@@ -198,7 +198,7 @@ const PracticeArena = () => {
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="h-10 w-10 rounded-xl bg-[#29ABE2]/10 flex items-center justify-center shrink-0">
-                      <Trophy className="h-5 w-5 text-[#29ABE2]" />
+                      <Trophy className="h-5 w-5 text-primary" />
                     </div>
                     <div className="min-w-0">
                       <h3 className="text-sm font-semibold text-gray-900 truncate">{a.topic_title || "Quiz"}</h3>
@@ -210,7 +210,7 @@ const PracticeArena = () => {
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
                     {a.xp_awarded > 0 && (
-                      <span className="text-[10px] font-bold text-[#29ABE2] bg-[#29ABE2]/10 px-2 py-0.5 rounded-full">
+                      <span className="text-[10px] font-bold text-primary bg-[#29ABE2]/10 px-2 py-0.5 rounded-full">
                         +{a.xp_awarded} XP
                       </span>
                     )}
@@ -223,7 +223,7 @@ const PracticeArena = () => {
         ) : (
           <div className="text-center py-12 bg-gray-50/60 rounded-2xl border-2 border-dashed border-gray-200">
             <div className="h-14 w-14 rounded-2xl bg-[#29ABE2]/10 flex items-center justify-center mx-auto mb-4">
-              <Trophy className="h-7 w-7 text-[#29ABE2]/50" />
+              <Trophy className="h-7 w-7 text-primary/50" />
             </div>
             <p className="text-sm text-gray-500 mb-1 font-medium">No quizzes yet</p>
             <p className="text-xs text-gray-400">Take a quiz from your materials above to build your history.</p>

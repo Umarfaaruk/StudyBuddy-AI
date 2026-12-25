@@ -42,7 +42,7 @@ const AdminReplyBox = ({ onSend, placeholder, disabledReason }: AdminReplyBoxPro
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#29ABE2] hover:underline"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
         >
           <Send className="h-3.5 w-3.5" />
           {sentCount > 0 ? "Send another reply" : "Reply to user"}

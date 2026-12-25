@@ -552,7 +552,7 @@ const MaterialUpload = () => {
             <button
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
-              className="inline-flex items-center gap-2 bg-white text-[#29ABE2] font-semibold text-sm px-5 py-2.5 rounded-full hover:bg-white/90 transition-all shadow-lg shadow-[#29ABE2]/25 disabled:opacity-60"
+              className="inline-flex items-center gap-2 bg-white text-primary font-semibold text-sm px-5 py-2.5 rounded-full hover:bg-white/90 transition-all shadow-lg shadow-[#29ABE2]/25 disabled:opacity-60"
             >
               <Upload className="h-4 w-4" />
               Upload Files
@@ -566,7 +566,7 @@ const MaterialUpload = () => {
           <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
             <div className="flex items-center justify-between mb-3">
               <div className="h-10 w-10 rounded-xl bg-[#29ABE2]/10 flex items-center justify-center">
-                <FileText className="h-5 w-5 text-[#29ABE2]" />
+                <FileText className="h-5 w-5 text-primary" />
               </div>
             </div>
             <div className="text-2xl font-bold text-gray-900">{materials?.length ?? 0}</div>
@@ -602,7 +602,7 @@ const MaterialUpload = () => {
           <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
             <div className="flex items-center justify-between mb-3">
               <div className="h-10 w-10 rounded-xl bg-[#29ABE2]/10 flex items-center justify-center">
-                <Sparkles className="h-5 w-5 text-[#29ABE2]" />
+                <Sparkles className="h-5 w-5 text-primary" />
               </div>
             </div>
             <div className="text-2xl font-bold text-gray-900">{materials?.filter(m => m.processing_status === "completed" || m.processing_status === "ready").length ?? 0}</div>
@@ -719,7 +719,7 @@ const MaterialUpload = () => {
                 </button>
                 <div className="space-y-2 flex-1">
                   <div className="flex items-center gap-1.5 text-xs text-gray-400 font-semibold">
-                    <StickyNote className="h-3.5 w-3.5 text-[#29ABE2]" />
+                    <StickyNote className="h-3.5 w-3.5 text-primary" />
                     <span>Saved Note</span>
                   </div>
                   <p className="text-xs text-gray-700 whitespace-pre-wrap line-clamp-4 leading-relaxed">{n.text}</p>
@@ -727,7 +727,7 @@ const MaterialUpload = () => {
                 <div className="space-y-1 pt-3 border-t border-gray-100 mt-auto">
                   <div className="text-[10px] text-gray-400 truncate" title={`${n.topic_title || 'Topic'} · ${n.lesson_title || 'Lesson'}`}>
                     {n.topic_id ? (
-                      <Link to={`/lessons/${n.topic_id}`} className="text-[#29ABE2] hover:underline font-semibold">
+                      <Link to={`/lessons/${n.topic_id}`} className="text-primary hover:underline font-semibold">
                         {n.topic_title || 'Go to Lesson'}
                       </Link>
                     ) : (
@@ -764,13 +764,13 @@ const MaterialUpload = () => {
                     </div>
                   </div>
                 )}
-                <StickyNote className="h-5 w-5 text-[#29ABE2] flex-shrink-0" />
+                <StickyNote className="h-5 w-5 text-primary flex-shrink-0" />
                 <div className="flex-1 min-w-0 pr-4">
                   <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{n.text}</p>
                 </div>
                 <div className="w-[200px] text-xs text-gray-500 truncate">
                   {n.topic_id ? (
-                    <Link to={`/lessons/${n.topic_id}`} className="text-[#29ABE2] hover:underline font-semibold block truncate">
+                    <Link to={`/lessons/${n.topic_id}`} className="text-primary hover:underline font-semibold block truncate">
                       {n.topic_title || 'Go to Course'}
                     </Link>
                   ) : (
@@ -814,9 +814,9 @@ const MaterialUpload = () => {
             className="bg-white border-2 border-dashed border-gray-200 rounded-2xl flex flex-col items-center justify-center gap-3 cursor-pointer hover:border-[#29ABE2]/40 hover:bg-[#29ABE2]/[0.02] transition-all min-h-[310px] group"
           >
             <div className="h-14 w-14 rounded-2xl bg-gray-100 flex items-center justify-center group-hover:bg-[#29ABE2]/10 transition-colors">
-              <Plus className="h-7 w-7 text-gray-400 group-hover:text-[#29ABE2] transition-colors" />
+              <Plus className="h-7 w-7 text-gray-400 group-hover:text-primary transition-colors" />
             </div>
-            <span className="text-sm font-semibold text-gray-400 group-hover:text-[#29ABE2] transition-colors">Add New Material</span>
+            <span className="text-sm font-semibold text-gray-400 group-hover:text-primary transition-colors">Add New Material</span>
             <span className="text-[11px] text-gray-400">PDF, TXT, Images</span>
           </div>
 
@@ -888,7 +888,7 @@ const MaterialUpload = () => {
                 {/* AI status + Learn button */}
                 <div className="flex items-center justify-between pt-1">
                   {(f.processing_status === "ready" || f.processing_status === "completed") ? (
-                    <div className="flex items-center gap-1 text-[11px] text-[#29ABE2] font-medium">
+                    <div className="flex items-center gap-1 text-[11px] text-primary font-medium">
                       <Sparkles className="h-3 w-3" />
                       <span>AI Summary Available</span>
                     </div>
@@ -897,7 +897,7 @@ const MaterialUpload = () => {
                   )}
                   {(f.processing_status === "ready" || f.processing_status === "completed") && (
                     <Link to={`/materials/learn/${f.id}`}>
-                      <button className="text-[11px] font-semibold text-[#29ABE2] hover:text-[#29ABE2] flex items-center gap-1 transition-colors">
+                      <button className="text-[11px] font-semibold text-primary flex items-center gap-1 transition-colors">
                         Learn <ArrowRight className="h-3 w-3" />
                       </button>
                     </Link>
@@ -947,14 +947,14 @@ const MaterialUpload = () => {
               <div className="flex-1 min-w-0">
                 <div className="text-sm font-semibold text-gray-900 truncate">{f.file_name}</div>
                 <div className="text-[10px] text-gray-400 flex items-center gap-2 mt-0.5">
-                  <span className="font-bold text-[#29ABE2] bg-[#29ABE2]/10 px-1.5 py-0.5 rounded">{getFileTypeLabel(f)}</span>
+                  <span className="font-bold text-primary bg-[#29ABE2]/10 px-1.5 py-0.5 rounded">{getFileTypeLabel(f)}</span>
                   <span>{formatSize(f.file_size)}</span>
                   <span className="flex items-center gap-0.5"><Clock className="h-2.5 w-2.5" /> {formatDate(f.uploaded_at)}</span>
                 </div>
               </div>
 
               {(f.processing_status === "ready" || f.processing_status === "completed") ? (
-                <div className="flex items-center gap-1 text-[11px] text-[#29ABE2] font-medium">
+                <div className="flex items-center gap-1 text-[11px] text-primary font-medium">
                   <Sparkles className="h-3 w-3" /> AI Ready
                 </div>
               ) : (
@@ -963,7 +963,7 @@ const MaterialUpload = () => {
 
               {(f.processing_status === "ready" || f.processing_status === "completed") && (
                 <Link to={`/materials/learn/${f.id}`}>
-                  <button className="text-xs font-semibold text-[#29ABE2] hover:text-[#29ABE2] flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[#29ABE2]/20 hover:bg-[#29ABE2]/5 transition-all">
+                  <button className="text-xs font-semibold text-primary flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[#29ABE2]/20 hover:bg-[#29ABE2]/5 transition-all">
                     Learn <ArrowRight className="h-3 w-3" />
                   </button>
                 </Link>
@@ -985,7 +985,7 @@ const MaterialUpload = () => {
       {uploading && (
         <div className="fixed bottom-6 right-6 bg-white border border-gray-200 p-4 shadow-xl shadow-gray-200/50 flex items-center gap-3 z-50 rounded-2xl">
           <div className="h-8 w-8 rounded-xl bg-[#29ABE2]/10 flex items-center justify-center">
-            <Loader2 className="h-4 w-4 animate-spin text-[#29ABE2]" />
+            <Loader2 className="h-4 w-4 animate-spin text-primary" />
           </div>
           <span className="text-sm font-medium text-gray-700">{uploadProgress || "Processing file..."}</span>
         </div>

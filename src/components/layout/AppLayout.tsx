@@ -311,7 +311,7 @@ const AppLayout = () => {
       {isDeepFocus && (
         <div className="fixed top-0 left-0 right-0 z-30 h-12 bg-[#0F172A] border-b border-white/10 flex items-center justify-between px-6">
           <div className="flex items-center gap-2 text-sm font-semibold text-white">
-            <Focus className="h-4 w-4 text-primary" />
+            <Focus className="h-4 w-4 text-primary-on-dark" />
             Deep Focus Mode
           </div>
           <button
@@ -348,7 +348,7 @@ const AppLayout = () => {
                 key={link.to}
                 to={link.to}
                 className={`relative flex-1 flex flex-col items-center gap-0.5 py-2 min-h-[56px] justify-center text-[10px] font-medium transition-all duration-200 ${
-                  active ? "text-primary" : "text-white/40"
+                  active ? "text-primary-on-dark" : "text-white/40"
                 }`}
               >
                 <motion.div animate={active ? { scale: 1.1 } : { scale: 1 }} transition={{ duration: 0.2 }}>
