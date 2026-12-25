@@ -13,7 +13,7 @@ import { fileURLToPath } from "url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const {
-  ageOn, isMinor, dateOfBirthIssue, validateConsentBlock, MINOR_AGE,
+  ageOn, isMinor, dateOfBirthIssue, validateConsentBlock, sameInbox, MINOR_AGE,
 } = await import(pathToFileURL(`${ROOT}/api/_guardianConsent.js`).href);
 
 let pass = 0, fail = 0;
@@ -164,6 +164,35 @@ for (const bad of [null, undefined, "", "banana", "0000-00-00"]) {
     client.isMinor(bad, "2026-09-05") === true && isMinor(bad, "2026-09-05") === true);
 }
 
+console.log("\n=== a student cannot name their own inbox ===");
+for (const [a, b, same] of [
+  ["Ravi.K@gmail.com", "ravik@googlemail.com", true],
+  ["ravi+mom@gmail.com", "ravi@gmail.com", true],
+  ["ravi+mom@outlook.com", "RAVI@outlook.com", true],
+  ["ra.vi@outlook.com", "ravi@outlook.com", false],
+  ["mom@gmail.com", "ravi@gmail.com", false],
+  ["mom@gmail.com", null, false],
+]) {
+  check(`${a} vs ${b}`, sameInbox(a, b) === same && client.sameInbox(a, b) === same);
+}
+
+console.log("\n=== what the app does while consent is open ===");
+const at = (d) => new Date(d);
+const row = {
+  guardian_email: "mom@example.com", student_date_of_birth: "2010-04-02",
+  verification_sent_at: null, verified_at: null, withdrawn_at: null,
+  created_at: "2026-12-01T00:00:00Z",
+};
+const state = (extra, now, grace = 7) => client.consentState({ ...row, ...extra }, at(now), grace);
+check("no record means nothing to do", client.consentState(null).status === "ok");
+check("fresh record is pending with 7 days", state({}, "2026-12-01T00:00:00Z").daysLeft === 7);
+check("last hour still counts as a day", state({}, "2026-12-07T23:00:00Z").daysLeft === 1);
+check("locks after 7 days", state({}, "2026-12-08T00:00:00Z").status === "overdue");
+check("verified never locks", state({ verified_at: "2026-12-02" }, "2027-03-01").status === "ok");
+check("withdrawn wins over verified", state({ verified_at: "2026-12-02", withdrawn_at: "2026-12-03" }, "2026-12-04").status === "declined");
+check("turning 18 ends the wait", state({}, "2028-04-02").status === "ok");
+check("grace 0 locks at once", state({}, "2026-12-01T00:00:00Z", 0).status === "overdue");
+check("grace null only reminds", state({}, "2027-12-01", null).status === "pending");
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail === 0 ? 0 : 1);

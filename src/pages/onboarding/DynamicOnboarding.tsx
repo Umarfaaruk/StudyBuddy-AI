@@ -123,8 +123,8 @@ const DynamicOnboarding = () => {
   // date of birth under 18 is entered.
   const dobIssue = dateOfBirth ? dateOfBirthIssue(dateOfBirth) : null;
   const minorNow = isMinor(dateOfBirth);
-  const gIssues = guardianIssues(guardian);
-  const consentReady = consentStepComplete(dateOfBirth, guardian);
+  const gIssues = guardianIssues(guardian, user?.email);
+  const consentReady = consentStepComplete(dateOfBirth, guardian, undefined, user?.email);
 
   const handleSubmit = useCallback(async () => {
     if (!user || !flow) return;
@@ -176,7 +176,11 @@ const DynamicOnboarding = () => {
       queryClient.invalidateQueries({ queryKey: ["profile", user.uid] });
       queryClient.invalidateQueries({ queryKey: ["student-exam-context", user.uid] });
 
-      toast.success("You're all set.");
+      toast.success(
+        minorNow
+          ? `You're all set. We emailed ${guardian.guardianEmail.trim()} to confirm. Ask them to open it.`
+          : "You're all set."
+      );
       navigate("/dashboard", { replace: true });
     } catch (err) {
       console.error("[Onboarding] submit failed:", err);
@@ -386,8 +390,8 @@ const DynamicOnboarding = () => {
                     Your parent or guardian needs to agree
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    Please fill this in together with them. We will contact them
-                    to confirm.
+                    Please fill this in together with them. We will email them a
+                    link to confirm.
                   </p>
                 </div>
 

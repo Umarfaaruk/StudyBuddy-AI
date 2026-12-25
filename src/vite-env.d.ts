@@ -9,6 +9,8 @@ interface ImportMetaEnv {
   // "true" to force-redirect other origins to VITE_SITE_URL. Only enable once
   // that domain is verified to serve this app — see lib/canonicalDomain.ts.
   readonly VITE_ENFORCE_CANONICAL_DOMAIN: string;
+  // ── Bot check on the auth forms (optional, public key) ──
+  readonly VITE_TURNSTILE_SITE_KEY: string;
   // ── Error monitoring (optional) ──
   readonly VITE_SENTRY_DSN: string;
   readonly VITE_SENTRY_TRACES_SAMPLE_RATE: string;

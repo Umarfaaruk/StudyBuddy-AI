@@ -34,7 +34,7 @@ import Footer from "@/components/landing/Footer";
 export const CONTACT_EMAIL = "support@studybudieai.com";
 
 /** Bump whenever either document changes materially. */
-export const LAST_UPDATED = "20 December 2026";
+export const LAST_UPDATED = "25 December 2026";
 
 export const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="space-y-3">
