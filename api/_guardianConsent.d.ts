@@ -16,6 +16,11 @@ export declare function dateOfBirthIssue(
   asOf?: string | Date
 ): string | null;
 
+export declare function sameInbox(
+  a: string | null | undefined,
+  b: string | null | undefined
+): boolean;
+
 export interface GuardianDetails {
   guardianName: string;
   guardianEmail: string;

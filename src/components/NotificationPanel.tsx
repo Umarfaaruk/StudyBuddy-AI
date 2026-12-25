@@ -64,7 +64,7 @@ const NotificationPanel = () => {
             {unreadCount > 0 && (
               <button
                 onClick={() => markAllAsRead()}
-                className="text-xs text-[#29ABE2] hover:underline font-medium flex items-center gap-1"
+                className="text-xs text-primary hover:underline font-medium flex items-center gap-1"
               >
                 <Check className="h-3 w-3" />
                 Mark all as read

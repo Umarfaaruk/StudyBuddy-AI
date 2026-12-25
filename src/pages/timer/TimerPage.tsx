@@ -470,7 +470,7 @@ const TimerPage = () => {
                         <div className="flex items-center gap-4">
                           <span className="text-xs text-muted-foreground">{week.sessions} sessions</span>
                           <span className="text-xs text-muted-foreground">~{week.avgPerDay}m/day</span>
-                          <Badge variant="outline" className="text-[#29ABE2] border-[#29ABE2]/30">
+                          <Badge variant="outline" className="text-primary border-[#29ABE2]/30">
                             {formatMinutes(week.minutes)}
                           </Badge>
                         </div>

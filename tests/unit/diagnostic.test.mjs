@@ -34,6 +34,7 @@ function compile(src, name, strip = [], prepend = "") {
 
 const diagUrl = compile("diagnostic.ts", "diagnostic.mjs", [
   /import \{ supabase \}[^\n]*\n/,
+  /import \{ PAPER_POINTER_LIKE \}[^\n]*\n/,
   /import type \{[^}]*\} from "@\/lib\/examTracks";\n/,
   /export async function fetchDiagnosticPool[\s\S]*?\n\}\n/,
   /export async function startDiagnosticSession[\s\S]*?\n\}\n/,

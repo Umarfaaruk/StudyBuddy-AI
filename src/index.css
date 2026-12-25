@@ -24,6 +24,12 @@
     --primary: 198 76% 52%;          /* #29ABE2 Azure Focus – nav/links/selected */
     --primary-foreground: 0 0% 100%;
     --primary-light: 198 90% 92%;   /* #DBEAFE – highlight surfaces */
+    /* Blue TEXT and icons. --primary itself is only 2.65:1 on white, so
+       `text-primary` resolves to these deeper shades of the same hue instead
+       (see textColor in tailwind.config.ts). Fills and borders keep --primary.
+       On a dark panel use `text-primary-on-dark`. */
+    --primary-text: 198 80% 32%;     /* 5.8:1 on white, 4.5:1 on a primary/20 tint */
+    --cta-text: 221 83% 45%;
 
     /* ── CTA (Blue – use ONLY for primary action buttons, max 1-2 per screen) ── */
     --cta: 221 83% 53%;               /* #1D4ED8 Vibrant Royal/Electric Blue */
@@ -37,7 +43,7 @@
 
     /* ── Secondary / Neutral ── */
     --secondary: 198 90% 92%;       /* #DBEAFE – muted highlight */
-    --secondary-foreground: 198 76% 52%;
+    --secondary-foreground: 198 80% 32%;
 
     --muted: 220 14% 96%;
     --muted-foreground: 215 20% 42%; /* meta text; 4.5:1 on --background */
@@ -64,7 +70,7 @@
     /* ── Legacy color aliases (keep for backward compat) ── */
     --deep: 222 47% 11%;
     --deep-foreground: 198 90% 92%;
-    --navy: 198 76% 52%;             /* alias → primary */
+    --navy: 198 80% 32%;             /* deep azure panel; readable under white/highlight text */
     --interface: 198 76% 52%;
     --soft: 215 20% 60%;
     --highlight: 198 90% 92%;
@@ -96,6 +102,8 @@
     --muted: 222 35% 18%;
     --muted-foreground: 215 20% 60%;
     --primary: 198 85% 58%;          /* lighter azure for dark bg */
+    --primary-text: 198 85% 62%;
+    --cta-text: 217 91% 70%;
     --primary-foreground: 0 0% 100%;
     --secondary: 222 35% 20%;
     --secondary-foreground: 220 13% 91%;
@@ -105,6 +113,13 @@
     --sidebar-foreground: 215 20% 60%;
     --text-body: 220 13% 91%;
     --text-meta: 215 20% 60%;
+  }
+
+  /* Panels hardcoded to a light colour stay light in Deep Focus, so blue text
+     on them must stay dark. */
+  .deep-focus :is(.bg-white, .bg-gray-50, .bg-slate-50, .bg-\[\#DBEAFE\]) {
+    --primary-text: 198 80% 32%;
+    --cta-text: 221 83% 45%;
   }
 
   /* ── No .dark theme block ──────────────────────────────────────

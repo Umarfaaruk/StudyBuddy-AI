@@ -22,10 +22,10 @@ const GamificationSection = () => (
                 <div key={i} className={`flex items-center gap-4 px-4 py-3 rounded-xl ${user.isYou ? "bg-[#29ABE2] border border-[#29ABE2]" : "bg-slate-50"}`}>
                   <span className="text-lg w-8 text-center">{user.rank}</span>
                   <div className="flex-1">
-                    <span className={`text-sm font-medium ${user.isYou ? "text-primary" : "text-slate-800"}`}>{user.name}</span>
+                    <span className={`text-sm font-medium ${user.isYou ? "text-slate-900" : "text-slate-800"}`}>{user.name}</span>
                     <span className="ml-2 text-xs text-slate-500 bg-white border border-slate-100 px-2 py-0.5 rounded-full">{user.badge}</span>
                   </div>
-                  <span className="text-sm font-bold text-primary">{user.xp} XP</span>
+                  <span className={`text-sm font-bold ${user.isYou ? "text-slate-900" : "text-primary"}`}>{user.xp} XP</span>
                 </div>
               ))}
             </div>
@@ -56,7 +56,7 @@ const GamificationSection = () => (
 
         {/* Right text */}
         <div className="space-y-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#29ABE2]">Social & Gamified</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-on-dark">Social & Gamified</p>
           <h2 className="text-3xl md:text-4xl font-bold text-white tracking-tight">
             Study together. Improve faster.
           </h2>

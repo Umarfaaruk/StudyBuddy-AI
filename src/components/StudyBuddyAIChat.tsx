@@ -258,7 +258,7 @@ const StudyBuddyAIChat = () => {
               <div className="space-y-4 py-4">
                 <div className="text-center">
                   <div className="h-12 w-12 rounded-2xl bg-[#29ABE2]/10 flex items-center justify-center mx-auto mb-3">
-                    <Sparkles className="h-6 w-6 text-[#29ABE2]" />
+                    <Sparkles className="h-6 w-6 text-primary" />
                   </div>
                   <p className="text-sm font-semibold text-gray-900">Hi! How can I help you? 👋</p>
                   <p className="text-xs text-gray-400 mt-1">Ask questions, navigate the platform, or share feedback</p>
@@ -275,7 +275,7 @@ const StudyBuddyAIChat = () => {
                           handleSendWithPrompt(action.prompt);
                         }, 50);
                       }}
-                      className="text-left px-3 py-2.5 rounded-xl bg-gray-50 hover:bg-[#29ABE2]/5 border border-gray-100 hover:border-[#29ABE2]/20 transition-all text-xs font-medium text-gray-600 hover:text-[#29ABE2]"
+                      className="text-left px-3 py-2.5 rounded-xl bg-gray-50 hover:bg-[#29ABE2]/5 border border-gray-100 hover:border-[#29ABE2]/20 transition-all text-xs font-medium text-gray-600 hover:text-primary"
                     >
                       {action.label}
                     </button>
@@ -287,7 +287,7 @@ const StudyBuddyAIChat = () => {
                 <div key={idx} className={`flex ${msg.role === "user" ? "justify-end" : "gap-2"}`}>
                   {msg.role === "assistant" && (
                     <div className="h-6 w-6 rounded-md bg-[#29ABE2]/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                      <Bot className="h-3 w-3 text-[#29ABE2]" />
+                      <Bot className="h-3 w-3 text-primary" />
                     </div>
                   )}
                   <div
@@ -298,7 +298,7 @@ const StudyBuddyAIChat = () => {
                     }`}
                   >
                     {msg.role === "assistant" ? (
-                      <div className="prose prose-xs max-w-none [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_a]:text-[#29ABE2] [&_a]:underline">
+                      <div className="prose prose-xs max-w-none [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_a]:text-primary [&_a]:underline">
                         <AIMarkdown>{msg.content}</AIMarkdown>
                       </div>
                     ) : (
@@ -311,10 +311,10 @@ const StudyBuddyAIChat = () => {
             {isLoading && (
               <div className="flex gap-2">
                 <div className="h-6 w-6 rounded-md bg-[#29ABE2]/10 flex items-center justify-center flex-shrink-0">
-                  <Bot className="h-3 w-3 text-[#29ABE2]" />
+                  <Bot className="h-3 w-3 text-primary" />
                 </div>
                 <div className="bg-gray-50 rounded-xl px-3 py-2 border border-gray-100 flex items-center gap-2">
-                  <Loader2 className="h-3 w-3 animate-spin text-[#29ABE2]" />
+                  <Loader2 className="h-3 w-3 animate-spin text-primary" />
                   <span className="text-[10px] text-gray-400">Thinking...</span>
                 </div>
               </div>

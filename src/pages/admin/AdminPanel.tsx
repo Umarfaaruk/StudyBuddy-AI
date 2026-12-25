@@ -709,7 +709,7 @@ const AdminPanel = () => {
       ) : (
         <div className="grid grid-cols-3 gap-3">
           {[
-            { label: "Total XP",   value: (platformStats?.totalXp || 0).toLocaleString(), icon: Trophy, color: "text-[#29ABE2]",  bgColor: "bg-[#29ABE2]/10" },
+            { label: "Total XP",   value: (platformStats?.totalXp || 0).toLocaleString(), icon: Trophy, color: "text-primary",  bgColor: "bg-[#29ABE2]/10" },
             { label: "Avg Streak", value: `${platformStats?.avgStreak || 0}d`,            icon: Flame,  color: "text-red-500",    bgColor: "bg-red-500/10" },
             { label: "Avg Rating", value: `${avgRating}★`,                                icon: Star,   color: "text-yellow-500", bgColor: "bg-yellow-500/10" },
           ].map((stat) => (
@@ -831,7 +831,7 @@ const AdminPanel = () => {
 
           {isLoading ? (
             <div className="p-8 flex items-center justify-center gap-3">
-              <Loader2 className="h-5 w-5 animate-spin text-[#29ABE2]" />
+              <Loader2 className="h-5 w-5 animate-spin text-primary" />
               <span className="text-sm text-gray-400">Loading user data...</span>
             </div>
           ) : filteredUsers.length === 0 ? (
@@ -857,7 +857,7 @@ const AdminPanel = () => {
                       <img src={u.avatar_url} alt={u.name} className="h-9 w-9 rounded-full object-cover ring-2 ring-gray-100" />
                     ) : (
                       <div className="h-9 w-9 rounded-full bg-gradient-to-br from-[#29ABE2]/20 to-[#29ABE2]/10 flex items-center justify-center ring-2 ring-[#29ABE2]/10">
-                        <span className="text-sm font-bold text-[#29ABE2]">{u.name.charAt(0).toUpperCase()}</span>
+                        <span className="text-sm font-bold text-primary">{u.name.charAt(0).toUpperCase()}</span>
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
@@ -877,7 +877,7 @@ const AdminPanel = () => {
                     <span className="flex items-center gap-1"><Flame className="h-3 w-3 text-red-400" />{u.streak}d</span>
                     <span className="flex items-center gap-1"><Clock className="h-3 w-3 text-green-500" />{u.studyHours}h</span>
                     <span className="flex items-center gap-1"><Target className="h-3 w-3 text-emerald-500" />{u.avgQuizScore > 0 ? `${u.avgQuizScore}%` : "—"}</span>
-                    <span className="flex items-center gap-1"><Trophy className="h-3 w-3 text-[#29ABE2]" />{u.quizCount}</span>
+                    <span className="flex items-center gap-1"><Trophy className="h-3 w-3 text-primary" />{u.quizCount}</span>
                     <span className="flex items-center gap-1"><MessageCircleQuestion className="h-3 w-3 text-violet-500" />{u.doubtCount}</span>
                   </div>
 
@@ -886,7 +886,7 @@ const AdminPanel = () => {
                   <div className="hidden md:flex items-center gap-1"><Flame className="h-3.5 w-3.5 text-red-400" /><span className="text-sm font-semibold text-gray-900">{u.streak}d</span></div>
                   <div className="hidden md:flex items-center gap-1"><Clock className="h-3.5 w-3.5 text-green-500" /><span className="text-sm font-semibold text-gray-900">{u.studyHours}h</span></div>
                   <div className="hidden md:flex items-center gap-1"><Target className="h-3.5 w-3.5 text-emerald-500" /><span className={`text-sm font-semibold ${u.avgQuizScore >= 80 ? "text-emerald-600" : u.avgQuizScore >= 50 ? "text-amber-600" : u.avgQuizScore > 0 ? "text-red-500" : "text-gray-400"}`}>{u.avgQuizScore > 0 ? `${u.avgQuizScore}%` : "—"}</span></div>
-                  <div className="hidden md:flex items-center gap-1"><Trophy className="h-3.5 w-3.5 text-[#29ABE2]" /><span className="text-sm font-semibold text-gray-900">{u.quizCount}</span></div>
+                  <div className="hidden md:flex items-center gap-1"><Trophy className="h-3.5 w-3.5 text-primary" /><span className="text-sm font-semibold text-gray-900">{u.quizCount}</span></div>
                   <div className="hidden md:flex items-center gap-1"><MessageCircleQuestion className="h-3.5 w-3.5 text-violet-500" /><span className="text-sm font-semibold text-gray-900">{u.doubtCount}</span></div>
                   <div className="hidden md:flex items-center gap-1"><Upload className="h-3.5 w-3.5 text-purple-500" /><span className="text-sm font-semibold text-gray-900">{u.materialsCount}</span></div>
                   <div className="hidden md:block text-xs text-gray-400">{u.lastActive}</div>
@@ -1015,7 +1015,7 @@ const AdminPanel = () => {
         <div className="space-y-3">
           {feedbackLoading ? (
             <div className="bg-white rounded-2xl p-8 flex items-center justify-center gap-3 shadow-sm border border-gray-100">
-              <Loader2 className="h-5 w-5 animate-spin text-[#29ABE2]" />
+              <Loader2 className="h-5 w-5 animate-spin text-primary" />
               <span className="text-sm text-gray-400">Loading feedback...</span>
             </div>
           ) : filteredFeedback.length === 0 ? (
@@ -1029,7 +1029,7 @@ const AdminPanel = () => {
                 <div className="flex items-start justify-between gap-3 md:gap-4">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="h-9 w-9 rounded-full bg-gradient-to-br from-[#29ABE2]/20 to-[#29ABE2]/10 flex items-center justify-center flex-shrink-0 ring-2 ring-[#29ABE2]/10">
-                      <span className="text-sm font-bold text-[#29ABE2]">{f.userName.charAt(0).toUpperCase()}</span>
+                      <span className="text-sm font-bold text-primary">{f.userName.charAt(0).toUpperCase()}</span>
                     </div>
                     <div className="min-w-0">
                       <div className="text-sm font-semibold text-gray-900 truncate">{f.userName}</div>
@@ -1048,7 +1048,7 @@ const AdminPanel = () => {
                         : f.source === "enforced_modal"
                         // was bg-[#29ABE2] text-[#29ABE2] — identical colours,
                         // so "Weekly" rendered as an empty blue pill.
-                        ? "bg-[#29ABE2]/10 text-[#29ABE2]"
+                        ? "bg-[#29ABE2]/10 text-primary"
                         : "bg-gray-50 text-gray-500"
                     }`}>
                       {f.source === "ai_chat" ? "AI Chat" : f.source === "enforced_modal" ? "Weekly" : "Manual"}
@@ -1128,7 +1128,7 @@ const AdminPanel = () => {
                   };
                   const priorityColors: Record<string, string> = {
                     "Low": "bg-slate-50 text-slate-500 border border-slate-200",
-                    "Medium": "bg-blue-50 text-blue-500 border border-blue-200",
+                    "Medium": "bg-blue-50 text-blue-600 border border-blue-200",
                     "High": "bg-amber-50 text-amber-600 border border-amber-200",
                     "Critical": "bg-red-50 text-red-600 border border-red-200 animate-pulse",
                   };
@@ -1152,7 +1152,7 @@ const AdminPanel = () => {
                             <img src={c.userAvatar} alt={c.userName} className="h-9 w-9 rounded-full object-cover ring-2 ring-gray-100" />
                           ) : (
                             <div className="h-9 w-9 rounded-full bg-gradient-to-br from-[#29ABE2]/20 to-[#29ABE2]/10 flex items-center justify-center ring-2 ring-[#29ABE2]/10">
-                              <span className="text-sm font-bold text-[#29ABE2]">{c.userName.charAt(0).toUpperCase()}</span>
+                              <span className="text-sm font-bold text-primary">{c.userName.charAt(0).toUpperCase()}</span>
                             </div>
                           )}
                           <div>
@@ -1182,7 +1182,7 @@ const AdminPanel = () => {
                           Category: <span className="font-semibold text-gray-700">{c.category}</span> · Reported: <span className="font-semibold">{new Date(c.created_at).toLocaleString()}</span>
                         </div>
                         {c.screenshot && (
-                          <div className="flex items-center gap-1 text-[10px] font-semibold text-[#29ABE2]">
+                          <div className="flex items-center gap-1 text-[10px] font-semibold text-primary">
                             <Image className="h-3 w-3" /> Has Attachment
                           </div>
                         )}
@@ -1220,7 +1220,7 @@ const AdminPanel = () => {
                         <img src={activeComplaint.userAvatar} alt={activeComplaint.userName} className="h-10 w-10 rounded-full object-cover border border-gray-200" />
                       ) : (
                         <div className="h-10 w-10 rounded-full bg-gradient-to-br from-[#29ABE2]/20 to-[#29ABE2]/10 flex items-center justify-center border border-[#29ABE2]/10">
-                          <span className="text-base font-bold text-[#29ABE2]">{activeComplaint.userName.charAt(0).toUpperCase()}</span>
+                          <span className="text-base font-bold text-primary">{activeComplaint.userName.charAt(0).toUpperCase()}</span>
                         </div>
                       )}
                       <div className="min-w-0 flex-1">

@@ -494,19 +494,19 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
     <div className={`flex flex-col w-full overflow-hidden bg-white ${hideHeader ? "h-[480px] rounded-xl" : "h-[calc(100vh-80px)]"}`}>
       {/* Premium Revamped Header */}
       {!hideHeader && (
-        <div className="relative overflow-hidden bg-gradient-to-r from-[#29ABE2] via-[#29ABE2] to-[#29ABE2] text-white px-6 py-6 shadow-sm shrink-0">
+        <div className="relative overflow-hidden bg-gradient-to-r from-navy to-navy text-white px-6 py-6 shadow-sm shrink-0">
           <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-16 translate-x-16" />
           <div className="absolute bottom-0 left-0 w-32 h-32 bg-white/5 rounded-full translate-y-8 -translate-x-8" />
           
           <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-1.5 bg-white/10 px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider text-[#29ABE2] backdrop-blur-sm">
+              <div className="inline-flex items-center gap-1.5 bg-white/10 px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur-sm">
                 <Sparkles className="h-3 w-3" /> AI Study Assistant
               </div>
               <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight flex items-center gap-2">
                 AI Study Tutor
               </h1>
-              <p className="text-[#29ABE2]/90 text-xs md:text-sm max-w-xl">
+              <p className="text-highlight text-xs md:text-sm max-w-xl">
                 {selectedMaterial
                   ? `Ask questions about "${selectedMaterial.file_name}" to unlock concepts, summarize details, or clarify doubts.`
                   : "Upload study materials or select a file to receive personalized tutoring based on your content."}
@@ -646,7 +646,7 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
                 {selectedMaterial ? (
                   <div className="text-center space-y-4 max-w-md mx-auto">
                     <div className="h-16 w-16 rounded-2xl bg-[#29ABE2]/10 flex items-center justify-center mx-auto shadow-sm">
-                      <Bot className="h-8 w-8 text-[#29ABE2]" />
+                      <Bot className="h-8 w-8 text-primary" />
                     </div>
                     <div className="space-y-1.5">
                       <h2 className="text-xl font-bold text-gray-900">{selectedMaterial.file_name}</h2>
@@ -660,7 +660,7 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
                         <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Key Topics Detected:</p>
                         <div className="flex flex-wrap gap-1.5 justify-center">
                           {selectedMaterial.key_topics.slice(0, 4).map((topic, idx) => (
-                            <span key={idx} className="px-2.5 py-1 rounded-full bg-[#29ABE2]/5 border border-[#29ABE2]/10 text-[11px] font-medium text-[#29ABE2]">
+                            <span key={idx} className="px-2.5 py-1 rounded-full bg-[#29ABE2]/5 border border-[#29ABE2]/10 text-[11px] font-medium text-primary">
                               {topic}
                             </span>
                           ))}
@@ -696,7 +696,7 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
                             setQuestion(q);
                             setTimeout(() => inputRef.current?.focus(), 50);
                           }}
-                          className="text-left px-4 py-3.5 rounded-2xl bg-white border border-gray-100 hover:border-[#29ABE2] hover:bg-[#29ABE2]/10 hover:shadow-sm transition-all text-xs font-semibold text-gray-600 hover:text-[#29ABE2]"
+                          className="text-left px-4 py-3.5 rounded-2xl bg-white border border-gray-100 hover:border-[#29ABE2] hover:bg-[#29ABE2]/10 hover:shadow-sm transition-all text-xs font-semibold text-gray-600 hover:text-primary"
                         >
                           {q}
                         </button>
@@ -739,7 +739,7 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
                 <div key={idx} className={`flex gap-3 ${msg.role === "user" ? "justify-end" : ""}`}>
                   {msg.role === "assistant" && (
                     <div className="h-8 w-8 rounded-lg bg-[#29ABE2]/10 flex items-center justify-center flex-shrink-0 mt-1 shadow-sm">
-                      <Sparkles className="h-4 w-4 text-[#29ABE2]" />
+                      <Sparkles className="h-4 w-4 text-primary" />
                     </div>
                   )}
                   <div
@@ -772,7 +772,7 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
                       </div>
                     ) : streaming && idx === messages.length - 1 ? (
                       <div className="flex items-center gap-2 text-gray-400">
-                        <Loader2 className="h-4 w-4 animate-spin text-[#29ABE2]" /> Synthesizing answer...
+                        <Loader2 className="h-4 w-4 animate-spin text-primary" /> Synthesizing answer...
                       </div>
                     ) : null}
                   </div>
@@ -814,7 +814,7 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
                   onClick={() => setShowFiles((v) => !v)}
                   className={`h-8 w-8 p-0 rounded-lg transition-all ${
                     showFiles || selectedMaterial
-                      ? "text-[#29ABE2] bg-[#29ABE2]/10 hover:bg-[#29ABE2]/15"
+                      ? "text-primary bg-[#29ABE2]/10 hover:bg-[#29ABE2]/15"
                       : "text-gray-400 hover:text-gray-600 hover:bg-gray-100"
                   }`}
                   title={selectedMaterial ? `Asking about "${selectedMaterial.file_name}" — manage files` : "Ask about a file"}
@@ -881,7 +881,7 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
           {selectedMaterial && selectedMaterial.key_topics.length > 0 ? (
             <div className="bg-white border border-gray-150 rounded-2xl p-4 shadow-sm space-y-3">
               <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
-                <MessageCircleQuestion className="h-3.5 w-3.5 text-[#29ABE2]" /> Suggested Questions
+                <MessageCircleQuestion className="h-3.5 w-3.5 text-primary" /> Suggested Questions
               </h4>
               <div className="flex flex-col gap-2">
                 {selectedMaterial.key_topics.slice(0, 3).map((topic, idx) => {
@@ -898,7 +898,7 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
                         setQuestion(q);
                         inputRef.current?.focus();
                       }}
-                      className="text-left text-xs text-gray-600 hover:text-[#29ABE2] hover:bg-[#29ABE2]/50 p-2.5 rounded-xl border border-gray-100 hover:border-[#29ABE2]/40 transition-all font-medium"
+                      className="text-left text-xs text-gray-600 hover:text-primary hover:bg-[#29ABE2]/10 p-2.5 rounded-xl border border-gray-100 hover:border-[#29ABE2]/40 transition-all font-medium"
                     >
                       {q}
                     </button>
@@ -909,7 +909,7 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
           ) : (
             <div className="bg-white border border-gray-150 rounded-2xl p-4 shadow-sm space-y-3">
               <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
-                <MessageCircleQuestion className="h-3.5 w-3.5 text-[#29ABE2]" /> General Doubts
+                <MessageCircleQuestion className="h-3.5 w-3.5 text-primary" /> General Doubts
               </h4>
               <div className="flex flex-col gap-2">
                 {[
@@ -923,7 +923,7 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
                       setQuestion(item.q);
                       inputRef.current?.focus();
                     }}
-                    className="text-left text-xs text-gray-600 hover:text-[#29ABE2] hover:bg-[#29ABE2]/50 p-2.5 rounded-xl border border-gray-100 hover:border-[#29ABE2]/40 transition-all font-medium"
+                    className="text-left text-xs text-gray-600 hover:text-primary hover:bg-[#29ABE2]/10 p-2.5 rounded-xl border border-gray-100 hover:border-[#29ABE2]/40 transition-all font-medium"
                   >
                     {item.label}
                   </button>
