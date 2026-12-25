@@ -31,3 +31,23 @@ export async function getStudentCards(ids: string[]): Promise<StudentCard[]> {
   if (error) throw error;
   return (data ?? []) as StudentCard[];
 }
+
+export type LeaderboardWindow = "today" | "week" | "all";
+
+export interface LeaderboardRow {
+  place: number;
+  id: string;
+  /** Full name for you and your friends, "Ravi K." for everyone else. */
+  display_name: string;
+  xp: number;
+  is_you: boolean;
+  /** Everyone with XP in the window, not just the rows returned. */
+  participants: number;
+}
+
+/** Top 20 by XP, plus your own row when you rank lower (migration 0025). */
+export async function getLeaderboard(period: LeaderboardWindow, friendsOnly: boolean): Promise<LeaderboardRow[]> {
+  const { data, error } = await supabase.rpc("get_leaderboard", { p_window: period, p_friends_only: friendsOnly });
+  if (error) throw error;
+  return (data ?? []) as LeaderboardRow[];
+}

@@ -6,7 +6,8 @@ import { supabase } from "@/lib/supabase";
 import { must } from "@/lib/dbWrite";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
-import { quizXp, type XpAward } from "@/lib/xpRules";
+import { quizXp, grantedAward, type XpAward } from "@/lib/xpRules";
+import { addXp } from "@/lib/addXp";
 
 /**
  * Identify a question set, so retaking the SAME quiz (React Query re-serves a
@@ -98,14 +99,14 @@ const QuizResults = () => {
           xp_awarded: xp,
         }), "save your quiz result");
 
-        // Award XP via the add_xp() RPC (writes the xp_logs audit entry AND
-        // bumps profiles.total_xp atomically; xp_logs stays the source of truth).
-        if (xp > 0) {
-          await supabase.rpc("add_xp", { p_amount: xp, p_source: "quiz" });
-        }
+        // The attempt is saved by now, so a failed award shows 0 XP rather than
+        // telling the student their score was lost.
+        const granted = xp > 0
+          ? await addXp(xp, "quiz").catch((e) => { console.warn("[QuizResults] XP award failed:", e); return null; })
+          : 0;
 
         if (fp) writeBest(user.uid, fp, score, pct);
-        setAward(computed);
+        setAward(granted == null ? { total: 0, lines: [] } : grantedAward(computed, granted));
 
         // Update topic_progress if we have a topicId
         if (topicId) {

@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDeepFocus } from "@/hooks/useDeepFocus";
-import { awardXP } from "@/lib/studySession";
+import { addXp } from "@/lib/addXp";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { must } from "@/lib/dbWrite";
@@ -229,13 +229,13 @@ const LessonViewer = () => {
   // Mark complete AND award XP
   const markComplete = useMutation({
     mutationFn: async () => {
-      if (!user || !currentLesson || !topicId) return;
+      if (!user || !currentLesson || !topicId) return null;
 
       const existingProgress = progress[0] || { completed_lessons: [] };
       const alreadyCompleted = (existingProgress.completed_lessons || []).includes(currentLesson.id);
       // IDEMPOTENT: if this lesson is already completed, don't write or award XP
       // again (prevents duplicate XP from a re-click or a stale-state race).
-      if (alreadyCompleted) return;
+      if (alreadyCompleted) return null;
 
       const updated = Array.from(new Set([...(existingProgress.completed_lessons || []), currentLesson.id]));
 
@@ -253,13 +253,21 @@ const LessonViewer = () => {
         "mark the lesson complete"
       );
 
-      await awardXP(user.uid, LESSON_XP, "lesson");
+      // The lesson is already marked complete, so a failed award is not an error.
+      return addXp(LESSON_XP, "lesson").catch((e) => {
+        console.warn("[LessonViewer] XP award failed:", e);
+        return null;
+      });
     },
-    onSuccess: () => {
+    onSuccess: (granted) => {
       queryClient.invalidateQueries({ queryKey: ["lesson-progress", topicId, user?.uid] });
       queryClient.invalidateQueries({ queryKey: ["topics", user?.uid] });
       queryClient.invalidateQueries({ queryKey: ["totalXp"] });
-      toast.success(`Lesson completed! +${LESSON_XP} XP earned.`);
+      toast.success(
+        granted == null ? "Lesson completed!"
+          : granted > 0 ? `Lesson completed! +${granted} XP earned.`
+          : "Lesson completed! You've reached today's XP limit for lessons."
+      );
     },
     onError: (err) => {
       console.error("[LessonViewer] Complete mutation error:", err);
