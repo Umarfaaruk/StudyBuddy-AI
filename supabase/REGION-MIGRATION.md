@@ -1,5 +1,8 @@
 # Moving the project to `ap-south-1` (Mumbai)
 
+> **Done.** Mumbai (`khxxokwbeeedekzpqxpl`) is production. See
+> [Singapore retired](#singapore-retired-2026-12-25) at the end; the rest is history.
+
 ## The short version
 
 **A Supabase project cannot change region.** It is pinned to its hardware at
@@ -896,3 +899,22 @@ off until there is a real custom domain.
 
 `tsc --noEmit` clean · `eslint src` clean · 65/65 unit tests pass ·
 `npm run build` succeeds and reproduces the deployed chunk hash.
+
+---
+
+## Singapore retired, 2026-12-25
+
+Compared `dhyiuauinxbmcarfqbfl` with Mumbai, row ids against row ids, before
+letting it go. Nothing needed copying.
+
+| what | result |
+|---|---|
+| login accounts | 14 of 15 are on Mumbai with the same id. The 15th was deleted in the Admin Panel the same day |
+| study sessions, XP, quizzes, plans, doubts, feedback, notifications | every row of those 14 accounts is on Mumbai |
+| 120 questions, 238 syllabus nodes | same content on both |
+| rows only on Singapore | the deleted account's data, plus the owner's own 2 resolved issue reports, 3 topics and 2 copies of one PDF. All were on Mumbai at the 2026-09-17 sync, so they were deleted there later |
+| storage | one avatar, belonging to the deleted account |
+| last sign-in on Singapore | 2026-09-17 |
+
+The keepalive no longer pings Singapore. Without it, Supabase would pause the
+project by itself after about a week.
