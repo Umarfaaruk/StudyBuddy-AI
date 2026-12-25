@@ -8,6 +8,7 @@ import { Mail, Lock, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { getReadableAuthError } from "@/lib/authErrors";
+import { useCaptcha } from "@/hooks/useCaptcha";
 
 import BrandMark from "@/components/BrandMark";
 
@@ -23,6 +24,7 @@ const Login = () => {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const captcha = useCaptcha("login");
 
   // Redirect to the page the user was trying to visit, or the dashboard.
   // ProtectedRoute still sends users who haven't finished onboarding to
@@ -46,7 +48,8 @@ const Login = () => {
     e.preventDefault();
     setIsLoading(true);
     justAuthed.current = true;
-    const { error } = await signIn(email, password);
+    const { error } = await signIn(email, password, captcha.token);
+    captcha.reset();
 
     if (error) {
       justAuthed.current = false;
@@ -63,7 +66,12 @@ const Login = () => {
       toast.error("Enter your email above first, then click “Forgot password?”");
       return;
     }
-    const { error } = await sendPasswordReset(target);
+    if (!captcha.ready) {
+      toast.error("Wait for the security check below to finish, then try again.");
+      return;
+    }
+    const { error } = await sendPasswordReset(target, captcha.token);
+    captcha.reset();
     if (error) {
       toast.error(getReadableAuthError(error, "reset"));
       return;
@@ -209,11 +217,13 @@ const Login = () => {
               </div>
             </div>
 
+            {captcha.widget}
+
             {/* ✅ StudyBudieai: CTA button uses Amber (#F97316) */}
             <Button
               type="submit"
               className="w-full h-11 bg-cta text-cta-foreground hover:bg-cta/90 font-semibold gap-2"
-              disabled={isLoading}
+              disabled={isLoading || !captcha.ready}
             >
               {isLoading ? "Logging in…" : "Log In"}
               {!isLoading && <ArrowRight className="h-4 w-4" />}

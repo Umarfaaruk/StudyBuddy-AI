@@ -15,6 +15,8 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
 import BrandMark from "@/components/BrandMark";
+import { GuardianConsentBanner, GuardianConsentLock } from "@/components/GuardianConsentNotice";
+import { useGuardianConsent } from "@/hooks/useGuardianConsent";
 import PlanBadge from "@/components/PlanBadge";
 import { loadAppSettings } from "@/lib/appSettings";
 
@@ -146,6 +148,7 @@ const AppLayout = () => {
   // had already fetched.
   const { data: profile } = useProfile();
   const isAdmin = profile?.role === "admin";
+  const consent = useGuardianConsent();
 
   const displayName = profile?.full_name || user?.displayName || "Student";
   const firstName = displayName.split(" ")[0];
@@ -163,6 +166,10 @@ const AppLayout = () => {
    * three student-only widgets sit out on /admin.
    */
   const isAdminRoute = pathname.startsWith("/admin");
+
+  if (consent.record && (consent.state.status === "declined" || consent.state.status === "overdue")) {
+    return <GuardianConsentLock record={consent.record} state={consent.state} />;
+  }
 
   return (
     <div className="min-h-screen bg-[#0F172A] flex">
@@ -381,6 +388,9 @@ const AppLayout = () => {
                 : "main-canvas lg:rounded-[1.75rem] lg:flex-1 lg:overflow-y-auto lg:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.35)] lg:ring-1 lg:ring-white/10 scrollbar-thin"
             }`}
           >
+            {consent.record && !isDeepFocus && (
+              <GuardianConsentBanner record={consent.record} state={consent.state} />
+            )}
             <PageTransition />
           </div>
         </div>

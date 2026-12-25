@@ -8,6 +8,10 @@ import { toast } from "sonner";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { supabase } from "@/lib/supabase";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCaptcha } from "@/hooks/useCaptcha";
+import { passwordIssue } from "@/lib/passwordRules";
+import { getReadableAuthError } from "@/lib/authErrors";
+import PasswordChecklist from "@/components/PasswordChecklist";
 import { containsProfanity, PROFANITY_MESSAGE } from "@/lib/profanity";
 import {
   DEFAULT_APP_SETTINGS, loadAppSettings, saveAppSettings, type AppSettings, type TutorTone,
@@ -159,6 +163,7 @@ const Settings = () => {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
+  const captcha = useCaptcha("change_password");
 
   const handleChangePassword = async () => {
     if (!user?.email) {
@@ -169,8 +174,9 @@ const Settings = () => {
       toast.error("Please fill in all password fields.");
       return;
     }
-    if (newPassword.length < 6) {
-      toast.error("New password must be at least 6 characters.");
+    const weak = passwordIssue(newPassword, user.email);
+    if (weak) {
+      toast.error(weak);
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -189,9 +195,15 @@ const Settings = () => {
       const { error: reauthError } = await supabase.auth.signInWithPassword({
         email: user.email,
         password: currentPassword,
+        options: { captchaToken: captcha.token },
       });
+      captcha.reset();
       if (reauthError) {
-        toast.error("Your current password is incorrect.");
+        toast.error(
+          reauthError.code === "invalid_credentials"
+            ? "Your current password is incorrect."
+            : getReadableAuthError(reauthError, "login")
+        );
         return;
       }
       const { error } = await supabase.auth.updateUser({ password: newPassword });
@@ -621,10 +633,12 @@ const Settings = () => {
                     autoComplete="new-password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="At least 6 characters"
+                    aria-describedby="new-password-rules"
+                    placeholder="Choose a strong password"
                     disabled={changingPassword}
                   />
                 </div>
+                <PasswordChecklist id="new-password-rules" password={newPassword} email={user?.email ?? ""} />
                 <div>
                   <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Confirm new password</label>
                   <Input
@@ -634,12 +648,13 @@ const Settings = () => {
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Re-enter new password"
                     disabled={changingPassword}
-                    onKeyDown={(e) => { if (e.key === "Enter") handleChangePassword(); }}
+                    onKeyDown={(e) => { if (e.key === "Enter" && captcha.ready) handleChangePassword(); }}
                   />
                 </div>
+                {captcha.widget}
                 <Button
                   onClick={handleChangePassword}
-                  disabled={changingPassword}
+                  disabled={changingPassword || !captcha.ready}
                   className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground"
                 >
                   {changingPassword && <Loader2 className="h-4 w-4 animate-spin" />}

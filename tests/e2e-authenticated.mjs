@@ -137,7 +137,7 @@ try {
       flowType: "GATE", answers: gateAnswers, examTrackId: "gate-cs",
       targetExamDate: "2027-02-06", dateOfBirth: "2012-05-10",
       guardian: {
-        guardianName: "Test Guardian", guardianEmail: "guardian@studybuddy-e2e.invalid",
+        guardianName: "Test Guardian", guardianEmail: "delivered@resend.dev",
         guardianRelationship: "Mother", guardianConsentConfirmed: true,
       },
     },
@@ -150,7 +150,7 @@ try {
   check("consent row written", !!consentRow);
   check("consent stores the policy version", !!consentRow?.policy_version);
   check("verified_at is NULL (declaration, not verification)", consentRow?.verified_at === null);
-  check("guardian email stored", consentRow?.guardian_email === "guardian@studybuddy-e2e.invalid");
+  check("guardian email stored", consentRow?.guardian_email === "delivered@resend.dev");
 
   /* ── Onboarding persisted where the app reads it ───────────────────── */
   console.log(`\n=== onboarding persistence ===`);

@@ -63,10 +63,10 @@ interface AuthResult {
 interface AuthContextType {
   user: AppUser | null;
   loading: boolean;
-  signUp: (email: string, password: string, fullName: string) => Promise<AuthResult>;
-  signIn: (email: string, password: string) => Promise<AuthResult>;
+  signUp: (email: string, password: string, fullName: string, captchaToken?: string) => Promise<AuthResult>;
+  signIn: (email: string, password: string, captchaToken?: string) => Promise<AuthResult>;
   signInWithGoogle: () => Promise<AuthResult>;
-  sendPasswordReset: (email: string) => Promise<AuthResult>;
+  sendPasswordReset: (email: string, captchaToken?: string) => Promise<AuthResult>;
   signOut: () => Promise<void>;
 }
 
@@ -134,7 +134,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  const signUp = useCallback(async (email: string, password: string, fullName: string): Promise<AuthResult> => {
+  const signUp = useCallback(async (email: string, password: string, fullName: string, captchaToken?: string): Promise<AuthResult> => {
     // The DB trigger handle_new_user() creates the profile + streak rows from
     // this metadata, so no client-side profile write is needed.
     // emailRedirectTo sends the "Confirm email" link to /onboarding: confirming
@@ -146,6 +146,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       options: {
         data: { full_name: fullName },
         emailRedirectTo: `${AUTH_ORIGIN}/onboarding`,
+        captchaToken,
       },
     });
 
@@ -169,8 +170,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return { error: error ?? null, alreadyRegistered };
   }, []);
 
-  const signIn = useCallback(async (email: string, password: string): Promise<AuthResult> => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const signIn = useCallback(async (email: string, password: string, captchaToken?: string): Promise<AuthResult> => {
+    const { error } = await supabase.auth.signInWithPassword({ email, password, options: { captchaToken } });
     return { error: error ?? null };
   }, []);
 
@@ -187,9 +188,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return { error: error ?? null };
   }, []);
 
-  const sendPasswordReset = useCallback(async (email: string): Promise<AuthResult> => {
+  const sendPasswordReset = useCallback(async (email: string, captchaToken?: string): Promise<AuthResult> => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${AUTH_ORIGIN}/login`,
+      captchaToken,
     });
     return { error: error ?? null };
   }, []);
