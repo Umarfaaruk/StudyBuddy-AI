@@ -76,14 +76,14 @@ current state, but reading one in isolation can mislead:
 Only `0015` is still held. `0016` and `0017` were applied on 2026-09-17, and
 `0018` on 2026-10-27; all three are described below for the record.
 
-### 0025: XP writes locked, leaderboard shows everyone  ·  NOT APPLIED YET
+### 0025: XP writes locked, leaderboard shows everyone  ·  APPLIED 2026-12-25 (Mumbai)
 
 `0025_lock_xp_and_leaderboard.sql` removes students' direct write access to
 `xp_logs` and `profiles.total_xp`, adds per-award and per-day limits for every
 source to `add_xp()`, and adds `get_leaderboard()`.
 
-Apply it **before** deploying the matching app code: the Leaderboard page calls
-`get_leaderboard()`. The older app keeps working after it is applied.
+It went in before the matching app code, because the Leaderboard page calls
+`get_leaderboard()`.
 
 ### 0023 and 0024: admin gap and other students' profiles  ·  APPLIED 2026-12-25 (Mumbai)
 
@@ -95,6 +95,12 @@ functions the app calls.
 `0024_hide_other_students_profiles.sql` went in after the app code that uses
 those lookup functions was live. Replaying from scratch needs the same order,
 or friend names and friend search go blank.
+
+### 0026: guardian consent confirmed by email  ·  NOT APPLIED
+
+`0026_guardian_consent_email_verification.sql` hides the emailed token from
+students (their own-row policy exposed it), makes the table read-only for them,
+and adds a send counter. Apply it before the matching app code goes live.
 
 ### 0018 — NEET shipped with zero questions  ·  APPLIED 2026-10-27 (Mumbai)
 

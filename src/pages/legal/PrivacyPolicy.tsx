@@ -48,12 +48,12 @@ const PrivacyPolicy = () => (
         policy was agreed to.
       </p>
       <p>
-        We want to be straightforward about a limit here. What we currently
-        record is your confirmation that your guardian agreed. We are building
-        the step that contacts your guardian directly to confirm it with them,
-        and until that is live our record is a declaration rather than an
-        independent verification. We would rather say this plainly than imply a
-        stronger check than we perform.
+        We then email your parent or guardian a private link where they agree or
+        refuse. Until they answer, we remind you in the app, and we may pause
+        your access if they do not confirm. If they refuse, or later withdraw
+        their consent, the account is paused. We want to be straightforward
+        about a limit: this confirms that someone with access to that inbox
+        agreed. It does not check their identity documents.
       </p>
       <p>
         A parent or guardian may contact us at any time to see what we hold

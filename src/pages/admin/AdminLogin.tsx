@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { getReadableAuthError } from "@/lib/authErrors";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCaptcha } from "@/hooks/useCaptcha";
 
 const AdminLogin = () => {
   const navigate = useNavigate();
@@ -12,6 +13,7 @@ const AdminLogin = () => {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const captcha = useCaptcha("admin_login", "dark");
   const [error, setError] = useState("");
   const [debugUid, setDebugUid] = useState("");
   const [copied, setCopied] = useState(false);
@@ -44,7 +46,8 @@ const AdminLogin = () => {
     setError("");
     setDebugUid("");
 
-    const { error: signInError } = await signIn(email, password);
+    const { error: signInError } = await signIn(email, password, captcha.token);
+    captcha.reset();
     if (signInError) {
       setError(getReadableAuthError(signInError, "login"));
       setLoading(false);
@@ -184,7 +187,7 @@ const AdminLogin = () => {
             {/* UID Display */}
             {debugUid && (
               <div className="p-3.5 rounded-xl bg-[#29ABE2]/10 border border-[#29ABE2]/20">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#29ABE2] mb-1.5">Your User ID</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-primary-on-dark mb-1.5">Your User ID</p>
                 <div className="flex items-center gap-2">
                   <code className="flex-1 text-xs text-white bg-black/30 rounded-lg px-3 py-2 font-mono break-all select-all">
                     {debugUid}
@@ -207,10 +210,12 @@ const AdminLogin = () => {
               </div>
             )}
 
+            {captcha.widget}
+
             {/* Submit */}
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !captcha.ready}
               className="w-full h-12 bg-gradient-to-r from-[#29ABE2] to-[#29ABE2] hover:from-[#29ABE2] hover:to-[#29ABE2] text-white text-sm font-bold rounded-xl transition-all shadow-lg shadow-[#29ABE2]/25 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (

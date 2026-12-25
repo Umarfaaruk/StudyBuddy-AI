@@ -15,6 +15,8 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
 import BrandMark from "@/components/BrandMark";
+import { GuardianConsentBanner, GuardianConsentLock } from "@/components/GuardianConsentNotice";
+import { useGuardianConsent } from "@/hooks/useGuardianConsent";
 import PlanBadge from "@/components/PlanBadge";
 import { loadAppSettings } from "@/lib/appSettings";
 
@@ -146,6 +148,7 @@ const AppLayout = () => {
   // had already fetched.
   const { data: profile } = useProfile();
   const isAdmin = profile?.role === "admin";
+  const consent = useGuardianConsent();
 
   const displayName = profile?.full_name || user?.displayName || "Student";
   const firstName = displayName.split(" ")[0];
@@ -163,6 +166,10 @@ const AppLayout = () => {
    * three student-only widgets sit out on /admin.
    */
   const isAdminRoute = pathname.startsWith("/admin");
+
+  if (consent.record && (consent.state.status === "declined" || consent.state.status === "overdue")) {
+    return <GuardianConsentLock record={consent.record} state={consent.state} />;
+  }
 
   return (
     <div className="min-h-screen bg-[#0F172A] flex">
@@ -311,7 +318,7 @@ const AppLayout = () => {
       {isDeepFocus && (
         <div className="fixed top-0 left-0 right-0 z-30 h-12 bg-[#0F172A] border-b border-white/10 flex items-center justify-between px-6">
           <div className="flex items-center gap-2 text-sm font-semibold text-white">
-            <Focus className="h-4 w-4 text-primary" />
+            <Focus className="h-4 w-4 text-primary-on-dark" />
             Deep Focus Mode
           </div>
           <button
@@ -348,7 +355,7 @@ const AppLayout = () => {
                 key={link.to}
                 to={link.to}
                 className={`relative flex-1 flex flex-col items-center gap-0.5 py-2 min-h-[56px] justify-center text-[10px] font-medium transition-all duration-200 ${
-                  active ? "text-primary" : "text-white/40"
+                  active ? "text-primary-on-dark" : "text-white/40"
                 }`}
               >
                 <motion.div animate={active ? { scale: 1.1 } : { scale: 1 }} transition={{ duration: 0.2 }}>
@@ -381,6 +388,9 @@ const AppLayout = () => {
                 : "main-canvas lg:rounded-[1.75rem] lg:flex-1 lg:overflow-y-auto lg:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.35)] lg:ring-1 lg:ring-white/10 scrollbar-thin"
             }`}
           >
+            {consent.record && !isDeepFocus && (
+              <GuardianConsentBanner record={consent.record} state={consent.state} />
+            )}
             <PageTransition />
           </div>
         </div>

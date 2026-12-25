@@ -59,13 +59,13 @@ const ProfileModal = ({
         </div>
         <div className="px-6 pb-6 -mt-5">
           {isLoading ? (
-            <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-[#29ABE2]" /></div>
+            <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>
           ) : (
             <>
               <h3 className="text-center text-lg font-bold text-gray-900 mt-6">{name}</h3>
               <div className="grid grid-cols-2 gap-3 mt-5">
                 <div className="bg-gray-50 rounded-xl p-3 text-center">
-                  <div className="flex items-center justify-center gap-1 text-[#29ABE2]"><Zap className="h-4 w-4" /><span className="text-lg font-extrabold">{(data?.total_xp ?? 0).toLocaleString()}</span></div>
+                  <div className="flex items-center justify-center gap-1 text-primary"><Zap className="h-4 w-4" /><span className="text-lg font-extrabold">{(data?.total_xp ?? 0).toLocaleString()}</span></div>
                   <p className="text-[10px] text-gray-400 uppercase tracking-wide mt-0.5">Total XP</p>
                 </div>
                 <div className="bg-gray-50 rounded-xl p-3 text-center">
@@ -76,7 +76,7 @@ const ProfileModal = ({
               {currentUid !== uid && (
                 <div className="mt-5">
                   {fs.status === "friends" ? (
-                    <div className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold bg-[#29ABE2]/10 text-[#29ABE2]"><UserCheck className="h-4 w-4" /> You're friends</div>
+                    <div className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold bg-[#29ABE2]/10 text-primary"><UserCheck className="h-4 w-4" /> You're friends</div>
                   ) : fs.status === "pending_sent" ? (
                     <div className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold bg-gray-100 text-gray-400"><Clock className="h-4 w-4" /> Request sent</div>
                   ) : fs.status === "pending_received" ? (
@@ -319,7 +319,7 @@ const Leaderboard = () => {
                     <UserIcon className="h-4 w-4" />
                   </button>
                   {fs.status === "friends" ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#29ABE2]/10 text-[#29ABE2] shrink-0"><UserCheck className="h-3 w-3" /> Friends</span>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#29ABE2]/10 text-primary shrink-0"><UserCheck className="h-3 w-3" /> Friends</span>
                   ) : fs.status === "pending_sent" ? (
                     <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-gray-100 text-gray-400 shrink-0"><Clock className="h-3 w-3" /> Sent</span>
                   ) : fs.status === "pending_received" ? (
@@ -335,7 +335,7 @@ const Leaderboard = () => {
 
         {/* Active-users summary for the selected window (#6) */}
         <div className="mt-3 pt-3 border-t border-gray-100 flex items-center gap-2 text-xs text-gray-500">
-          <Users className="h-3.5 w-3.5 text-[#29ABE2]" />
+          <Users className="h-3.5 w-3.5 text-primary" />
           {timeFilter === "today" ? (
             <span><b className="text-gray-700">{activeCount}</b> student{activeCount === 1 ? "" : "s"} active today</span>
           ) : timeFilter === "week" ? (
@@ -448,7 +448,7 @@ const Leaderboard = () => {
                   >
                     {/* Rank */}
                     <div className="flex items-center">
-                      <span className={`text-sm font-extrabold ${u.rank <= 3 ? "text-[#29ABE2]" : "text-gray-400"}`}>
+                      <span className={`text-sm font-extrabold ${u.rank <= 3 ? "text-primary" : "text-gray-400"}`}>
                         #{u.rank}
                       </span>
                     </div>
@@ -467,14 +467,14 @@ const Leaderboard = () => {
                           {u.isYou ? "You" : u.name}
                         </span>
                         {u.isYou && (
-                          <span className="text-[10px] text-[#29ABE2] font-medium">Your position</span>
+                          <span className="text-[10px] text-primary font-medium">Your position</span>
                         )}
                       </div>
                     </div>
 
                     {/* XP */}
                     <div className="text-right">
-                      <span className={`text-sm font-bold ${u.isYou ? "text-[#29ABE2]" : "text-gray-700"}`}>
+                      <span className={`text-sm font-bold ${u.isYou ? "text-primary" : "text-gray-700"}`}>
                         {u.xp.toLocaleString()}
                       </span>
                       <span className="text-xs text-gray-400 ml-1">XP</span>
@@ -497,7 +497,7 @@ const Leaderboard = () => {
                             const fs = friendStatusFor(friendRecords, user?.uid || "", u.uid);
                             if (fs.status === "friends")
                               return (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#29ABE2]/10 text-[#29ABE2]">
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#29ABE2]/10 text-primary">
                                   <UserCheck className="h-3 w-3" /> Friends
                                 </span>
                               );
@@ -574,7 +574,7 @@ const Leaderboard = () => {
           </div>
 
           {/* Apex Architect Award */}
-          <div className="bg-gradient-to-br from-[#29ABE2] to-[#29ABE2] rounded-2xl shadow-lg shadow-[#29ABE2]/25 p-6 text-white relative overflow-hidden">
+          <div className="bg-gradient-to-br from-navy to-navy rounded-2xl shadow-lg shadow-[#29ABE2]/25 p-6 text-white relative overflow-hidden">
             {/* Decorative background circles */}
             <div className="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-white/10" />
             <div className="absolute -bottom-8 -left-8 w-32 h-32 rounded-full bg-white/5" />
@@ -586,7 +586,7 @@ const Leaderboard = () => {
                 </div>
                 <div>
                   <h4 className="font-bold text-sm">Apex Architect</h4>
-                  <p className="text-[10px] text-[#29ABE2]">Top Achievement</p>
+                  <p className="text-[10px] text-highlight">Top Achievement</p>
                 </div>
               </div>
 
@@ -595,7 +595,7 @@ const Leaderboard = () => {
                 <div className="flex items-center gap-3">
                   <span className="text-2xl">🏆</span>
                   <div className="text-center">
-                    <p className="text-xs font-semibold text-[#29ABE2]">{myRank > 0 ? `Rank #${myRank}` : "No rank yet"}</p>
+                    <p className="text-xs font-semibold text-highlight">{myRank > 0 ? `Rank #${myRank}` : "No rank yet"}</p>
                     <p className="text-lg font-black">{xp.toLocaleString()} XP</p>
                   </div>
                   <span className="text-2xl">🏆</span>
@@ -604,7 +604,7 @@ const Leaderboard = () => {
 
               <div className="flex items-center gap-2 mt-3 pt-3 border-t border-white/20">
                 <Flame className="h-4 w-4 text-orange-300" />
-                <span className="text-xs font-semibold text-[#29ABE2]">
+                <span className="text-xs font-semibold text-highlight">
                   {streak?.current_streak ?? 0} day streak
                 </span>
                 <Star className="h-3 w-3 text-yellow-300 ml-auto" />
@@ -618,7 +618,7 @@ const Leaderboard = () => {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 space-y-3">
             <div className="flex items-center gap-2 mb-1">
               <div className="h-7 w-7 rounded-lg bg-[#29ABE2]/10 flex items-center justify-center">
-                <Zap className="h-3.5 w-3.5 text-[#29ABE2]" />
+                <Zap className="h-3.5 w-3.5 text-primary" />
               </div>
               <h4 className="font-bold text-gray-900 text-sm">Your Stats</h4>
             </div>
@@ -630,7 +630,7 @@ const Leaderboard = () => {
               <div className="h-px bg-gray-100" />
               <div className="flex items-center justify-between">
                 <span className="text-xs text-gray-500">Current Rank</span>
-                <span className="text-sm font-bold text-[#29ABE2]">{myRank > 0 ? `#${myRank}` : "—"}</span>
+                <span className="text-sm font-bold text-primary">{myRank > 0 ? `#${myRank}` : "—"}</span>
               </div>
               <div className="h-px bg-gray-100" />
               <div className="flex items-center justify-between">

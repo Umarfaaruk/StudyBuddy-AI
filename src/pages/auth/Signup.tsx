@@ -7,6 +7,9 @@ import { Mail, Lock, User, ArrowRight, CheckCircle2, Eye, EyeOff } from "lucide-
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { getReadableAuthError } from "@/lib/authErrors";
+import { passwordIssue } from "@/lib/passwordRules";
+import PasswordChecklist from "@/components/PasswordChecklist";
+import { useCaptcha } from "@/hooks/useCaptcha";
 
 import BrandMark from "@/components/BrandMark";
 
@@ -21,6 +24,7 @@ const Signup = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const captcha = useCaptcha("signup");
 
   // Only true once the user has *just* signed up here. We don't redirect merely
   // because a session already exists, so a returning logged-in user still sees
@@ -41,13 +45,15 @@ const Signup = () => {
       toast.error("Passwords do not match");
       return;
     }
-    if (password.length < 6) {
-      toast.error("Password must be at least 6 characters");
+    const weak = passwordIssue(password, email);
+    if (weak) {
+      toast.error(weak);
       return;
     }
     setIsLoading(true);
     justAuthed.current = true;
-    const { error, alreadyRegistered } = await signUp(email, password, name);
+    const { error, alreadyRegistered } = await signUp(email, password, name, captcha.token);
+    captcha.reset();
     setIsLoading(false);
 
     if (error) {
@@ -203,6 +209,8 @@ const Signup = () => {
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="new-password"
+                  aria-describedby="password-rules"
                   className="pl-10 pr-10 h-11 focus-visible:ring-primary"
                   required
                 />
@@ -217,6 +225,8 @@ const Signup = () => {
               </div>
             </div>
 
+            <PasswordChecklist id="password-rules" password={password} email={email} />
+
             <div className="space-y-2">
               <label className="text-sm font-medium text-foreground">Confirm Password</label>
               <div className="relative">
@@ -226,6 +236,7 @@ const Signup = () => {
                   type={showConfirmPassword ? "text" : "password"}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
+                  autoComplete="new-password"
                   className="pl-10 pr-10 h-11 focus-visible:ring-primary"
                   required
                 />
@@ -240,10 +251,12 @@ const Signup = () => {
               </div>
             </div>
 
+            {captcha.widget}
+
             <Button
               type="submit"
               className="w-full h-11 bg-cta text-cta-foreground hover:bg-cta/90 font-semibold gap-2"
-              disabled={isLoading}
+              disabled={isLoading || !captcha.ready}
             >
               {isLoading ? "Creating account…" : "Create Account"}
               {!isLoading && <ArrowRight className="h-4 w-4" />}

@@ -26,7 +26,7 @@ export const MINOR_AGE = 18;
  * this whenever LAST_UPDATED in src/pages/legal/LegalLayout.tsx changes, so
  * existing records still say what was actually agreed.
  */
-export const POLICY_VERSION = "2026-12-20";
+export const POLICY_VERSION = "2026-12-25";
 
 /**
  * Whole years old on a given date.
@@ -68,6 +68,20 @@ export function dateOfBirthIssue(dateOfBirth, asOf = new Date()) {
   if (age < 0) return "Date of birth cannot be in the future.";
   if (age > 120) return "Enter a valid date of birth.";
   return null;
+}
+
+/**
+ * Whether two addresses reach the same inbox: case, "+tags", and Gmail's
+ * ignored dots. Stops a student naming their own inbox as their guardian's.
+ */
+export function sameInbox(a, b) {
+  const norm = (value) => {
+    const [local = "", domain = ""] = String(value ?? "").trim().toLowerCase().split("@");
+    const gmail = domain === "gmail.com" || domain === "googlemail.com";
+    const base = local.split("+")[0];
+    return `${gmail ? base.replace(/\./g, "") : base}@${gmail ? "gmail.com" : domain}`;
+  };
+  return !!a && !!b && norm(a) === norm(b);
 }
 
 const guardianSchema = z.object({

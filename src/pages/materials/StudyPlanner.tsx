@@ -448,7 +448,7 @@ Limit the response to match the number of days (${daysDiff} days), max 14 entrie
                     <div className="mt-4 pt-3 border-t border-border flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
                       <Link
                         to={`/lessons/${activePlan.topic_id}`}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary/80 bg-primary/10 hover:bg-primary/20 px-3 py-1.5 rounded-lg transition-all"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/20 px-3 py-1.5 rounded-lg transition-all"
                       >
                         <BookOpen className="h-3.5 w-3.5" /> Study Day Lesson
                       </Link>
@@ -456,7 +456,7 @@ Limit the response to match the number of days (${daysDiff} days), max 14 entrie
                         <Link
                           to="/materials/flashcards"
                           state={{ preselectedMaterial: { id: activePlan.material_id, file_name: activePlan.file_name } }}
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-cta hover:text-cta/80 bg-cta/10 hover:bg-cta/20 px-3 py-1.5 rounded-lg transition-all"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-cta bg-cta/10 hover:bg-cta/20 px-3 py-1.5 rounded-lg transition-all"
                         >
                           <BrainCircuit className="h-3.5 w-3.5" /> Review Flashcards
                         </Link>

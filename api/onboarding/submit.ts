@@ -12,10 +12,12 @@
  * from the body — accepting a user id from the payload would let any caller
  * overwrite another student's profile.
  */
+import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { requireAuth } from "../_verifyToken.js";
 import { validateSubmission, FLOW_TYPES } from "../_onboardingSchemas.js";
-import { validateConsentBlock, POLICY_VERSION } from "../_guardianConsent.js";
+import { validateConsentBlock, sameInbox, POLICY_VERSION } from "../_guardianConsent.js";
+import { sendGuardianEmail } from "../_guardianEmail.js";
 
 /**
  * Database client for the write.
@@ -92,6 +94,13 @@ export default async function handler(req: any, res: any) {
     });
   }
 
+  if (consent.data?.guardian && sameInbox(consent.data.guardian.guardianEmail, caller.email)) {
+    return res.status(422).json({
+      error: "Enter your parent or guardian's own email, not yours.",
+      issues: [{ path: "guardian.guardianEmail", message: "Enter your parent or guardian's own email, not yours." }],
+    });
+  }
+
   // Validate the flow BEFORE saving, as required: a payload whose declared flow
   // does not match its shape is rejected rather than half-written.
   const result = validateSubmission(flowType, { ...answers, flowType });
@@ -111,6 +120,24 @@ export default async function handler(req: any, res: any) {
         error: "We can't record guardian consent right now. Please try again later.",
       });
     }
+
+    // Submitting again must not undo what the guardian record already says, for
+    // example by sending an adult date of birth after a guardian declined.
+    const { data: existing, error: existingError } = await db
+      .from("guardian_consents")
+      .select("guardian_email, student_date_of_birth, verified_at, withdrawn_at")
+      .eq("user_id", caller.uid)
+      .maybeSingle();
+    if (existingError) throw existingError;
+    if (existing?.withdrawn_at) {
+      return res.status(403).json({ error: "Your parent or guardian did not give permission for this account." });
+    }
+    if (existing && existing.student_date_of_birth !== consent.data?.dateOfBirth) {
+      return res.status(409).json({
+        error: "This date of birth is different from the one you gave before. Email support@studybudieai.com to correct it.",
+      });
+    }
+
     const validated = result.data as Record<string, unknown>;
 
     // Answers live in user_preferences.onboarding_payload as JSONB rather than
@@ -157,12 +184,9 @@ export default async function handler(req: any, res: any) {
     // consent record for themselves, only receive one written on their behalf
     // here after the server has agreed they need it.
     //
-    // verified_at is deliberately left NULL. What is stored is the student's
-    // DECLARATION that a guardian agreed, which is not the same as the guardian
-    // confirming it. The out-of-band confirmation step (emailing
-    // verification_token to guardian_email) is not implemented yet, and calling
-    // this "verified" would make the record claim more than it knows.
-    if (consent.data?.minor && consent.data.guardian) {
+    // verified_at stays NULL: this is the student's DECLARATION. Only the
+    // guardian, through the emailed link (api/guardian-consent.ts), sets it.
+    if (consent.data?.minor && consent.data.guardian && !existing?.verified_at) {
       const g = consent.data.guardian;
       const { error: consentError } = await db
         .from("guardian_consents")
@@ -173,11 +197,20 @@ export default async function handler(req: any, res: any) {
           guardian_relationship: g.guardianRelationship,
           student_date_of_birth: consent.data.dateOfBirth,
           policy_version: POLICY_VERSION,
+          // A link already sent to a different address must stop working.
+          ...(existing && !sameInbox(existing.guardian_email, g.guardianEmail)
+            ? { verification_token: randomUUID() }
+            : {}),
           declared_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         }, { onConflict: "user_id" });
       // Hard failure: a minor's record must not be left without its consent row.
       if (consentError) throw consentError;
+
+      // A failed email must not fail onboarding: the app shows a reminder with
+      // a "send again" button until the guardian confirms.
+      const sent = await sendGuardianEmail(db, caller.uid);
+      if (!sent.ok) console.error("[onboarding/submit] guardian email not sent:", sent.reason);
     }
 
     return res.status(200).json({

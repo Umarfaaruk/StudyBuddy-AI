@@ -88,8 +88,57 @@ export function dateOfBirthIssue(
   return null;
 }
 
+/** Whether two addresses reach the same inbox. Mirrors api/_guardianConsent.js. */
+export function sameInbox(a: string | null | undefined, b: string | null | undefined): boolean {
+  const norm = (value: string) => {
+    const [local = "", domain = ""] = value.trim().toLowerCase().split("@");
+    const gmail = domain === "gmail.com" || domain === "googlemail.com";
+    const base = local.split("+")[0];
+    return `${gmail ? base.replace(/\./g, "") : base}@${gmail ? "gmail.com" : domain}`;
+  };
+  return !!a && !!b && norm(a) === norm(b);
+}
+
+/**
+ * Days a student may use the app while the guardian has not confirmed yet.
+ * 0 locks the app until they confirm; null never locks, only reminds.
+ */
+export const CONSENT_GRACE_DAYS: number | null = 7;
+
+/** The columns of guardian_consents a student may read (migration 0026). */
+export interface ConsentRecord {
+  guardian_email: string;
+  student_date_of_birth: string;
+  verification_sent_at: string | null;
+  verified_at: string | null;
+  withdrawn_at: string | null;
+  created_at: string;
+}
+
+export type ConsentState =
+  | { status: "ok" }
+  | { status: "pending"; daysLeft: number | null }
+  | { status: "overdue" }
+  | { status: "declined" };
+
+export function consentState(
+  row: ConsentRecord | null | undefined,
+  now: Date = new Date(),
+  graceDays: number | null = CONSENT_GRACE_DAYS
+): ConsentState {
+  if (!row) return { status: "ok" };
+  if (row.withdrawn_at) return { status: "declined" };
+  // Once the student turns 18 their own agreement is enough.
+  if (row.verified_at || !isMinor(row.student_date_of_birth, now)) return { status: "ok" };
+  if (graceDays === null) return { status: "pending", daysLeft: null };
+  const msLeft = new Date(row.created_at).getTime() + graceDays * 86_400_000 - now.getTime();
+  return msLeft > 0
+    ? { status: "pending", daysLeft: Math.ceil(msLeft / 86_400_000) }
+    : { status: "overdue" };
+}
+
 /** Field-level problems with the guardian block, keyed for inline display. */
-export function guardianIssues(g: GuardianDetails): Record<string, string> {
+export function guardianIssues(g: GuardianDetails, studentEmail?: string | null): Record<string, string> {
   const issues: Record<string, string> = {};
   if (g.guardianName.trim().length < 2) {
     issues.guardianName = "Enter your parent or guardian's full name.";
@@ -98,6 +147,8 @@ export function guardianIssues(g: GuardianDetails): Record<string, string> {
   // over-strict client pattern rejects valid addresses.
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(g.guardianEmail.trim())) {
     issues.guardianEmail = "Enter a valid email address.";
+  } else if (sameInbox(g.guardianEmail, studentEmail)) {
+    issues.guardianEmail = "Enter your parent or guardian's own email, not yours.";
   }
   if (!g.guardianRelationship) {
     issues.guardianRelationship = "Select the relationship.";
@@ -113,9 +164,10 @@ export function guardianIssues(g: GuardianDetails): Record<string, string> {
 export function consentStepComplete(
   dateOfBirth: string,
   guardian: GuardianDetails,
-  asOf: string | Date = new Date()
+  asOf: string | Date = new Date(),
+  studentEmail?: string | null
 ): boolean {
   if (dateOfBirthIssue(dateOfBirth, asOf)) return false;
   if (!isMinor(dateOfBirth, asOf)) return true;
-  return Object.keys(guardianIssues(guardian)).length === 0;
+  return Object.keys(guardianIssues(guardian, studentEmail)).length === 0;
 }

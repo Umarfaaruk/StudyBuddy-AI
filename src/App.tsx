@@ -101,6 +101,7 @@ const MockTestSession = lazyWithReload(() => import("./pages/mock/MockTestSessio
 const MockTestResults = lazyWithReload(() => import("./pages/mock/MockTestResults"));
 const FreeTest = lazyWithReload(() => import("./pages/public/FreeTest"));
 const PublicLeaderboard = lazyWithReload(() => import("./pages/public/PublicLeaderboard"));
+const ParentConsent = lazyWithReload(() => import("./pages/public/ParentConsent"));
 const TopicPage = lazyWithReload(() => import("./pages/public/TopicPage"));
 
 /** Shared loading fallback shown while a route chunk downloads */
@@ -156,6 +157,8 @@ const App = () => (
               {/* Public growth surfaces (Phase 4). No auth: the whole point of a
                   lead magnet is that it works before anyone signs up. */}
               <Route path="/free-test" element={<ErrorBoundary><FreeTest /></ErrorBoundary>} />
+              {/* Opened by a parent or guardian from their email, with no account. */}
+              <Route path="/parent-consent" element={<ErrorBoundary><ParentConsent /></ErrorBoundary>} />
               <Route path="/most-improved" element={<ErrorBoundary><PublicLeaderboard /></ErrorBoundary>} />
               {/* SEO topic pages (Phase 4.7). Same URLs are prerendered to
                   static HTML by scripts/generate-seo.mjs; this is what a human

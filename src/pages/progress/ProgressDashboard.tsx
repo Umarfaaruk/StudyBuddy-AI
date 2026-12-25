@@ -225,7 +225,7 @@ const ProgressDashboard = () => {
           <Button
             variant="outline"
             size="sm"
-            className="gap-2 rounded-xl border-gray-200 text-gray-500 hover:border-[#29ABE2] hover:text-[#29ABE2]"
+            className="gap-2 rounded-xl border-gray-200 text-gray-500 hover:border-[#29ABE2] hover:text-primary"
             onClick={handleShare}
           >
             {copiedShare ? <Check className="h-4 w-4 text-green-500" /> : <Share2 className="h-4 w-4" />}
@@ -254,7 +254,7 @@ const ProgressDashboard = () => {
             <p className="text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-1">Retention</p>
             <div className="flex items-end gap-2">
               <span className="text-4xl font-extrabold text-gray-900">{retentionPct}%</span>
-              <span className="text-xs text-[#29ABE2] font-semibold pb-1.5">avg score</span>
+              <span className="text-xs text-primary font-semibold pb-1.5">avg score</span>
             </div>
             <div className="h-1.5 bg-gray-100 rounded-full mt-4 overflow-hidden">
               <div
@@ -425,7 +425,7 @@ const ProgressDashboard = () => {
         <div className="bg-white rounded-2xl p-6 shadow-[0_1px_3px_rgba(0,0,0,0.04)] border border-gray-100 flex flex-col">
           <div className="flex items-center gap-2 mb-4">
             <div className="h-8 w-8 rounded-xl bg-[#29ABE2]/10 flex items-center justify-center">
-              <Lightbulb className="h-4 w-4 text-[#29ABE2]" />
+              <Lightbulb className="h-4 w-4 text-primary" />
             </div>
             <h3 className="font-bold text-gray-900">AI Smart Insights</h3>
           </div>
@@ -433,7 +433,7 @@ const ProgressDashboard = () => {
             {todayMinutes > 0 || sessionCount > 0 ? (
               <>
                 <div className="bg-gray-50 rounded-xl px-4 py-3">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#29ABE2] mb-1">Productivity</p>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Productivity</p>
                   <p className="text-xs text-gray-600 leading-relaxed">
                     {todayMinutes >= 30
                       ? "Great focus today! You've studied for over 30 minutes. Keep up the momentum!"
@@ -443,7 +443,7 @@ const ProgressDashboard = () => {
                   </p>
                 </div>
                 <div className="bg-gray-50 rounded-xl px-4 py-3">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#29ABE2] mb-1">Consistency</p>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Consistency</p>
                   <p className="text-xs text-gray-600 leading-relaxed">
                     {currentStreak >= 7
                       ? `🔥 Amazing ${currentStreak}-day streak! You're building a powerful learning habit.`
@@ -454,7 +454,7 @@ const ProgressDashboard = () => {
                 </div>
                 {weekChange !== 0 && (
                   <div className="bg-gray-50 rounded-xl px-4 py-3">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#29ABE2] mb-1">Trend</p>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Trend</p>
                     <p className="text-xs text-gray-600 leading-relaxed">
                       {weekChange > 0
                         ? `📈 You studied ${weekChange}% more this week compared to last week. Excellent progress!`
@@ -512,7 +512,7 @@ const ProgressDashboard = () => {
       {/* ───── Performance Insights Section ───── */}
       <div className="space-y-4">
         <h3 className="font-bold text-gray-900 text-lg flex items-center gap-2">
-          <Lightbulb className="h-5 w-5 text-[#29ABE2]" /> Performance Insights
+          <Lightbulb className="h-5 w-5 text-primary" /> Performance Insights
         </h3>
         
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -557,9 +557,9 @@ const ProgressDashboard = () => {
           </div>
 
           {/* Improving Trajectory Card */}
-          <div className="bg-[#29ABE2]/60 border border-[#29ABE2] rounded-2xl p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
-            <div className="flex items-center gap-2 text-[#29ABE2] font-semibold mb-3">
-              <TrendingUp className="h-4.5 w-4.5 text-[#29ABE2]" />
+          <div className="bg-primary/10 border border-primary/30 rounded-2xl p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+            <div className="flex items-center gap-2 text-primary font-semibold mb-3">
+              <TrendingUp className="h-4.5 w-4.5 text-primary" />
               <span>On the Rise (Trend &gt; 10%)</span>
             </div>
             {improvingTopics.length > 0 ? (
@@ -567,7 +567,7 @@ const ProgressDashboard = () => {
                 {improvingTopics.map((s: any) => (
                   <div key={s.subject} className="flex justify-between items-center bg-white px-3 py-2 rounded-xl border border-[#29ABE2]/50 shadow-sm">
                     <span className="text-sm font-medium text-gray-700">{s.subject}</span>
-                    <span className="text-xs font-semibold text-[#29ABE2] flex items-center gap-0.5">
+                    <span className="text-xs font-semibold text-primary flex items-center gap-0.5">
                       <ArrowUpRight className="h-3 w-3" /> +{Math.round(s.trend)}%
                     </span>
                   </div>
@@ -582,7 +582,7 @@ const ProgressDashboard = () => {
         {/* AI Recommendations */}
         <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-3">
           <div className="flex items-center gap-2 text-sm font-bold text-gray-900">
-            <Sparkles className="h-4 w-4 text-[#29ABE2]" />
+            <Sparkles className="h-4 w-4 text-primary" />
             <span>AI Study Advisor Recommendations</span>
           </div>
           <div className="grid sm:grid-cols-2 gap-3">
@@ -611,7 +611,7 @@ const ProgressDashboard = () => {
       {/* ───── Subject Progress (Expandable Cards with Mini-Charts) ───── */}
       <div className="space-y-4">
         <h3 className="font-bold text-gray-900 text-lg flex items-center gap-2">
-          <BarChart3 className="h-5 w-5 text-[#29ABE2]" /> Subject-wise Progress
+          <BarChart3 className="h-5 w-5 text-primary" /> Subject-wise Progress
         </h3>
         
         {subjectProgress.length > 0 ? (
@@ -833,7 +833,7 @@ const ProgressDashboard = () => {
                         {dayDetails.lessons.length > 0 && (
                           <div className="space-y-1.5">
                             <div className="flex items-center gap-1.5 text-xs font-semibold text-gray-900">
-                              <BookOpen className="h-3.5 w-3.5 text-[#29ABE2]" /> Lessons Completed
+                              <BookOpen className="h-3.5 w-3.5 text-primary" /> Lessons Completed
                             </div>
                             {dayDetails.lessons.map((lessonId: string, i: number) => (
                               <div key={i} className="text-xs text-gray-500 pl-5">• Lesson: {lessonId}</div>
@@ -843,7 +843,7 @@ const ProgressDashboard = () => {
                         {dayDetails.quizzes.length > 0 && (
                           <div className="space-y-1.5">
                             <div className="flex items-center gap-1.5 text-xs font-semibold text-gray-900">
-                              <Gamepad2 className="h-3.5 w-3.5 text-[#29ABE2]" /> Quizzes Taken
+                              <Gamepad2 className="h-3.5 w-3.5 text-primary" /> Quizzes Taken
                             </div>
                             {dayDetails.quizzes.map((q: any, i: number) => (
                               <div key={i} className="text-xs text-gray-500 pl-5">
@@ -855,7 +855,7 @@ const ProgressDashboard = () => {
                         {dayDetails.doubts.length > 0 && (
                           <div className="space-y-1.5">
                             <div className="flex items-center gap-1.5 text-xs font-semibold text-gray-900">
-                              <MessageCircleQuestion className="h-3.5 w-3.5 text-[#29ABE2]" /> Doubts Asked
+                              <MessageCircleQuestion className="h-3.5 w-3.5 text-primary" /> Doubts Asked
                             </div>
                             {dayDetails.doubts.map((d: string, i: number) => (
                               <div key={i} className="text-xs text-gray-500 pl-5 truncate">• {d}</div>
