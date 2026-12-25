@@ -9,7 +9,6 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import AdminRoute from "@/components/AdminRoute";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import ScrollToHash from "@/components/ScrollToHash";
-import CursorGlow from "@/components/motion/CursorGlow";
 import UpgradeProvider from "@/components/UpgradeProvider";
 import AppLayout from "./components/layout/AppLayout";
 
@@ -132,7 +131,6 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Sonner />
-      <CursorGlow />
       <BrowserRouter>
         {/* Inside the router so it can read the location; renders nothing. */}
         <ScrollToHash />
