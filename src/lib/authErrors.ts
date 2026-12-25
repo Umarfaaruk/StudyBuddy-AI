@@ -65,6 +65,8 @@ export function getReadableAuthError(error: unknown, flow: AuthFlow = "login"): 
 
   const m = msg.toLowerCase();
 
+  if (m.includes("should be different from the old password"))
+    return "Choose a password you have not used on this account before.";
   if (m.includes("captcha"))
     return "The security check did not pass. Refresh the page and try again.";
   // Set by api/guardian-consent.ts when a guardian declines or withdraws.

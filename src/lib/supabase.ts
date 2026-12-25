@@ -1,3 +1,5 @@
+// Must stay above createClient: it reads the URL hash that the client clears.
+import "@/lib/passwordRecovery";
 import { createClient } from "@supabase/supabase-js";
 
 /**

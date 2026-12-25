@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 // FIX Bug 20: clear the study-session retry queue on sign out so one user's
 // unsaved sessions are never flushed under another user's id on a shared browser.
 import { RETRY_QUEUE_KEY } from "@/lib/studySession";
+import { RESET_PATH } from "@/lib/passwordRecovery";
 import { redeemPendingAttribution } from "@/lib/referrals";
 
 import { SITE_ORIGIN as CONFIGURED_ORIGIN } from "@/lib/canonicalDomain";
@@ -190,7 +191,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const sendPasswordReset = useCallback(async (email: string, captchaToken?: string): Promise<AuthResult> => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${AUTH_ORIGIN}/login`,
+      redirectTo: `${AUTH_ORIGIN}${RESET_PATH}`,
       captchaToken,
     });
     return { error: error ?? null };

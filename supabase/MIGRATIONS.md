@@ -96,11 +96,12 @@ functions the app calls.
 those lookup functions was live. Replaying from scratch needs the same order,
 or friend names and friend search go blank.
 
-### 0026: guardian consent confirmed by email  ·  NOT APPLIED
+### 0026: guardian consent confirmed by email  ·  APPLIED 2026-12-25 (Mumbai)
 
 `0026_guardian_consent_email_verification.sql` hides the emailed token from
 students (their own-row policy exposed it), makes the table read-only for them,
-and adds a send counter. Apply it before the matching app code goes live.
+and adds a send counter. It went in before the matching app
+code; replaying from scratch needs the same order.
 
 ### 0018 — NEET shipped with zero questions  ·  APPLIED 2026-10-27 (Mumbai)
 
