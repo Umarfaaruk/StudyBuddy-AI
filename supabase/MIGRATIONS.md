@@ -71,9 +71,9 @@ current state, but reading one in isolation can mislead:
 
 ## Not yet applied
 
-### 0023 and 0024: admin self-promotion, other students' profiles
+### 0024: other students' profiles (0023 is APPLIED 2026-12-25, Mumbai)
 
-`0023_close_admin_and_storage_gaps.sql` can go in at any time. It stops a
+`0023_close_admin_and_storage_gaps.sql` is live on Mumbai. It stops a
 student from setting `profiles.role = 'admin'` on their own row, adds the
 missing storage policies on Mumbai, makes issue screenshots private, and adds
 the lookup and rate-limit functions the app calls.
