@@ -64,6 +64,8 @@ export interface PublicQuestion {
   is_pyq: boolean;
   pyq_year: number | null;
   pyq_session: string | null;
+  /** For a previous year question, the link to the official paper. */
+  source?: string | null;
   tags: string[];
 }
 

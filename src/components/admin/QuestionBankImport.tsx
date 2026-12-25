@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import { Upload, CheckCircle2, AlertTriangle, Database } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/supabase";
-import { useExamTracks, useSyllabusNodes, type Difficulty } from "@/lib/examTracks";
+import { useExamTracks, useSyllabusNodes } from "@/lib/examTracks";
+import { validateImport } from "@/lib/questionImport";
 import { useAuth } from "@/contexts/AuthContext";
 
 /**
@@ -25,29 +26,6 @@ import { useAuth } from "@/contexts/AuthContext";
  *   • Every row is stamped with the same `import_batch`, so one bad file can be
  *     found and deleted as a unit.
  */
-
-interface ImportRow {
-  question_text: string;
-  syllabus_code?: string;
-  question_type?: string;
-  options?: { id: string; text: string }[];
-  correct_answer?: string;
-  explanation?: string;
-  difficulty?: Difficulty;
-  is_pyq?: boolean;
-  pyq_year?: number;
-  pyq_session?: string;
-  source?: string;
-  tags?: string[];
-}
-
-interface ValidationResult {
-  valid: ImportRow[];
-  errors: { row: number; message: string }[];
-}
-
-const VALID_TYPES = ["mcq", "multi_correct", "numerical", "assertion_reason"];
-const VALID_DIFFICULTY = ["easy", "medium", "hard"];
 
 const SAMPLE = `[
   {
@@ -99,55 +77,10 @@ const QuestionBankImport = () => {
     enabled: !!trackId,
   });
 
-  const validation: ValidationResult | null = useMemo(() => {
-    if (!raw.trim()) return null;
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(raw);
-    } catch (e) {
-      return { valid: [], errors: [{ row: 0, message: `Invalid JSON: ${(e as Error).message}` }] };
-    }
-    if (!Array.isArray(parsed)) {
-      return { valid: [], errors: [{ row: 0, message: "Top level must be an array of question objects." }] };
-    }
-
-    const valid: ImportRow[] = [];
-    const errors: ValidationResult["errors"] = [];
-
-    parsed.forEach((r, i) => {
-      const row = r as ImportRow;
-      const n = i + 1;
-      if (!row?.question_text?.trim()) {
-        errors.push({ row: n, message: "question_text is required" });
-        return;
-      }
-      if (row.syllabus_code && !codeToId.has(row.syllabus_code)) {
-        errors.push({ row: n, message: `unknown syllabus_code "${row.syllabus_code}"` });
-        return;
-      }
-      if (row.question_type && !VALID_TYPES.includes(row.question_type)) {
-        errors.push({ row: n, message: `question_type must be one of ${VALID_TYPES.join(", ")}` });
-        return;
-      }
-      if (row.difficulty && !VALID_DIFFICULTY.includes(row.difficulty)) {
-        errors.push({ row: n, message: `difficulty must be easy | medium | hard` });
-        return;
-      }
-      const type = row.question_type ?? "mcq";
-      if ((type === "mcq" || type === "multi_correct") && (!row.options || row.options.length < 2)) {
-        errors.push({ row: n, message: `${type} needs at least 2 options` });
-        return;
-      }
-      // A question with no answer can never be graded, so it is not importable.
-      if (!row.correct_answer?.toString().trim()) {
-        errors.push({ row: n, message: "correct_answer is required" });
-        return;
-      }
-      valid.push(row);
-    });
-
-    return { valid, errors };
-  }, [raw, codeToId]);
+  const validation = useMemo(
+    () => (raw.trim() ? validateImport(raw, codeToId) : null),
+    [raw, codeToId]
+  );
 
   const handleImport = async () => {
     if (!trackId || !validation) return;
@@ -281,7 +214,9 @@ const QuestionBankImport = () => {
         <p className="text-xs text-gray-500">
           <code>syllabus_code</code> must match a chapter code for the selected track
           (e.g. <code>jee-phy-kinematics</code>). Rows without one import unlinked
-          and can be tagged later.
+          and can be tagged later. A previous year question
+          (<code>is_pyq</code>) also needs <code>pyq_year</code> and the official
+          paper's link in <code>source</code>.
         </p>
       </div>
 

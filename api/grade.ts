@@ -21,6 +21,7 @@
  * values they are not allowed to set themselves (is_correct above all).
  * `userId` therefore comes from the verified token, NEVER from the body.
  */
+import { isAnswerCorrect } from "./_answerMatch.js";
 import { createClient } from "@supabase/supabase-js";
 import { requireAuth } from "./_verifyToken.js";
 // Explicit .js extension and a sibling module: package.json is "type": "module",
@@ -57,41 +58,6 @@ function getDb() {
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-}
-
-/**
- * Compare a submitted answer with the key.
- * Case- and whitespace-insensitive; numerical answers compare within a small
- * relative tolerance so "9.8" and "9.80" both pass.
- */
-function isAnswerCorrect(
-  submitted: string | null,
-  correct: string | null,
-  questionType: string
-): boolean {
-  if (submitted == null || correct == null) return false;
-  const a = submitted.trim().toLowerCase();
-  const b = correct.trim().toLowerCase();
-  if (!a) return false;
-
-  if (questionType === "numerical") {
-    const na = Number(a);
-    const nb = Number(b);
-    if (Number.isFinite(na) && Number.isFinite(nb)) {
-      const tolerance = Math.max(Math.abs(nb) * 0.01, 1e-6);
-      return Math.abs(na - nb) <= tolerance;
-    }
-    return a === b;
-  }
-
-  if (questionType === "multi_correct") {
-    // Order must not matter: "a,c" and "c,a" are the same selection.
-    const norm = (s: string) =>
-      s.split(/[,\s]+/).filter(Boolean).sort().join(",");
-    return norm(a) === norm(b);
-  }
-
-  return a === b;
 }
 
 export default async function handler(req: any, res: any) {

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Loader2, History, ExternalLink, Target } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { retrieveExamContext } from "@/lib/examRetrieval";
+import { pyqLabel } from "@/lib/pyq";
 import { officialPapersLink, type PlanDayView } from "@/lib/planDay";
 
 /**
@@ -60,8 +61,7 @@ async function fetchDayQuestions(
 }
 
 function originLabel(q: DayQuestion): string {
-  if (!q.is_pyq) return "Practice";
-  return `PYQ ${q.pyq_year ?? ""}${q.pyq_session ? ` · ${q.pyq_session}` : ""}`.trim();
+  return q.is_pyq ? pyqLabel(q) : "Practice";
 }
 
 export default function PlanDayDetail({
