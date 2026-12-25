@@ -80,14 +80,14 @@ export async function redeemPendingAttribution(userId: string): Promise<void> {
 
   try {
     if (pending.referralCode) {
-      const { data: referrer } = await supabase
-        .from("profiles").select("id").eq("referral_code", pending.referralCode).maybeSingle();
+      const { data: referrerId } = await supabase
+        .rpc("find_referrer", { p_code: pending.referralCode });
 
       // Self-referral is also blocked by a CHECK constraint; caught here first
       // so it fails quietly rather than as a database error.
-      if (referrer?.id && referrer.id !== userId) {
+      if (referrerId && referrerId !== userId) {
         await supabase.from("referrals").insert({
-          referrer_user_id: referrer.id,
+          referrer_user_id: referrerId,
           referred_user_id: userId,
           referral_code: pending.referralCode,
           status: "pending",

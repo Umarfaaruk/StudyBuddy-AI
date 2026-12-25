@@ -56,11 +56,13 @@ export function renderBootFailure(error: unknown, hint?: string): void {
             message
           )}</pre>
           <button
-            onclick="window.location.reload()"
+            id="boot-reload"
             style="background:#6366f1;color:#fff;border:0;border-radius:8px;padding:10px 20px;font-size:14px;font-weight:600;cursor:pointer"
           >Reload page</button>
         </div>
       </div>`;
+    // Not an inline onclick: the Content-Security-Policy blocks those.
+    document.getElementById("boot-reload")?.addEventListener("click", () => window.location.reload());
   } catch {
     root.textContent = `StudyBudieai couldn't start: ${message}`;
   }

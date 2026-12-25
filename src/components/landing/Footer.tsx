@@ -11,11 +11,6 @@ import BrandMark from "@/components/BrandMark";
 // link anywhere in the app, despite /about and /most-improved being prerendered
 // into sitemap.xml. They were reachable only by typing the URL, and
 // /most-improved is the social-proof page.
-//
-// NOTE: /privacy and /terms are still listed below and BOTH 404 - the routes
-// were never created. They are deliberately left in place rather than silently
-// deleted, because removing a privacy policy link is a legal decision, not a
-// tidy-up. Either add the pages or drop these two entries.
 const footerLinks: Record<string, { label: string; to: string }[]> = {
   Prepare: [
     { label: "Free diagnostic test", to: "/free-test" },
@@ -38,6 +33,7 @@ const footerLinks: Record<string, { label: string; to: string }[]> = {
   Legal: [
     { label: "Privacy Policy", to: "/privacy" },
     { label: "Terms of Service", to: "/terms" },
+    { label: "Refund Policy", to: "/refunds" },
   ],
 };
 
@@ -92,8 +88,9 @@ const Footer = () => (
       </div>
 
       <div className="border-t border-white/[0.06] mt-12 pt-8 text-center">
-        <p className="text-xs text-slate-500">
-          © 2026 StudyBudieai. All rights reserved.
+        <p className="text-xs text-slate-400">
+          © 2026 StudyBudieai. All rights reserved. Contact:{" "}
+          <a href="mailto:support@studybudieai.com" className="underline hover:text-white">support@studybudieai.com</a>
         </p>
       </div>
     </div>

@@ -18,7 +18,8 @@ function bearer(req) {
   return header.startsWith("Bearer ") ? header.slice(7).trim() : "";
 }
 
-function clientFor(req) {
+/** Supabase client acting as the calling student (null if that is not possible). */
+export function clientFor(req) {
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
   const anon = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY;
   const token = bearer(req);

@@ -8,7 +8,8 @@ import { createClient } from "@supabase/supabase-js";
  * removes all of their rows (profiles, xp_logs, sessions, quizzes, materials,
  * doubts, social graph, etc.) in one transaction — no manual per-table cleanup.
  *
- * Then it best-effort removes the user's avatar from Storage.
+ * Then it best-effort removes the user's avatar and issue screenshots from
+ * Storage.
  *
  * Requires SUPABASE_URL plus the service-role secret, which bypasses RLS and
  * can manage auth users. That secret is named SUPABASE_SERVICE_ROLE_KEY when
@@ -77,14 +78,17 @@ export default async function handler(req: any, res: any) {
       return res.status(500).json({ error: "Could not delete that user. Please try again." });
     }
 
-    // ── Best-effort Storage cleanup (avatar) ──────────────────
-    try {
-      await sb.storage.from("avatars").remove([`${uid}/profile.jpg`]);
-    } catch (err: any) {
-      failures.push(`storage: ${err?.message}`);
+    // ── Best-effort Storage cleanup ───────────────────────────
+    // storage-js returns { error } rather than throwing, so check it.
+    for (const bucket of ["avatars", "complaints"]) {
+      const { data: files, error: listErr } = await sb.storage.from(bucket).list(uid, { limit: 1000 });
+      if (listErr) { failures.push(`storage ${bucket}: ${listErr.message}`); continue; }
+      if (!files?.length) continue;
+      const { error: rmErr } = await sb.storage.from(bucket).remove(files.map((f) => `${uid}/${f.name}`));
+      if (rmErr) failures.push(`storage ${bucket}: ${rmErr.message}`);
     }
 
-    console.log(`[admin-delete-user] uid=${uid} deleted (cascade) failures=${failures.length}`);
+    console.log(`[admin-delete-user] uid=${uid} deleted by admin=${callerUid} (cascade) failures=${failures.length}`);
 
     return res.status(200).json({
       success: true,

@@ -1,5 +1,6 @@
 import { YoutubeTranscript } from "youtube-transcript";
 import { requireAuth } from "./_verifyToken.js";
+import { allowForUser } from "./_rateLimit.js";
 import {
   BLOCKED_VIDEO_MESSAGE,
   buildVideoClassifierMessages,
@@ -486,12 +487,14 @@ export default async function handler(req: any, res: any) {
   const { v: videoId } = req.query;
 
   // Validate video ID
-  if (!videoId || typeof videoId !== "string" || videoId.length < 8) {
+  if (!videoId || typeof videoId !== "string" || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) {
     return res.status(400).json({
       error: "Valid YouTube video ID required",
       example: "?v=dQw4w9WgXcQ",
     });
   }
+
+  if (!(await allowForUser(req, res, "youtube"))) return;
 
   try {
     let apiKey: string;

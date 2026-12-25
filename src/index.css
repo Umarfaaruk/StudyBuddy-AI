@@ -40,7 +40,7 @@
     --secondary-foreground: 198 76% 52%;
 
     --muted: 220 14% 96%;
-    --muted-foreground: 215 20% 47%; /* #94A3B8 meta text */
+    --muted-foreground: 215 20% 42%; /* meta text; 4.5:1 on --background */
 
     --accent: 215 25% 34%;           /* #475569 Slate Deep – body text, icons */
     --accent-foreground: 0 0% 100%;

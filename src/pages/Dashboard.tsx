@@ -1,3 +1,4 @@
+import { ComplaintScreenshot } from "@/components/ComplaintScreenshot";
 import { Link } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
@@ -572,12 +573,14 @@ const Dashboard = () => {
                {activeDetailComplaint.screenshot && (
                  <div>
                    <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">Attached Screenshot</h4>
-                   <a href={activeDetailComplaint.screenshot} target="_blank" rel="noreferrer" className="block relative group overflow-hidden rounded-xl border border-white/10 max-h-60 bg-black/45">
-                     <img src={activeDetailComplaint.screenshot} alt="Screenshot" className="w-full object-contain max-h-60 transition-transform duration-300 group-hover:scale-[1.02]" />
+                   <ComplaintScreenshot path={activeDetailComplaint.screenshot}>{(url) => (
+                   <a href={url} target="_blank" rel="noreferrer" className="block relative group overflow-hidden rounded-xl border border-white/10 max-h-60 bg-black/45">
+                     <img src={url} alt="Screenshot" className="w-full object-contain max-h-60 transition-transform duration-300 group-hover:scale-[1.02]" />
                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-xs font-semibold text-white">
                        Click to open in new tab
                      </div>
                    </a>
+                   )}</ComplaintScreenshot>
                  </div>
                )}
  

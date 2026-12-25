@@ -201,6 +201,7 @@ const FeedbackEnforcer = () => {
                   key={star}
                   type="button"
                   className="p-1 transition-transform hover:scale-110"
+                  aria-label={`${star} star${star > 1 ? "s" : ""}`}
                   onMouseEnter={() => setHoveredStar(star)}
                   onMouseLeave={() => setHoveredStar(null)}
                   onClick={() => setRating(star)}

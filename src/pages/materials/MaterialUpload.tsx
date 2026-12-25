@@ -5,6 +5,7 @@ import { Upload, FileText, ArrowRight, Loader2, Search, FolderOpen, Sparkles, La
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { loadPdfjs } from "@/lib/pdfWorker";
 import { supabase } from "@/lib/supabase";
 import { must } from "@/lib/dbWrite";
 import { aiComplete } from "@/lib/aiService";
@@ -20,22 +21,10 @@ import DigitalLibrary from "@/components/library/DigitalLibrary";
 
 /**
  * Extract text from a PDF file using pdfjs-dist.
- * Loads the worker from CDN to avoid bundling issues.
  */
 async function extractTextFromPDF(file: File): Promise<string> {
-  let blobUrl = "";
   try {
-    const pdfjsLib = await import("pdfjs-dist");
-
-    // Load worker via blob to bypass browser CORS restrictions for web workers
-    const workerUrl = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
-    if (import.meta.env.DEV) console.log(`[PDF] Fetching worker from ${workerUrl}`);
-    const response = await fetch(workerUrl);
-    if (!response.ok) throw new Error(`Failed to fetch PDF worker from CDN: ${response.statusText}`);
-    const blob = await response.blob();
-    blobUrl = URL.createObjectURL(blob);
-    
-    pdfjsLib.GlobalWorkerOptions.workerSrc = blobUrl;
+    const pdfjsLib = await loadPdfjs();
 
     const arrayBuffer = await file.arrayBuffer();
     const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
@@ -81,10 +70,6 @@ async function extractTextFromPDF(file: File): Promise<string> {
     return `[PDF Document: ${file.name}] Unable to extract text. ` +
       `Please ensure the PDF is not password-protected. ` +
       `The AI tutor can still help with general questions.`;
-  } finally {
-    if (blobUrl) {
-      URL.revokeObjectURL(blobUrl);
-    }
   }
 }
 
@@ -636,10 +621,10 @@ const MaterialUpload = () => {
         <div className="flex items-center gap-3">
           <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wider">Recent Materials</h2>
           <div className="flex items-center gap-1 bg-gray-100 rounded-lg p-0.5">
-            <button onClick={() => setViewMode("grid")} className={`p-1.5 rounded-md transition-all ${viewMode === "grid" ? "bg-white shadow-sm text-gray-900" : "text-gray-400 hover:text-gray-600"}`}>
+            <button aria-label="Grid view" onClick={() => setViewMode("grid")} className={`p-1.5 rounded-md transition-all ${viewMode === "grid" ? "bg-white shadow-sm text-gray-900" : "text-gray-400 hover:text-gray-600"}`}>
               <LayoutGrid className="h-3.5 w-3.5" />
             </button>
-            <button onClick={() => setViewMode("list")} className={`p-1.5 rounded-md transition-all ${viewMode === "list" ? "bg-white shadow-sm text-gray-900" : "text-gray-400 hover:text-gray-600"}`}>
+            <button aria-label="List view" onClick={() => setViewMode("list")} className={`p-1.5 rounded-md transition-all ${viewMode === "list" ? "bg-white shadow-sm text-gray-900" : "text-gray-400 hover:text-gray-600"}`}>
               <List className="h-3.5 w-3.5" />
             </button>
           </div>

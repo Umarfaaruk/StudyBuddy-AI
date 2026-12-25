@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
+import { getStudentCards, searchStudents } from "@/lib/students";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -29,18 +30,12 @@ const ProfileModal = ({
   const { data, isLoading } = useQuery({
     queryKey: ["profile-modal", uid],
     queryFn: async () => {
-      const [pRes, sRes] = await Promise.all([
-        supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
-        supabase.from("user_streaks").select("*").eq("user_id", uid).maybeSingle(),
-      ]);
-      return {
-        profile: (pRes.data as any) ?? null,
-        streak: (sRes.data as any) ?? null,
-      };
+      const [card] = await getStudentCards([uid]);
+      return card ?? null;
     },
   });
 
-  const name = data?.profile?.full_name || "Student";
+  const name = data?.full_name || "Student";
   const initials = name.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase();
   const fs = friendStatusFor(friendRecords, currentUid, uid);
 
@@ -65,14 +60,13 @@ const ProfileModal = ({
           ) : (
             <>
               <h3 className="text-center text-lg font-bold text-gray-900 mt-6">{name}</h3>
-              {data?.profile?.email && <p className="text-center text-xs text-gray-400 truncate">{data.profile.email}</p>}
               <div className="grid grid-cols-2 gap-3 mt-5">
                 <div className="bg-gray-50 rounded-xl p-3 text-center">
-                  <div className="flex items-center justify-center gap-1 text-[#29ABE2]"><Zap className="h-4 w-4" /><span className="text-lg font-extrabold">{(data?.profile?.total_xp ?? 0).toLocaleString()}</span></div>
+                  <div className="flex items-center justify-center gap-1 text-[#29ABE2]"><Zap className="h-4 w-4" /><span className="text-lg font-extrabold">{(data?.total_xp ?? 0).toLocaleString()}</span></div>
                   <p className="text-[10px] text-gray-400 uppercase tracking-wide mt-0.5">Total XP</p>
                 </div>
                 <div className="bg-gray-50 rounded-xl p-3 text-center">
-                  <div className="flex items-center justify-center gap-1 text-orange-500"><Flame className="h-4 w-4" /><span className="text-lg font-extrabold">{data?.streak?.current_streak ?? 0}</span></div>
+                  <div className="flex items-center justify-center gap-1 text-orange-500"><Flame className="h-4 w-4" /><span className="text-lg font-extrabold">{data?.current_streak ?? 0}</span></div>
                   <p className="text-[10px] text-gray-400 uppercase tracking-wide mt-0.5">Day streak</p>
                 </div>
               </div>
@@ -173,15 +167,7 @@ const Leaderboard = () => {
     if (!term || !user) { setSearchResults([]); return; }
     setSearching(true);
     try {
-      const [byName, byEmail] = await Promise.all([
-        supabase.from("profiles").select("id, full_name, email, avatar_url").ilike("full_name", `%${term}%`).limit(10),
-        supabase.from("profiles").select("id, full_name, email, avatar_url").ilike("email", `%${term.toLowerCase()}%`).limit(10),
-      ]);
-      const map = new Map<string, any>();
-      [...(byName.data ?? []), ...(byEmail.data ?? [])].forEach((d: any) => {
-        if (d.id !== user.uid) map.set(d.id, { uid: d.id, ...d });
-      });
-      setSearchResults([...map.values()]);
+      setSearchResults((await searchStudents(term)).map((d) => ({ uid: d.id, ...d })));
     } catch {
       toast.error("Search failed — try a different term.");
     } finally {
@@ -227,12 +213,11 @@ const Leaderboard = () => {
       entries.sort((a, b) => b[1] - a[1]);
       const top = entries.slice(0, 20);
 
-      // Resolve names (profiles are public-read) — one `in` query, no chunking.
+      // Resolve names in one call.
       const uids = top.map(([uid]) => uid);
       const nameMap = new Map<string, string>();
       if (uids.length > 0) {
-        const { data: profs } = await supabase.from("profiles").select("id, full_name").in("id", uids);
-        (profs ?? []).forEach((p: any) => nameMap.set(p.id, p.full_name || "Student"));
+        (await getStudentCards(uids)).forEach((p) => nameMap.set(p.id, p.full_name || "Student"));
       }
 
       const users = top.map(([uid, xpVal], i) => {
@@ -364,7 +349,6 @@ const Leaderboard = () => {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-gray-900 truncate">{p.full_name || "Student"}</p>
-                    {p.email && <p className="text-[11px] text-gray-400 truncate">{p.email}</p>}
                   </div>
                   <button
                     onClick={() => setProfileUid(p.uid)}

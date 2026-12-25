@@ -17,6 +17,7 @@
  */
 
 import { requireAuth } from "./_verifyToken.js";
+import { allowForUser } from "./_rateLimit.js";
 import { consumeAiRequest, refundAiRequest } from "./_aiQuota.js";
 import { STUDY_ONLY_POLICY, STUDY_REFUSAL_MESSAGE, isEntertainmentAsk, isMaterialClassifierRequest } from "./_studyGuard.js";
 
@@ -240,6 +241,9 @@ export default async function handler(req: any, res: any) {
     if (!isClassifier && isEntertainmentAsk(messages)) {
       return sendStudyRefusal(res, requestedModel, stream);
     }
+
+    // ── Abuse limit (every plan, including Pro) ──────────────
+    if (!(await allowForUser(req, res, "ai"))) return;
 
     // ── Plan allowance (free tier: N AI requests per day) ───
     // Checked AFTER validation and the study-only gate, so a malformed or
