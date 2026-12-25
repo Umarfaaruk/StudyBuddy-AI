@@ -54,7 +54,7 @@ const AdminInsights = () => {
   if (loading) {
     return (
       <div className="min-h-[300px] flex items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-[#29ABE2]" />
+        <Loader2 className="h-6 w-6 animate-spin text-primary" />
       </div>
     );
   }
@@ -261,7 +261,7 @@ type M = ReturnType<typeof computeMetrics>;
 
 const Stat = ({ label, value, icon: Icon, sub, tone = "blue" }: { label: string; value: string | number; icon: any; sub?: string; tone?: string }) => {
   const tones: Record<string, string> = {
-    blue: "text-[#29ABE2] bg-[#29ABE2]/10", green: "text-emerald-500 bg-emerald-500/10",
+    blue: "text-primary bg-[#29ABE2]/10", green: "text-emerald-500 bg-emerald-500/10",
     amber: "text-amber-500 bg-amber-500/10", red: "text-red-500 bg-red-500/10",
     violet: "text-violet-500 bg-violet-500/10",
   };
@@ -280,7 +280,7 @@ const Stat = ({ label, value, icon: Icon, sub, tone = "blue" }: { label: string;
 const Panel = ({ title, children, icon: Icon }: { title: string; children: any; icon?: any }) => (
   <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
     <h3 className="text-sm font-bold text-gray-900 mb-4 flex items-center gap-2">
-      {Icon && <Icon className="h-4 w-4 text-[#29ABE2]" />} {title}
+      {Icon && <Icon className="h-4 w-4 text-primary" />} {title}
     </h3>
     {children}
   </div>
@@ -318,7 +318,7 @@ const Overview = ({ m }: { m: M }) => (
         <div className="grid grid-cols-3 gap-3 text-center">
           {[["Daily", m.dau], ["Weekly", m.wau], ["Monthly", m.mau]].map(([l, v]) => (
             <div key={l as string} className="bg-gray-50 rounded-xl py-4">
-              <div className="text-2xl font-extrabold text-[#29ABE2]">{v as number}</div>
+              <div className="text-2xl font-extrabold text-primary">{v as number}</div>
               <div className="text-[11px] text-gray-500 mt-1">{l as string}</div>
             </div>
           ))}
@@ -389,7 +389,7 @@ const Engagement = ({ m }: { m: M }) => (
       </Panel>
       <Panel title="Leaderboard Participation" icon={Trophy}>
         <div className="flex items-center gap-4">
-          <div className="text-4xl font-extrabold text-[#29ABE2]">{m.leaderboardParticipation}%</div>
+          <div className="text-4xl font-extrabold text-primary">{m.leaderboardParticipation}%</div>
           <p className="text-xs text-gray-500">Of all users who have earned XP and appear on the leaderboard.</p>
         </div>
       </Panel>

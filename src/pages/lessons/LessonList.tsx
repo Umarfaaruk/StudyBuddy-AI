@@ -460,7 +460,7 @@ ${condensedContent.substring(0, 15000)}`;
       {/* Inline Study Planner Panel */}
       {showPlanner && (
         <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 overflow-hidden animate-in slide-in-from-top-2 duration-300">
-          <Suspense fallback={<div className="p-8 flex justify-center"><Loader2 className="animate-spin h-6 w-6 text-[#29ABE2]" /></div>}>
+          <Suspense fallback={<div className="p-8 flex justify-center"><Loader2 className="animate-spin h-6 w-6 text-primary" /></div>}>
             <StudyPlanner />
           </Suspense>
         </div>
@@ -530,7 +530,7 @@ ${condensedContent.substring(0, 15000)}`;
                       </Link>
                       <Link
                         to={`/quiz`}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#29ABE2] hover:text-white hover:bg-[#29ABE2] bg-[#DBEAFE] px-3 py-1.5 rounded-xl transition-all"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-white hover:bg-[#29ABE2] bg-[#DBEAFE] px-3 py-1.5 rounded-xl transition-all"
                       >
                         <RotateCcw className="h-3 w-3" /> Retake Quiz
                       </Link>
@@ -644,13 +644,13 @@ ${condensedContent.substring(0, 15000)}`;
                   >
                     <div className="flex items-start gap-4 mb-4">
                       {/* Icon */}
-                      <div className="h-12 w-12 rounded-xl bg-[#DBEAFE] flex items-center justify-center flex-shrink-0 text-[#29ABE2]">
+                      <div className="h-12 w-12 rounded-xl bg-[#DBEAFE] flex items-center justify-center flex-shrink-0 text-primary">
                         {iconMap[t.subjectIcon] ?? <BookOpen className="h-6 w-6" />}
                       </div>
 
                       {/* Info */}
                       <div className="flex-1 min-w-0 pr-8">
-                        <div className="text-[10px] font-bold tracking-widest uppercase text-[#29ABE2] mb-1">
+                        <div className="text-[10px] font-bold tracking-widest uppercase text-primary mb-1">
                           {t.subjectName}
                         </div>
                         <h3 className="text-base font-semibold text-gray-900 leading-tight mb-1 line-clamp-2">{t.title}</h3>
@@ -664,7 +664,7 @@ ${condensedContent.substring(0, 15000)}`;
                     <div className="mt-auto pt-2">
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-xs font-medium text-gray-500">Progress</span>
-                        <span className={`text-xs font-bold ${t.pct === 100 ? "text-emerald-500" : "text-[#29ABE2]"}`}>
+                        <span className={`text-xs font-bold ${t.pct === 100 ? "text-emerald-500" : "text-primary"}`}>
                           {t.pct}%
                         </span>
                       </div>
@@ -684,7 +684,7 @@ ${condensedContent.substring(0, 15000)}`;
       {!isLoading && filtered.length === 0 && filter !== "Your Courses" && (
         <div className="bg-white rounded-2xl p-12 border border-gray-100 text-center shadow-sm">
           <div className="h-16 w-16 bg-[#DBEAFE] rounded-full flex items-center justify-center mx-auto mb-4">
-            <BookOpen className="h-8 w-8 text-[#29ABE2] opacity-50" />
+            <BookOpen className="h-8 w-8 text-primary opacity-50" />
           </div>
           <h3 className="text-lg font-semibold text-gray-900 mb-1">No topics found</h3>
           <p className="text-sm text-gray-500">Try adjusting your search or filter criteria.</p>
@@ -730,13 +730,13 @@ ${condensedContent.substring(0, 15000)}`;
             </Button>
           </div>
           {youtubeGenerating && (
-            <div className="mt-4 flex items-center gap-3 p-3 bg-[#29ABE2] border border-[#29ABE2] rounded-xl animate-in fade-in duration-300">
-              <div className="h-8 w-8 rounded-lg bg-[#29ABE2] flex items-center justify-center flex-shrink-0">
-                <Loader2 className="h-4 w-4 animate-spin text-[#29ABE2]" />
+            <div className="mt-4 flex items-center gap-3 p-3 bg-primary/10 border border-primary/30 rounded-xl animate-in fade-in duration-300">
+              <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <Loader2 className="h-4 w-4 animate-spin text-primary" />
               </div>
               <div>
-                <p className="text-xs font-semibold text-[#29ABE2]">AI is analyzing the video...</p>
-                <p className="text-[10px] text-[#29ABE2] mt-0.5">Fetching transcript → Summarizing content → Generating lessons</p>
+                <p className="text-xs font-semibold text-primary">AI is analyzing the video...</p>
+                <p className="text-[10px] text-primary mt-0.5">Fetching transcript → Summarizing content → Generating lessons</p>
               </div>
             </div>
           )}
@@ -755,7 +755,7 @@ ${condensedContent.substring(0, 15000)}`;
                 Turn your uploaded PDFs and text into structured, step-by-step lessons.
               </p>
             </div>
-            <Link to="/materials" className="hidden sm:flex items-center gap-2 text-sm font-medium text-[#29ABE2] hover:text-[#29ABE2] bg-[#DBEAFE] px-4 py-2 rounded-xl transition-colors">
+            <Link to="/materials" className="hidden sm:flex items-center gap-2 text-sm font-medium text-primary bg-[#DBEAFE] px-4 py-2 rounded-xl transition-colors">
               <Plus className="h-4 w-4" />
               New Material
             </Link>
@@ -768,8 +768,8 @@ ${condensedContent.substring(0, 15000)}`;
               return (
                 <div key={m.id} className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex flex-col justify-between gap-5 hover:shadow-md transition-shadow">
                   <div className="flex items-start gap-3">
-                    <div className="h-10 w-10 rounded-xl bg-[#29ABE2] flex items-center justify-center flex-shrink-0">
-                      <FileText className="h-5 w-5 text-[#29ABE2]" />
+                    <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
+                      <FileText className="h-5 w-5 text-primary" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-semibold text-gray-900 line-clamp-2 leading-tight" title={m.file_name}>{m.file_name}</div>
@@ -784,13 +784,13 @@ ${condensedContent.substring(0, 15000)}`;
                     {generatingFor === m.id ? (
                       <><Loader2 className="h-4 w-4 animate-spin" /> Generating...</>
                     ) : (
-                      <><Sparkles className="h-4 w-4 text-[#29ABE2]" /> Generate Course</>
+                      <><Sparkles className="h-4 w-4 text-primary-on-dark" /> Generate Course</>
                     )}
                   </Button>
                 </div>
               );
             })}
-            <Link to="/materials" className="sm:hidden bg-white border-2 border-dashed border-gray-200 rounded-2xl p-5 flex flex-col items-center justify-center text-gray-400 hover:text-[#29ABE2] hover:border-[#29ABE2]/50 hover:bg-[#DBEAFE] transition-all gap-2 min-h-[160px]">
+            <Link to="/materials" className="sm:hidden bg-white border-2 border-dashed border-gray-200 rounded-2xl p-5 flex flex-col items-center justify-center text-gray-400 hover:text-primary hover:border-[#29ABE2]/50 hover:bg-[#DBEAFE] transition-all gap-2 min-h-[160px]">
               <Plus className="h-8 w-8" />
               <span className="text-sm font-semibold">Upload Material</span>
             </Link>

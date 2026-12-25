@@ -115,12 +115,12 @@ const MiniNotes = ({
         />
       </div>
       <Button onClick={add} size="sm" disabled={!draft.trim() || loading} className="gap-2 w-full bg-[#0F172A] text-white hover:bg-[#0F172A]/90 font-semibold shadow-sm rounded-xl">
-        <Plus className="h-3.5 w-3.5 text-[#29ABE2]" /> Save Note
+        <Plus className="h-3.5 w-3.5 text-primary-on-dark" /> Save Note
       </Button>
 
       {loading ? (
         <div className="flex justify-center py-4">
-          <Loader2 className="h-4 w-4 animate-spin text-[#29ABE2]" />
+          <Loader2 className="h-4 w-4 animate-spin text-primary" />
         </div>
       ) : notes.length === 0 ? (
         <p className="text-xs text-gray-500 text-center py-4">No notes saved for this lesson yet.</p>
@@ -299,10 +299,10 @@ const LessonViewer = () => {
       if (part.startsWith("**") && part.endsWith("**"))
         return <strong key={idx} className="text-gray-900 font-bold">{part.slice(2, -2)}</strong>;
       if (part.startsWith("`") && part.endsWith("`"))
-        return <code key={idx} className="text-[#29ABE2] bg-[#DBEAFE] px-1.5 py-0.5 rounded-md text-xs font-mono border border-[#29ABE2]/10">{part.slice(1, -1)}</code>;
+        return <code key={idx} className="text-primary bg-[#DBEAFE] px-1.5 py-0.5 rounded-md text-xs font-mono border border-[#29ABE2]/10">{part.slice(1, -1)}</code>;
       const linkMatch = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
       if (linkMatch)
-        return <a key={idx} href={linkMatch[2]} target="_blank" rel="noopener noreferrer" className="text-[#29ABE2] hover:text-[#29ABE2] font-medium underline underline-offset-2">{linkMatch[1]}</a>;
+        return <a key={idx} href={linkMatch[2]} target="_blank" rel="noopener noreferrer" className="text-primary font-medium underline underline-offset-2">{linkMatch[1]}</a>;
       return part;
     });
   };
@@ -322,7 +322,7 @@ const LessonViewer = () => {
       if (line.trim() === "") return <br key={i} />;
       if (line.startsWith("  "))
         return (
-          <div key={i} className="font-mono text-sm text-[#29ABE2] bg-[#DBEAFE] border border-[#29ABE2]/10 px-4 py-2 rounded-xl my-2 overflow-x-auto">
+          <div key={i} className="font-mono text-sm text-primary bg-[#DBEAFE] border border-[#29ABE2]/10 px-4 py-2 rounded-xl my-2 overflow-x-auto">
             {line}
           </div>
         );
@@ -352,7 +352,7 @@ const LessonViewer = () => {
             variant="outline"
             size="sm"
             onClick={() => setShowTools(!showTools)}
-            className={`gap-2 text-xs rounded-xl transition-all ${showTools ? "border-[#29ABE2] text-[#29ABE2] bg-[#DBEAFE]" : "text-gray-500 border-gray-200 hover:bg-gray-50"}`}
+            className={`gap-2 text-xs rounded-xl transition-all ${showTools ? "border-[#29ABE2] text-primary bg-[#DBEAFE]" : "text-gray-500 border-gray-200 hover:bg-gray-50"}`}
           >
             <StickyNote className="h-3.5 w-3.5" />
             <span>Notes</span>
@@ -365,7 +365,7 @@ const LessonViewer = () => {
             onClick={toggleDeepFocus}
             className={`gap-2 text-xs rounded-xl transition-all ${
               isDeepFocus
-                ? "border-[#29ABE2] text-[#29ABE2] bg-[#DBEAFE]"
+                ? "border-[#29ABE2] text-primary bg-[#DBEAFE]"
                 : "text-gray-500 border-gray-200 hover:bg-gray-50"
             }`}
           >
@@ -381,7 +381,7 @@ const LessonViewer = () => {
       {/* ── Topic / lesson metadata ───────────────────────── */}
       <div className="space-y-3">
         <div className="flex items-center gap-2 text-xs text-gray-500 flex-wrap">
-          <span className="bg-[#DBEAFE] text-[#29ABE2] px-2.5 py-1 rounded-full font-bold tracking-wide uppercase text-[10px]">
+          <span className="bg-[#DBEAFE] text-primary px-2.5 py-1 rounded-full font-bold tracking-wide uppercase text-[10px]">
             {(topic?.subjects as { name?: string })?.name ?? topic?.subject ?? "Subject"}
           </span>
           <span className="font-medium">Lesson {currentIndex + 1} of {totalLessons}</span>
@@ -441,10 +441,10 @@ const LessonViewer = () => {
           <div className="bg-white border border-gray-100 rounded-2xl p-6 md:p-10 shadow-sm">
             <div className="flex items-center gap-3 pb-5 border-b border-gray-100 mb-6">
               <div className="h-8 w-8 rounded-lg bg-[#DBEAFE] flex items-center justify-center">
-                <BookOpen className="h-4 w-4 text-[#29ABE2]" />
+                <BookOpen className="h-4 w-4 text-primary" />
               </div>
               <span className="font-semibold text-gray-900">Lesson Content</span>
-              <span className="ml-auto text-[10px] font-bold tracking-widest uppercase text-[#29ABE2] bg-[#DBEAFE] px-2.5 py-1 rounded-full">
+              <span className="ml-auto text-[10px] font-bold tracking-widest uppercase text-primary bg-[#DBEAFE] px-2.5 py-1 rounded-full">
                 +{LESSON_XP} XP
               </span>
             </div>
@@ -459,7 +459,7 @@ const LessonViewer = () => {
           <div className="animate-in slide-in-from-right-4 duration-200">
             <div className="bg-white border border-gray-100 rounded-2xl p-5 sticky top-6 shadow-sm">
               <div className="flex items-center gap-2 text-sm font-semibold text-gray-900 pb-4 border-b border-gray-100 mb-4">
-                <StickyNote className="h-4 w-4 text-[#29ABE2]" />
+                <StickyNote className="h-4 w-4 text-primary" />
                 Lesson Notes
               </div>
               <div className="min-h-[200px]">

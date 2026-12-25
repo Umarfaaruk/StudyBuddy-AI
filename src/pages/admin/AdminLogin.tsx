@@ -184,7 +184,7 @@ const AdminLogin = () => {
             {/* UID Display */}
             {debugUid && (
               <div className="p-3.5 rounded-xl bg-[#29ABE2]/10 border border-[#29ABE2]/20">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#29ABE2] mb-1.5">Your User ID</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-primary-on-dark mb-1.5">Your User ID</p>
                 <div className="flex items-center gap-2">
                   <code className="flex-1 text-xs text-white bg-black/30 rounded-lg px-3 py-2 font-mono break-all select-all">
                     {debugUid}

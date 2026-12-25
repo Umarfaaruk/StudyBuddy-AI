@@ -94,6 +94,16 @@ export default {
         },
       },
 
+      /* Blue text uses a deeper shade than blue fills so it stays readable
+         (WCAG AA, 4.5:1). bg-primary / border-primary are unaffected. */
+      textColor: {
+        primary: {
+          DEFAULT: "hsl(var(--primary-text))",
+          "on-dark": "hsl(var(--primary))",
+        },
+        cta: { DEFAULT: "hsl(var(--cta-text))" },
+      },
+
       /* ── 8px Spacing Grid ──────────────────────────────────── */
       spacing: {
         "4.5": "1.125rem",
