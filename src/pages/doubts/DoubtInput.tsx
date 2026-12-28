@@ -13,6 +13,7 @@ import { recentTurns } from "@/lib/chatHistory";
 import AIMarkdown from "@/components/AIMarkdown";
 import { AI_MODEL_LABEL } from "@/lib/modelLabel";
 import { getTutorStyleInstruction } from "@/lib/appSettings";
+import { PHOTO_TUTOR_PROMPT, TUTOR_SYSTEM_PROMPT } from "@/lib/prompts";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
@@ -27,18 +28,6 @@ interface Message {
 
 /** The most of an attached file sent with a question. */
 const FILE_TEXT_LIMIT = 8000;
-
-const SYSTEM_PROMPT = `You are an expert, patient tutor helping students solve doubts and understand concepts.
-
-When answering:
-1. Provide a clear, step-by-step explanation
-2. Use analogies and real-world examples
-3. Break down complex topics into simpler parts
-4. Highlight common mistakes students make
-5. Format with markdown: use headers (##), bullet points, numbered lists, and **bold** for emphasis
-6. If math is involved, show each step clearly
-7. End with a brief summary and suggest related topics to explore
-8. Keep responses focused and educational`;
 
 const DoubtInput = () => {
   const { user } = useAuth();
@@ -217,18 +206,12 @@ const DoubtInput = () => {
 
       if (imageData) {
         // ── Vision path: actually send the image to the vision model ──
-        // The tutor instructions go in the user message, the same shape the
-        // Camera Q&A page uses.
-        const visionInstruction =
-          "You are a patient tutor. Look at the attached image and help the student. " +
-          "Give a clear, step-by-step explanation, format with markdown (## headers, bullet points, **bold**), " +
-          "and end with a short summary." +
-          (await getTutorStyleInstruction());
-        const userText = trimmed
-          ? `${visionInstruction}\n\nStudent's question: ${trimmed}`
-          : `${visionInstruction}\n\nExplain what's shown in this image and help me understand it.`;
+        // The instructions go in a system message, so the server's study-only
+        // check reads just what the student typed.
+        const userText = trimmed || "If the image shows a question, solve it. Otherwise explain what it shows.";
 
         const visionMessages: ChatMessage[] = [
+          { role: "system", content: PHOTO_TUTOR_PROMPT + (await getTutorStyleInstruction()) },
           {
             role: "user",
             content: [
@@ -240,7 +223,7 @@ const DoubtInput = () => {
 
         full = await aiVisionComplete({
           messages: visionMessages,
-          temperature: 0.5,
+          temperature: 0.2,
           signal: controller.signal,
         });
 
@@ -252,7 +235,7 @@ const DoubtInput = () => {
       } else {
         // ── Text path: stream as before ──
         const apiMessages = [
-          { role: "system" as const, content: SYSTEM_PROMPT + (await getTutorStyleInstruction()) },
+          { role: "system" as const, content: TUTOR_SYSTEM_PROMPT + (await getTutorStyleInstruction()) },
           ...recentTurns(newHistory.map((m) => ({
             role: m.role,
             content: m.fileText ? `${m.content}\n\nText of the attached file:\n"""\n${m.fileText}\n"""` : m.content,
@@ -262,7 +245,7 @@ const DoubtInput = () => {
         await aiStream(
           {
             messages: apiMessages,
-            temperature: 0.7,
+            temperature: 0.2,
             maxTokens: 4096,
             signal: controller.signal,
           },

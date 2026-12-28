@@ -230,7 +230,9 @@ export default async function handler(req: any, res: any) {
     }
 
     // ── Parameter clamps ─────────────────────────────────────
-    const safeTemperature = clamp(Number(temperature) || 0.7, 0, 1);
+    // `|| 0.7` would turn a requested 0 into 0.7.
+    const requestedTemperature = Number(temperature);
+    const safeTemperature = clamp(Number.isFinite(requestedTemperature) ? requestedTemperature : 0.7, 0, 1);
     const tokenLimit = clamp(Number(max_tokens || maxTokens) || MAX_TOKENS_CAP, 1, MAX_TOKENS_CAP);
 
     // ── Study-only gate: plain entertainment asks get the refusal directly ──

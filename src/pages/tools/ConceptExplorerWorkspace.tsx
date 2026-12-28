@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ACCURACY_RULES } from "@/lib/prompts";
 import { Atom, Lightbulb, Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -43,14 +44,14 @@ Explain the following concept: "${concept}".
 Level: ${levelPrompt}
 Focus Format: ${formatPrompt}
 
-Format your output using gorgeous markdown with bullet points, numbered lists, and bold text headers where appropriate. Make the explanation feel premium, highly engaging, and easy to read.`;
+Format your output using gorgeous markdown with bullet points, numbered lists, and bold text headers where appropriate. Give only the explanation in the chosen format: no introduction, no closing summary, no extra sections.`;
 
       const result = await aiComplete({
         messages: [
-          { role: "system", content: "You are an expert tutor specializing in visual analogies and conceptual roadmap breakdowns. Respond in high-quality markdown." },
+          { role: "system", content: "You are an expert tutor specializing in visual analogies and conceptual roadmap breakdowns. Respond in high-quality markdown.\n\n" + ACCURACY_RULES },
           { role: "user", content: prompt }
         ],
-        temperature: 0.7
+        temperature: 0.3
       });
       setGeneratorResult(result);
       toast.success("Explanation generated!");

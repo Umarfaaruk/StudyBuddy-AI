@@ -67,14 +67,14 @@ export default function Flashcards() {
       try {
         attempt++;
         const prompt = `Extract exactly 10 key flashcard question-answer pairs from the following study material. 
-Return ONLY a valid JSON array of objects with "question" and "answer" string keys. Keep answers concise (1-3 sentences).
+Return ONLY a valid JSON array of objects with "question" and "answer" string keys. Keep answers concise (1-3 sentences) and factually correct; skip anything you are not sure about.
 
 Content:
 ${selectedMaterial.extracted_text?.substring(0, 8000) || selectedMaterial.summary}`;
 
         const res = await aiComplete({
           messages: [{ role: "user", content: prompt }],
-          temperature: 0.7,
+          temperature: 0.3,
           maxTokens: 2000,
         });
 

@@ -146,8 +146,8 @@ const AISolution = () => {
               { role: "system", content: systemPrompt + (await getTutorStyleInstruction()) },
               { role: "user", content: (question || "") + youtubeContext },
             ],
-            temperature: 0.6,
-            maxTokens: 2000,
+            temperature: 0.2,
+            maxTokens: 3000, // the model checks its facts inside this budget too
             signal: controller.signal,
           },
           (token) => {

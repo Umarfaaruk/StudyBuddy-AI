@@ -390,8 +390,8 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
       await aiStream(
         {
           messages: apiMessages,
-          temperature: 0.6,
-          maxTokens: 1500,
+          temperature: 0.2,
+          maxTokens: 3000, // the model checks its facts inside this budget too
           signal: controller.signal,
         },
         (token) => {

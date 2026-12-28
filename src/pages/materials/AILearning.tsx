@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { ACCURACY_RULES, ANSWER_ONLY_RULES } from "@/lib/prompts";
 import { Link, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -142,25 +143,17 @@ Ask me anything about this document! 🚀`,
     // Build system instruction with material context
     const systemInstruction = `You are an expert AI tutor helping students learn from "${material.file_name}".
 
-IMPORTANT INSTRUCTIONS:
-1. Provide clear, beginner-friendly explanations
-2. Break down complex topics into digestible parts
-3. Use analogies and real-world examples
-4. Be encouraging and supportive
-5. Ask follow-up questions if something seems unclear
-6. Format responses with markdown for better readability
-7. Reference specific concepts from the material when relevant
-8. When explaining topics, organize into: Summary → Key Concepts → Detailed Explanation → Examples
-9. CRITICAL: ALWAYS provide dynamic YouTube reference suggestions. At the end of your explanation, append a "📺 Recommended Videos" section with 1-2 highly relevant YouTube search links based on the topic discussed. Use the markdown format: [Watch on YouTube: <Topic>](https://www.youtube.com/results?search_query=<URL_encoded_topic>)
+${ACCURACY_RULES}
+
+${ANSWER_ONLY_RULES}
+- Use the material below first, and refer to its concepts where they answer the question.
 
 MATERIAL CONTEXT:
 - File: ${material.file_name}
 - Key Topics: ${material.key_topics?.join(", ") || "Various topics"}
 - Number of Concepts: ${material.concepts?.length || "Unknown"}
 - Content Summary: ${material.summary}
-${material.extracted_text ? `\n- Extracted Content (first 3000 chars): ${material.extracted_text.substring(0, 3000)}` : ""}
-
-Always provide structured, comprehensive responses that help the student deeply understand each concept.`;
+${material.extracted_text ? `\n- Extracted Content (first 3000 chars): ${material.extracted_text.substring(0, 3000)}` : ""}`;
 
     // Build conversation history (last 6 messages)
     const conversationContext = newMessages
@@ -184,7 +177,7 @@ Always provide structured, comprehensive responses that help the student deeply 
       await aiStream(
         {
           messages: apiMessages,
-          temperature: 0.7,
+          temperature: 0.2,
           maxTokens: 4096,
           signal: controller.signal,
         },

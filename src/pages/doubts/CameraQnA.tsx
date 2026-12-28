@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { aiVisionComplete, ChatMessage } from "@/lib/aiService";
+import { PHOTO_TUTOR_PROMPT } from "@/lib/prompts";
 import { compressImage } from "@/lib/imageUtils";
 import AIMarkdown from "@/components/AIMarkdown";
 
@@ -65,6 +66,7 @@ const CameraQnA = () => {
     
     try {
       const messages: ChatMessage[] = [
+        { role: "system", content: PHOTO_TUTOR_PROMPT },
         {
           role: "user",
           content: [
@@ -74,7 +76,7 @@ const CameraQnA = () => {
         }
       ];
 
-      const response = await aiVisionComplete({ messages });
+      const response = await aiVisionComplete({ messages, temperature: 0.2 });
       setAnswer(response);
     } catch (error: any) {
       console.error("AI Vision error:", error);
