@@ -13,6 +13,13 @@ interface StreakData {
   last_freeze_date?: string | null;
 }
 
+/** What record_study_day() returns (migration 0027). */
+interface StudyDay {
+  current_streak: number;
+  longest_streak: number;
+  freeze_used: boolean;
+}
+
 export interface SaveSessionResult {
   xp: number;
   newStreak: number;
@@ -200,8 +207,21 @@ export async function saveStudySession(
     // de-duplicating via a unique index. Replaces the old two writes.
     xp > 0 ? withTimeout(addXp(xp, "study_session"), 15_000, "rpc add_xp") : Promise.resolve(0),
 
-    // Read + update streak
     (async () => {
+      // The database keeps the streak itself from migration 0027 on, so a
+      // student cannot write their own number.
+      const { data: day, error: rpcError } = await sbQuiet<StudyDay | null>(
+        supabase.rpc("record_study_day"),
+        "rpc record_study_day"
+      );
+      if (!rpcError && day) {
+        freezeUsed = !!day.freeze_used;
+        return day.current_streak;
+      }
+      // PGRST202 = no such function: 0027 has not run yet, so use the old
+      // read-then-write. Any other failure leaves the streak alone.
+      if ((rpcError as { code?: string } | null)?.code !== "PGRST202") return null;
+
       const { data: streakRow, error } = await sbQuiet<StreakData>(
         supabase.from("user_streaks").select("*").eq("user_id", userId).maybeSingle(),
         "read user_streaks"

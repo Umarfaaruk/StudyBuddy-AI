@@ -90,6 +90,20 @@ function emailHtml(name: string, weeklyXp: number, totalXp: number, streak: numb
   </div></body></html>`;
 }
 
+/**
+ * The streak to print. The stored number only changes when the student studies,
+ * so it goes stale after a break. Same rule as activeStreak() in
+ * src/lib/xpRules.ts, on India time.
+ */
+function liveStreak(row: any): number {
+  if (!row?.current_streak || !row.last_study_date) return 0;
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  const daysSince = (day: string) => Math.round((Date.parse(today) - Date.parse(day)) / 86_400_000);
+  const gap = daysSince(row.last_study_date);
+  const freezeReady = !row.last_freeze_date || daysSince(row.last_freeze_date) >= 7;
+  return gap <= 1 || (gap === 2 && freezeReady) ? row.current_streak : 0;
+}
+
 export default async function handler(req: any, res: any) {
   // ── Auth: only the cron (or someone with the secret) may trigger sends ──
   //
@@ -165,7 +179,7 @@ export default async function handler(req: any, res: any) {
       try {
         const [pRes, sRes, prefRes] = await Promise.all([
           db.from("profiles").select("email, full_name, total_xp").eq("id", uid).maybeSingle(),
-          db.from("user_streaks").select("current_streak").eq("user_id", uid).maybeSingle(),
+          db.from("user_streaks").select("*").eq("user_id", uid).maybeSingle(),
           // Settings → Notifications → "Weekly progress email" (migration 0020).
           db.from("user_preferences").select("app_settings").eq("user_id", uid).maybeSingle(),
         ]);
@@ -183,7 +197,7 @@ export default async function handler(req: any, res: any) {
         }
         const name = (profile.full_name || "there").split(" ")[0];
         const totalXp = profile.total_xp || 0;
-        const streak = (sRes.data as any)?.current_streak || 0;
+        const streak = liveStreak(sRes.data);
 
         // Resend resolves with { data, error } and does NOT throw on API
         // errors (invalid key, unverified domain, bad recipient, rate limit),

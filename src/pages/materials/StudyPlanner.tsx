@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { must } from "@/lib/dbWrite";
+import { saveCourse } from "@/lib/saveCourse";
 import { useAuth } from "@/contexts/AuthContext";
 import { aiComplete, MODEL_SMALL } from "@/lib/aiService";
 import { PLANNER_SYSTEM_PROMPT } from "@/lib/prompts";
@@ -257,20 +258,17 @@ Limit the response to match the number of days (${daysDiff} days), max 14 entrie
     try {
       if (!scheduleData) throw lastError || new Error("Failed to generate study plan after multiple attempts.");
 
-      const newTopicId = crypto.randomUUID();
-      await supabase.from("topics").insert({
-        id: newTopicId,
-        title: scheduleData.topic_title,
-        subject: scheduleData.subject || "General",
-        description: scheduleData.description || "",
-        lesson_count: scheduleData.lessons.length,
-        is_custom: true,
-        material_id: selectedMaterial?.id || null,
-        user_id: user.uid,
-      });
-      await supabase.from("lessons").insert(
+      // The material belongs to the plan only when it was used to make it.
+      const planMaterial = planMode === "material" ? selectedMaterial : null;
+      const newTopicId = await saveCourse(
+        {
+          title: scheduleData.topic_title,
+          subject: scheduleData.subject || "General",
+          description: scheduleData.description || "",
+          material_id: planMaterial?.id || null,
+          user_id: user.uid,
+        },
         scheduleData.lessons.map((lesson: any, i: number) => ({
-          topic_id: newTopicId,
           title: lesson.title,
           content: lesson.content,
           position: lesson.day || i + 1,
@@ -295,17 +293,17 @@ Limit the response to match the number of days (${daysDiff} days), max 14 entrie
         completed: false,
       })).sort((a: any, b: any) => a.day - b.day).slice(0, 14);
 
-      await supabase.from("study_plans").insert({
+      await must(supabase.from("study_plans").insert({
         user_id: user.uid,
         plan_type: planMode,
-        material_id: selectedMaterial?.id || null,
-        file_name: selectedMaterial?.file_name || null,
+        material_id: planMaterial?.id || null,
+        file_name: planMaterial?.file_name || null,
         target_date: examDate.toISOString(),
         subjects: preferences?.subjects || [],
         schedule: sanitizedSchedule,
         topic_id: newTopicId,
         created_at: Date.now(),
-      });
+      }), "save your study plan");
 
       toast.success("🎯 Smart Study Plan generated!");
       setShowCreationForm(false);
@@ -321,8 +319,9 @@ Limit the response to match the number of days (${daysDiff} days), max 14 entrie
   const toggleDayComplete = async (dayIndex: number) => {
     if (!activePlan) return;
     try {
-      const newSchedule = [...activePlan.schedule];
-      newSchedule[dayIndex].completed = !newSchedule[dayIndex].completed;
+      const newSchedule = activePlan.schedule.map((d: any, i: number) =>
+        i === dayIndex ? { ...d, completed: !d.completed } : d
+      );
       await must(
         supabase.from("study_plans").update({ schedule: newSchedule }).eq("id", activePlan.id),
         "save your progress"

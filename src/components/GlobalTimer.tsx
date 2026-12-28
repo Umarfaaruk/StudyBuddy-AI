@@ -94,6 +94,10 @@ const GlobalTimer = () => {
   const [idlePromptDeadline, setIdlePromptDeadline] = useState<number | null>(null);
   const pathnameRef = useRef(pathname);
   const tabSwitchSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // True only while the pause came from leaving the tab or window. Coming back
+  // resumes that pause and no other: a pause the student chose, or one from an
+  // unanswered "Still studying?", waits for the ▶ button.
+  const autoPausedRef = useRef(false);
   // BUG FIX: topic id read inside long-lived effects via ref, so backups and
   // unload-saves always record the topic the student is CURRENTLY on, not the
   // topic from when the effect mounted (stale closure).
@@ -129,6 +133,8 @@ const GlobalTimer = () => {
     queryClient.invalidateQueries({ queryKey: ["totalXp", uid] });
     queryClient.invalidateQueries({ queryKey: ["profile", uid] });
     queryClient.invalidateQueries({ queryKey: ["dashboardData", uid] });
+    queryClient.invalidateQueries({ queryKey: ["achievement-stats", uid] });
+    queryClient.invalidateQueries({ queryKey: ["profile-stats", uid] });
     queryClient.invalidateQueries({ queryKey: ["studySessions", uid] });
     // Feeds todaySeconds, which the streak reminder relies on.
     queryClient.invalidateQueries({ queryKey: ["sessionStats", uid] });
@@ -145,14 +151,17 @@ const GlobalTimer = () => {
     try {
       const stored = localStorage.getItem(sessionKey);
       if (stored) {
-        const { seconds: savedSeconds, startedAt: savedStartedAt, timestamp } = JSON.parse(stored);
+        const { seconds: savedSeconds, startedAt: savedStartedAt, timestamp, pendingSave } = JSON.parse(stored);
         // Discard data older than 24 hours
         if (timestamp && Date.now() - timestamp > 86_400_000) {
           localStorage.removeItem(sessionKey);
           setRecovered(true);
           return;
         }
-        if (typeof savedSeconds === "number" && savedSeconds > 0) {
+        // A pending session is saved as its own row by the effect further down.
+        // Loading it into the running clock too would count that time twice.
+        const willBeSaved = pendingSave && savedSeconds >= MIN_SAVE_DURATION;
+        if (typeof savedSeconds === "number" && savedSeconds > 0 && !willBeSaved) {
           setSeconds(savedSeconds);
           startedAtRef.current = savedStartedAt || new Date().toISOString();
           if (import.meta.env.DEV) console.log(`[Timer] ✅ Recovered ${savedSeconds}s from localStorage`);
@@ -277,7 +286,9 @@ const GlobalTimer = () => {
     isSavingRef.current = true;
     setSaving(true);
     setRunning(false);
-    setPaused(false);
+    // Saved while the student is away: stay paused, or the auto-start effect
+    // would set the clock running again in a tab nobody is looking at.
+    setPaused(!resetAfter);
 
     try {
       const cappedDuration = Math.min(dur, MAX_SESSION_SECONDS);
@@ -287,41 +298,23 @@ const GlobalTimer = () => {
         user.uid, startedAtRef.current, cappedDuration, streak, currentTopicId
       );
       announceSave(result);
-
-      // Clear localStorage
+    } catch (e) {
+      // saveStudySession has already put this session in the retry queue, so
+      // the clock restarts from zero below. Keeping the seconds as well would
+      // save the same time twice.
+      console.error("[Timer] ❌ Save failed:", e instanceof Error ? e.message : e);
+      toast.error("Could not reach the server", {
+        description: "This session is kept on this device and will be sent the next time you open the app.",
+      });
+    } finally {
       if (sessionKey) {
         try { localStorage.removeItem(sessionKey); } catch {}
       }
-
-      // Reset
+      secondsRef.current = 0;
       setSeconds(0);
       startedAtRef.current = new Date().toISOString();
       invalidateProgress();
-
-      if (resetAfter) {
-        setRunning(true);
-      }
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      console.error("[Timer] ❌ Save failed:", msg);
-      toast.error("Session queued for retry. Check your Supabase policies if this persists.");
-
-      // Keep data in localStorage for recovery
-      if (sessionKey) {
-        try {
-          localStorage.setItem(sessionKey, JSON.stringify({
-            seconds: secondsRef.current,
-            startedAt: startedAtRef.current,
-            timestamp: Date.now(),
-          }));
-        } catch {}
-      }
-
-      // Resume so user doesn't lose progress
-      if (resetAfter) {
-        setRunning(true);
-      }
-    } finally {
+      if (resetAfter) setRunning(true);
       setSaving(false);
       isSavingRef.current = false;
     }
@@ -353,11 +346,25 @@ const GlobalTimer = () => {
 
   // ── Visibility change: pause/resume with 30-second auto-save ──────────
   useEffect(() => {
+    // Back from another tab or window. `running` is false here when the
+    // 30-second auto-save ran meanwhile; that starts a fresh session.
+    const resumeAfterAway = () => {
+      cancelAutoSave();
+      if (!autoPausedRef.current) return;
+      autoPausedRef.current = false;
+      if (import.meta.env.DEV) console.log("[Timer] ▶️ Resumed (student is back)");
+      if (secondsRef.current === 0) startedAtRef.current = new Date().toISOString();
+      setPaused(false);
+      setRunning(true);
+      lastActivityRef.current = Date.now();
+    };
+
     const handleVisibility = () => {
       if (document.hidden) {
         // Tab switched away — pause counter
         if (runningRef.current && !pausedRef.current) {
           if (import.meta.env.DEV) console.log("[Timer] ⏸️ Paused (tab hidden) — will auto-save in 30 seconds if not resumed");
+          autoPausedRef.current = true;
           setPaused(true);
           // Save progress to localStorage immediately
           if (sessionKey) {
@@ -374,23 +381,7 @@ const GlobalTimer = () => {
           scheduleAutoSave();
         }
       } else {
-        // Tab returned — cancel auto-save and either resume or restart
-        cancelAutoSave();
-
-        if (runningRef.current && pausedRef.current) {
-          // Timer was paused — resume it
-          if (import.meta.env.DEV) console.log("[Timer] ▶️ Resumed (tab visible)");
-          setPaused(false);
-          lastActivityRef.current = Date.now();
-        } else if (!runningRef.current && !pausedRef.current && !isSavingRef.current) {
-          // Timer was auto-saved while away — restart fresh session
-          if (import.meta.env.DEV) console.log("[Timer] ▶️ Restarting (tab returned after auto-save)");
-          setRunning(true);
-          if (secondsRef.current === 0) {
-            startedAtRef.current = new Date().toISOString();
-          }
-          lastActivityRef.current = Date.now();
-        }
+        resumeAfterAway();
       }
     };
 
@@ -401,6 +392,7 @@ const GlobalTimer = () => {
       if (document.activeElement?.tagName === "IFRAME") return;
       if (runningRef.current && !pausedRef.current && !document.hidden) {
         if (import.meta.env.DEV) console.log("[Timer] ⏸️ Paused (window blur) — will auto-save in 30 seconds if not resumed");
+        autoPausedRef.current = true;
         setPaused(true);
         // Save to localStorage immediately
         if (sessionKey) {
@@ -421,22 +413,7 @@ const GlobalTimer = () => {
     const handleBlur = () => { setTimeout(pauseOnBlur, 0); };
 
     const handleFocus = () => {
-      // Cancel any pending auto-save since user is back
-      cancelAutoSave();
-
-      if (runningRef.current && pausedRef.current && !document.hidden) {
-        if (import.meta.env.DEV) console.log("[Timer] ▶️ Resumed (window focus)");
-        setPaused(false);
-        lastActivityRef.current = Date.now();
-      } else if (!runningRef.current && !pausedRef.current && !document.hidden && !isSavingRef.current) {
-        // Timer was auto-saved while away — restart
-        if (import.meta.env.DEV) console.log("[Timer] ▶️ Restarting (focus returned after auto-save)");
-        setRunning(true);
-        if (secondsRef.current === 0) {
-          startedAtRef.current = new Date().toISOString();
-        }
-        lastActivityRef.current = Date.now();
-      }
+      if (!document.hidden) resumeAfterAway();
     };
 
     document.addEventListener("visibilitychange", handleVisibility);
@@ -608,20 +585,18 @@ const GlobalTimer = () => {
         const parsed = JSON.parse(stored);
         if (parsed.pendingSave && parsed.seconds >= MIN_SAVE_DURATION) {
           if (import.meta.env.DEV) console.log(`[Timer] 📦 Saving pending session from previous load: ${parsed.seconds}s`);
-          // Save async, then clear
-          saveStudySession(user.uid, parsed.startedAt, parsed.seconds, streak, parsed.topicId)
+          // Cleared first so a second run of this effect cannot save it again.
+          // A failed save goes to the retry queue inside saveStudySession.
+          localStorage.removeItem(sessionKey);
+          saveStudySession(
+            user.uid, parsed.startedAt, Math.min(parsed.seconds, MAX_SESSION_SECONDS), streak, parsed.topicId
+          )
             .then((result) => {
               announceSave(result, true);
-              localStorage.removeItem(sessionKey);
               invalidateProgress();
-              // Reset if we loaded this into current session
-              if (secondsRef.current === parsed.seconds) {
-                setSeconds(0);
-                startedAtRef.current = new Date().toISOString();
-              }
             })
             .catch(() => {
-              console.warn("[Timer] Failed to save pending session, keeping in localStorage");
+              console.warn("[Timer] Pending session queued for retry");
             });
         }
       }
@@ -644,18 +619,12 @@ const GlobalTimer = () => {
     // Cancel any pending auto-save since user is actively resuming
     cancelAutoSave();
 
-    if (paused) {
-      setPaused(false);
-      lastActivityRef.current = Date.now();
-      if (import.meta.env.DEV) console.log("[Timer] ▶️ Manual resume");
-    } else if (!running) {
-      setRunning(true);
-      if (seconds === 0) {
-        startedAtRef.current = new Date().toISOString();
-      }
-      if (import.meta.env.DEV) console.log("[Timer] ▶️ Manual start");
-    }
-  }, [paused, running, seconds, cancelAutoSave]);
+    autoPausedRef.current = false;
+    if (seconds === 0) startedAtRef.current = new Date().toISOString();
+    setPaused(false);
+    setRunning(true);
+    lastActivityRef.current = Date.now();
+  }, [seconds, cancelAutoSave]);
 
   // ── Derive status ─────────────────────────────────────────
   const isActive = running && !paused;

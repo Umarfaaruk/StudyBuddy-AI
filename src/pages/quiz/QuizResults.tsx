@@ -3,7 +3,8 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Trophy, RotateCcw, ArrowRight, Target, TrendingUp, Zap } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { must } from "@/lib/dbWrite";
+import { must, DbWriteError } from "@/lib/dbWrite";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { quizXp, grantedAward, type XpAward } from "@/lib/xpRules";
@@ -39,10 +40,25 @@ function writeBest(uid: string, fp: string, correct: number, pct: number) {
   } catch { /* storage full or blocked: retakes just pay as first attempts */ }
 }
 
+/** The XP shown for an attempt, kept for a refresh of this tab. */
+const awardKey = (attemptId: string) => `sb_quiz_award:${attemptId}`;
+
+function readAward(attemptId: string): XpAward | null {
+  try {
+    const raw = sessionStorage.getItem(awardKey(attemptId));
+    return raw ? (JSON.parse(raw) as XpAward) : null;
+  } catch { return null; }
+}
+
+function writeAward(attemptId: string, award: XpAward) {
+  try { sessionStorage.setItem(awardKey(attemptId), JSON.stringify(award)); } catch { /* the insert's unique id still guards */ }
+}
+
 const QuizResults = () => {
   const { state } = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const saved = useRef(false);
 
   const score = state?.score ?? 0;
@@ -53,6 +69,7 @@ const QuizResults = () => {
   const questions = state?.questions ?? [];
   const answers = state?.answers ?? [];
   const timeSeconds = state?.timeSeconds ?? 0;
+  const attemptId: string | undefined = state?.attemptId;
   const pct = total > 0 ? Math.round((score / total) * 100) : 0;
   // XP is decided after reading the previous best and the topic's history.
   const [award, setAward] = useState<XpAward | null>(null);
@@ -63,6 +80,11 @@ const QuizResults = () => {
     saved.current = true;
 
     const save = async () => {
+      // The browser keeps this page's state across a refresh, so without this
+      // every reload saved the quiz, and paid for it, once more.
+      const shown = attemptId ? readAward(attemptId) : null;
+      if (shown) { setAward(shown); return; }
+
       try {
         // Read the topic's history BEFORE this attempt changes it: it decides
         // the weak-chapter bonus and is reused for the progress update below.
@@ -90,6 +112,7 @@ const QuizResults = () => {
         // failure meant the attempt, its XP and its topic progress were gone
         // for good with nothing but a console line to show for it.
         await must(supabase.from("quiz_attempts").insert({
+          ...(attemptId ? { id: attemptId } : {}),
           user_id: user.uid,
           topic_id: topicId || null,
           quiz_id: quizId || null,
@@ -106,7 +129,9 @@ const QuizResults = () => {
           : 0;
 
         if (fp) writeBest(user.uid, fp, score, pct);
-        setAward(granted == null ? { total: 0, lines: [] } : grantedAward(computed, granted));
+        const finalAward = granted == null ? { total: 0, lines: [] } : grantedAward(computed, granted);
+        setAward(finalAward);
+        if (attemptId) writeAward(attemptId, finalAward);
 
         // Update topic_progress if we have a topicId
         if (topicId) {
@@ -133,9 +158,16 @@ const QuizResults = () => {
             });
           }
         }
+
+        for (const key of [
+          "quizStats", "totalXp", "profile", "my-profile", "leaderboard", "topics",
+          "profile-stats", "achievement-stats", "continueLearning", "detailed-subject-progress",
+        ]) queryClient.invalidateQueries({ queryKey: [key] });
       } catch (error) {
-        console.error("[QuizResults] Save error:", error);
         setAward((a) => a ?? { total: 0, lines: [] });
+        // Already saved by an earlier visit to this page.
+        if (error instanceof DbWriteError && error.code === "23505") return;
+        console.error("[QuizResults] Save error:", error);
         // The score on screen is real, but it is not in the database — say so
         // rather than letting the student believe it was recorded.
         toast.error("Your score is shown below but couldn't be saved. Check your connection.");

@@ -131,7 +131,7 @@ const MiniNotes = ({
               <p className="text-xs text-gray-700 flex-1 whitespace-pre-wrap pr-6 leading-relaxed">{n.text}</p>
               <button
                 onClick={() => remove(n.id)}
-                className="absolute top-2.5 right-2.5 text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                className="absolute top-2.5 right-2.5 text-gray-400 hover:text-red-500 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"
                 title="Delete note"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -262,7 +262,10 @@ const LessonViewer = () => {
     onSuccess: (granted) => {
       queryClient.invalidateQueries({ queryKey: ["lesson-progress", topicId, user?.uid] });
       queryClient.invalidateQueries({ queryKey: ["topics", user?.uid] });
-      queryClient.invalidateQueries({ queryKey: ["totalXp"] });
+      for (const key of [
+        "totalXp", "my-profile", "leaderboard", "continueLearning",
+        "profile-stats", "achievement-stats", "detailed-subject-progress",
+      ]) queryClient.invalidateQueries({ queryKey: [key] });
       toast.success(
         granted == null ? "Lesson completed!"
           : granted > 0 ? `Lesson completed! +${granted} XP earned.`
@@ -533,7 +536,7 @@ const LessonViewer = () => {
               Test your knowledge with a quiz on this topic.
             </div>
           </div>
-          <Link to={`/quiz/${topicId}`} state={{ topicTitle: topic?.title ?? "Topic", subjectName: (topic?.subjects as { name?: string })?.name ?? "" }}>
+          <Link to={`/quiz/${topicId}`} state={{ topicTitle: topic?.title ?? "Topic", subjectName: topic?.subject ?? "" }}>
             <Button className="bg-white text-emerald-600 hover:bg-gray-50 font-bold rounded-xl h-11 px-6 shadow-sm">
               Take Quiz
             </Button>

@@ -7,6 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { supabase } from "@/lib/supabase";
+import { must } from "@/lib/dbWrite";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCaptcha } from "@/hooks/useCaptcha";
 import { passwordIssue } from "@/lib/passwordRules";
@@ -104,7 +105,7 @@ const Settings = () => {
       const complaintId = `CMP-${Math.floor(100000 + Math.random() * 900000)}`;
       const nowStr = new Date().toISOString();
 
-      await supabase.from("complaints").insert({
+      await must(supabase.from("complaints").insert({
         id: complaintId,
         user_id: user!.uid,
         title: title.trim(),
@@ -117,7 +118,7 @@ const Settings = () => {
         resolution_notes: "",
         created_at: nowStr,
         updated_at: nowStr,
-      });
+      }), "report your issue");
 
       const historyId = `HST-${Math.floor(100000 + Math.random() * 900000)}`;
       await supabase.from("complaint_history").insert({
@@ -451,7 +452,8 @@ const Settings = () => {
                               const minDim = Math.min(img.width, img.height);
                               ctx?.drawImage(img, (img.width - minDim) / 2, (img.height - minDim) / 2, minDim, minDim, 0, 0, size, size);
                               const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
-                              await supabase.from('profiles').update({ avatar_url: dataUrl }).eq('id', user.uid);
+                              const { error } = await supabase.from('profiles').update({ avatar_url: dataUrl }).eq('id', user.uid);
+                              if (error) { toast.error('Could not save your profile picture. Please try again.'); return; }
                               queryClient.invalidateQueries({ queryKey: ['settings-profile', user.uid] });
                               queryClient.invalidateQueries({ queryKey: ['profile', user.uid] });
                               toast.success('Profile picture updated!');

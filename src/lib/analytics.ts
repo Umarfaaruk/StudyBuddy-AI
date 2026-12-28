@@ -1,334 +1,66 @@
 /**
- * STUDYBUDDY AI ANALYTICS SYSTEM
- * =======================
- * Performance tracking and insights, backed by Supabase (Postgres).
- * Reads study_sessions, quiz_attempts, user_streaks and analytics_snapshots.
+ * STUDY ANALYTICS
+ * ===============
+ * Pure calculations behind the Study Timer page. The page already loads the
+ * student's study_sessions, so nothing here reads the database, and every
+ * number comes from the same rows as the charts beside it.
  */
 
-import { supabase } from "@/lib/supabase";
-import { toDateKey } from "./utils";
+import { dayDiff } from "./xpRules";
 
-/** Coerce a Postgres timestamptz / ISO string to epoch ms. */
-const toMs = (t: unknown): number => (t ? new Date(t as string).getTime() : 0);
+/** Study seconds per local calendar day (YYYY-MM-DD). */
+export type SecondsByDay = Record<string, number>;
 
-/**
- * ANALYTICS DATA MODELS
- */
-
-export interface StudySession {
-  id: string;
-  user_id: string;
-  started_at: string;
-  ended_at: string;
-  duration_seconds: number;
-  pause_count?: number;
-  interruption_reason?: string;
-  created_at: any;
-}
-
-export interface XpLog {
-  id: string;
-  user_id: string;
-  xp_amount: number;
-  source_type: "study_session" | "quiz" | "lesson" | "achievement" | "daily_login";
-  source_id?: string;
-  created_at: any;
-}
-
-export interface UserStreak {
-  current_streak: number;
-  longest_streak: number;
-  last_study_date: string | null;
-  updated_at?: any;
-}
-
-export interface AnalyticsSnapshot {
-  user_id: string;
-  date: string; // YYYY-MM-DD
-  study_minutes: number;
-  session_count: number;
-  xp_earned: number;
-  quiz_count: number;
-  quiz_avg_score: number;
-  streak_maintained: boolean;
-  timestamp?: any;
-}
-
-export interface ProductivityScore {
-  overall_score: number; // 0-100
-  consistency_score: number; // Streak and daily consistency
-  activity_score: number; // Total study time vs goal
-  performance_score: number; // Quiz results
+export interface StudyMetrics {
+  /** Days with any study in the last 30, today included. */
+  daysActive: number;
+  /** Mean minutes a day over those 30 days, idle days included. */
+  avgDailyMinutes: number;
+  /** 0–100. */
+  productivity: number;
   trend: "improving" | "stable" | "declining";
-  insights: string[];
 }
 
-/**
- * ANALYTICS QUERIES
- */
+export const DAILY_GOAL_MINUTES = 60;
 
-/**
- * Get user's study time for a given period
- */
-async function getStudyTime(
-  userId: string,
-  period: "today" | "week" | "month" = "today"
-): Promise<number> {
-  const now = new Date();
-  const startDate = new Date();
+export function studyMetrics(input: {
+  byDay: SecondsByDay;
+  today: string;
+  /** Days, already checked with activeStreak(). */
+  currentStreak: number;
+  /** Average quiz accuracy 0–100, or null when no quiz has been taken. */
+  avgQuizPct: number | null;
+}): StudyMetrics {
+  const { byDay, today, currentStreak, avgQuizPct } = input;
 
-  switch (period) {
-    case "today":
-      startDate.setHours(0, 0, 0, 0);
-      break;
-    case "week":
-      startDate.setDate(now.getDate() - 7);
-      break;
-    case "month":
-      startDate.setMonth(now.getMonth() - 1);
-      break;
+  let daysActive = 0;
+  let monthSeconds = 0;
+  let activeThisWeek = 0;
+  let thisWeek = 0;
+  let lastWeek = 0;
+  for (const [day, seconds] of Object.entries(byDay)) {
+    const age = dayDiff(today, day);
+    if (age < 0 || age >= 30 || seconds <= 0) continue;
+    daysActive++;
+    monthSeconds += seconds;
+    if (age < 7) { thisWeek += seconds; activeThisWeek++; }
+    else if (age < 14) lastWeek += seconds;
   }
 
-  const { data } = await supabase
-    .from("study_sessions")
-    .select("duration_seconds, created_at")
-    .eq("user_id", userId);
+  const consistency = Math.min((currentStreak / 30) * 50, 50) + (activeThisWeek / 7) * 50;
+  const activity = Math.min((thisWeek / 60 / (DAILY_GOAL_MINUTES * 7)) * 100, 100);
+  // With no quiz taken there is no performance to score: weigh the other two
+  // parts instead of counting it as 0%.
+  const productivity = avgQuizPct === null
+    ? (consistency * 0.3 + activity * 0.4) / 0.7
+    : consistency * 0.3 + activity * 0.4 + avgQuizPct * 0.3;
 
-  const startMs = startDate.getTime();
-  const totalSeconds = (data ?? [])
-    .filter((d) => toMs(d.created_at) >= startMs)
-    .reduce((sum, d) => sum + (d.duration_seconds || 0), 0);
-  return Math.round(totalSeconds / 60); // Convert to minutes
-}
-
-/**
- * Get daily analytics snapshots for charting
- */
-async function getDailyAnalytics(
-  userId: string,
-  days: number = 7
-): Promise<AnalyticsSnapshot[]> {
-  const startDate = new Date();
-  startDate.setDate(startDate.getDate() - days);
-
-  const { data } = await supabase
-    .from("analytics_snapshots")
-    .select("*")
-    .eq("user_id", userId);
-
-  const startMs = startDate.getTime();
-  return (data ?? [])
-    .map((row) => row as AnalyticsSnapshot)
-    .filter((s) => toMs((s as any).timestamp ?? (s as any).created_at) >= startMs)
-    .sort((a, b) => toMs((a as any).timestamp ?? (a as any).created_at) - toMs((b as any).timestamp ?? (b as any).created_at));
-}
-
-/**
- * Calculate productivity score for a user
- */
-export async function calculateProductivityScore(
-  userId: string,
-  dailyGoalMinutes: number = 60
-): Promise<ProductivityScore> {
-  // Get streak
-  const { data: streak } = await supabase
-    .from("user_streaks")
-    .select("*")
-    .eq("user_id", userId)
-    .maybeSingle();
-
-  // Get this week's data
-  const weekStudyMinutes = await getStudyTime(userId, "week");
-  const dailyAnalytics = await getDailyAnalytics(userId, 7);
-
-  // Get quiz results — then take the 10 most recent client-side.
-  const { data: quizRows } = await supabase
-    .from("quiz_attempts")
-    .select("score, created_at")
-    .eq("user_id", userId);
-  const recentQuizzes = (quizRows ?? [])
-    .sort((a, b) => toMs(b.created_at) - toMs(a.created_at))
-    .slice(0, 10);
-  const avgQuizScore =
-    recentQuizzes.length > 0
-      ? recentQuizzes.reduce((sum, q) => sum + (q.score || 0), 0) / recentQuizzes.length
-      : 0;
-
-  // Calculate component scores
-  const consistencyScore = calculateConsistencyScore(streak, dailyAnalytics);
-  const activityScore = Math.min((weekStudyMinutes / (dailyGoalMinutes * 7)) * 100, 100);
-  const performanceScore = Math.min((avgQuizScore / 100) * 100, 100);
-  const overallScore = (consistencyScore * 0.3 + activityScore * 0.4 + performanceScore * 0.3);
-
-  // Determine trend
-  let trend: "improving" | "stable" | "declining" = "stable";
-  if (dailyAnalytics.length >= 2) {
-    const recentAvg =
-      dailyAnalytics.slice(-3).reduce((sum, d) => sum + d.study_minutes, 0) / Math.min(3, dailyAnalytics.length);
-    const previousAvg =
-      dailyAnalytics.slice(0, -3).reduce((sum, d) => sum + d.study_minutes, 0) / Math.max(1, dailyAnalytics.length - 3);
-    if (recentAvg > previousAvg * 1.1) trend = "improving";
-    else if (recentAvg < previousAvg * 0.9) trend = "declining";
-  }
-
-  // Generate insights
-  const insights: string[] = [];
-  if (streak?.current_streak === 0) insights.push("Start a new streak by studying today!");
-  if (activityScore < 50) insights.push("Increase your daily study time to reach your goals.");
-  if (avgQuizScore > 80) insights.push("Excellent quiz performance! Keep it up.");
-  if (weekStudyMinutes >= dailyGoalMinutes * 7) insights.push("🎉 You've met your weekly goal!");
+  const trend = thisWeek > lastWeek * 1.1 ? "improving" : thisWeek < lastWeek * 0.9 ? "declining" : "stable";
 
   return {
-    overall_score: Math.round(overallScore),
-    consistency_score: Math.round(consistencyScore),
-    activity_score: Math.round(activityScore),
-    performance_score: Math.round(performanceScore),
-    trend,
-    insights,
-  };
-}
-
-/**
- * Calculate consistency score based on streak and regularity
- */
-function calculateConsistencyScore(streak: UserStreak | undefined, dailyAnalytics: AnalyticsSnapshot[]): number {
-  let score = 0;
-
-  // Streak component (50 points max)
-  if (streak) {
-    const streakScore = Math.min((streak.current_streak / 30) * 50, 50);
-    score += streakScore;
-  }
-
-  // Regularity component (50 points max)
-  const daysWithStudy = dailyAnalytics.filter((d) => d.study_minutes > 0).length;
-  const regularityScore = dailyAnalytics.length > 0
-    ? (daysWithStudy / dailyAnalytics.length) * 50
-    : 0;
-  score += regularityScore;
-
-  return Math.min(score, 100);
-}
-
-
-
-/**
- * Generate detailed performance insights
- */
-export async function getPerformanceBreakdown(userId: string) {
-  const today = new Date();
-  const dailyAnalytics = await getDailyAnalytics(userId, 30);
-
-  // Daily breakdown
-  const daily = dailyAnalytics.filter((d) => {
-    const date = new Date(d.timestamp?.toDate?.() || d.date);
-    return date.toDateString() === today.toDateString();
-  })[0];
-
-  // Weekly breakdown
-  const weekStart = new Date();
-  weekStart.setDate(today.getDate() - today.getDay());
-  weekStart.setHours(0, 0, 0, 0);
-
-  const weeklyTotal = dailyAnalytics
-    .filter((d) => {
-      const date = new Date(d.timestamp?.toDate?.() || d.date);
-      return date >= weekStart;
-    })
-    .reduce((sum, d) => sum + d.study_minutes, 0);
-
-  // Monthly breakdown
-  const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-  const monthlyTotal = dailyAnalytics
-    .filter((d) => {
-      const date = new Date(d.timestamp?.toDate?.() || d.date);
-      return date >= monthStart;
-    })
-    .reduce((sum, d) => sum + d.study_minutes, 0);
-
-  return {
-    daily: {
-      minutes: daily?.study_minutes || 0,
-      sessions: daily?.session_count || 0,
-      xp: daily?.xp_earned || 0,
-      quizzes: daily?.quiz_count || 0,
-    },
-    weekly: {
-      minutes: weeklyTotal,
-      sessionCount: dailyAnalytics
-        .filter((d) => {
-          const date = new Date(d.timestamp?.toDate?.() || d.date);
-          return date >= weekStart;
-        })
-        .reduce((sum, d) => sum + d.session_count, 0),
-      avgDailyMinutes: Math.round(weeklyTotal / 7),
-    },
-    monthly: {
-      minutes: monthlyTotal,
-      daysActive: dailyAnalytics.filter((d) => d.study_minutes > 0).length,
-      avgDailyMinutes: Math.round(monthlyTotal / 30),
-    },
-    breakdown: dailyAnalytics.slice(-7).map((d) => ({
-      date: typeof d.date === "string" ? d.date : (d.timestamp?.toDate ? toDateKey(d.timestamp.toDate()) : ""),
-      minutes: d.study_minutes,
-      sessions: d.session_count,
-      xp: d.xp_earned,
-    })),
-  };
-}
-
-/**
- * Get consistency metrics
- */
-export async function getConsistencyMetrics(userId: string) {
-  const dailyAnalytics = await getDailyAnalytics(userId, 30);
-
-  // Calculate streaks
-  let currentStreak = 0;
-  let maxStreak = 0;
-  let tempStreak = 0;
-
-  // Sort by date ascending — use slice() to avoid mutating the original array
-  const sortedAnalytics = dailyAnalytics.slice().sort((a, b) => {
-    const dateA = new Date(typeof a.date === "string" ? a.date : a.timestamp?.toDate?.() || "");
-    const dateB = new Date(typeof b.date === "string" ? b.date : b.timestamp?.toDate?.() || "");
-    return dateA.getTime() - dateB.getTime();
-  });
-
-  for (const day of sortedAnalytics) {
-    if (day.study_minutes > 0) {
-      tempStreak++;
-      if (tempStreak > maxStreak) maxStreak = tempStreak;
-    } else {
-      tempStreak = 0;
-    }
-  }
-
-  // Check if today is part of current streak
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const lastStudyDate = sortedAnalytics[sortedAnalytics.length - 1];
-  const lastDate = new Date(typeof lastStudyDate?.date === "string" ? lastStudyDate.date : lastStudyDate?.timestamp?.toDate?.() || "");
-  lastDate.setHours(0, 0, 0, 0);
-
-  if (lastDate.getTime() === today.getTime()) {
-    currentStreak = tempStreak;
-  } else {
-    currentStreak = 0;
-  }
-
-  const daysActive = dailyAnalytics.filter((d) => d.study_minutes > 0).length;
-  const avgDailyMinutes = dailyAnalytics.length > 0
-    ? Math.round(dailyAnalytics.reduce((sum, d) => sum + d.study_minutes, 0) / dailyAnalytics.length)
-    : 0;
-
-  return {
-    currentStreak,
-    maxStreak,
     daysActive,
-    totalDays: dailyAnalytics.length,
-    consistency: Math.round((daysActive / Math.max(dailyAnalytics.length, 1)) * 100),
-    avgDailyMinutes,
+    avgDailyMinutes: Math.round(monthSeconds / 60 / 30),
+    productivity: Math.round(productivity),
+    trend,
   };
 }
-

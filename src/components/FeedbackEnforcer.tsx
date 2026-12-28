@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
 import { supabase } from "@/lib/supabase";
+import { must } from "@/lib/dbWrite";
 import { MessageSquare, Star, Send, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { containsProfanity, PROFANITY_MESSAGE } from "@/lib/profanity";
@@ -131,7 +132,7 @@ const FeedbackEnforcer = () => {
 
     setIsSubmitting(true);
     try {
-      await supabase.from("feedback").insert({
+      await must(supabase.from("feedback").insert({
         user_id: user.uid,
         rating,
         comment: comment.trim(),
@@ -140,7 +141,7 @@ const FeedbackEnforcer = () => {
         platform: "web",
         version: "2.0",
         source: "enforced_modal",
-      });
+      }), "send your feedback");
 
       // Update user preferences with the current timestamp
       await supabase.from("user_preferences").upsert(

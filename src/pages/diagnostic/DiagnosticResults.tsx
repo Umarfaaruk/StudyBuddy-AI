@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Target, TrendingUp, CalendarDays, Loader2 } from "lucide-react";
@@ -43,7 +43,8 @@ const DiagnosticResults = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { data: examCtx } = useStudentExamContext();
+  const { data: examCtx, isLoading: examLoading } = useStudentExamContext();
+  const planned = useRef(false);
 
   const state = location.state as ResultState | null;
   const [plan, setPlan] = useState<GeneratedPlan | null>(null);
@@ -60,7 +61,10 @@ const DiagnosticResults = () => {
       setSaving(false);
       return;
     }
-    let cancelled = false;
+    // Wait for the exam date, then plan once. Running before it loaded saved a
+    // plan with the default horizon, then a second one when the date arrived.
+    if (examLoading || planned.current) return;
+    planned.current = true;
     (async () => {
       try {
         // No exam date means no real horizon; use a sane default rather than
@@ -75,7 +79,6 @@ const DiagnosticResults = () => {
         await captureMasterySnapshot(user.uid);
 
         const generated = generateStudyPlan(state.perTopic, horizon);
-        if (cancelled) return;
         setPlan(generated);
         await saveStudyPlan(user.uid, generated, examCtx?.targetExamDate ?? null);
       } catch (err) {
@@ -83,11 +86,10 @@ const DiagnosticResults = () => {
         // The results themselves are still valuable — don't blank the page.
         toast.error("Your results are saved, but the study plan couldn't be created.");
       } finally {
-        if (!cancelled) setSaving(false);
+        setSaving(false);
       }
     })();
-    return () => { cancelled = true; };
-  }, [state, user, examCtx]);
+  }, [state, user, examCtx, examLoading]);
 
   if (!state?.perTopic?.length) {
     return (

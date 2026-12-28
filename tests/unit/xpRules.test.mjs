@@ -80,6 +80,26 @@ check("two missed days: streak resets", X.nextStreak({ ...base, lastStudyDate: "
 check("no freeze before the migration", X.nextStreak({ ...base, freezeSupported: false, lastStudyDate: "2026-12-17" }, "2026-12-19").current === 1);
 check("longest streak kept", X.nextStreak({ current: 2, longest: 9, lastStudyDate: "2026-12-18", lastFreezeDate: null, freezeSupported: true }, "2026-12-19").longest === 9);
 
+// ── streak on screen ──
+const lit = { current_streak: 5, last_study_date: "2026-12-18", last_freeze_date: null };
+check("studied yesterday: streak still shown", X.activeStreak(lit, "2026-12-19") === 5);
+check("one missed day with a ready freeze: still shown", X.activeStreak(lit, "2026-12-20") === 5);
+check("one missed day, freeze spent: shows 0", X.activeStreak({ ...lit, last_freeze_date: "2026-12-16" }, "2026-12-20") === 0);
+check("two missed days: shows 0", X.activeStreak(lit, "2026-12-21") === 0);
+check("no streak row: shows 0", X.activeStreak(null, "2026-12-19") === 0);
+check("what is shown agrees with the next save", (() => {
+  for (let gap = 0; gap < 5; gap++) for (const freeze of [null, "2026-12-01", "2026-12-17"]) {
+    const today = `2026-12-${18 + gap}`;
+    const shown = X.activeStreak({ ...lit, last_freeze_date: freeze }, today);
+    const next = X.nextStreak({ ...base, lastStudyDate: "2026-12-18", lastFreezeDate: freeze }, today).current;
+    if ((shown > 0) !== (next > 1)) return false;
+  }
+  return true;
+})());
+
+// ── milestone ──
+check("milestone is always ahead", X.nextXpMilestone(0) === 500 && X.nextXpMilestone(499) === 500 && X.nextXpMilestone(500) === 1000);
+
 // ── weekly board ──
 const wed = new Date(2026, 11, 16, 15, 0); // Wed 16 Dec 2026
 const ws = X.weekStart(wed);

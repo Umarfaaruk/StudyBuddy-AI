@@ -11,8 +11,9 @@ import { useStudentExamContext } from "@/lib/examTracks";
 import { retrieveExamContext, citationLabels } from "@/lib/examRetrieval";
 import GroundingCitations from "@/components/GroundingCitations";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { loadPdfjs } from "@/lib/pdfWorker";
+import { readPdfText } from "@/lib/pdfWorker";
 import { supabase } from "@/lib/supabase";
+import { must } from "@/lib/dbWrite";
 import {
   Select,
   SelectContent,
@@ -131,29 +132,8 @@ Return ONLY valid JSON.`;
  */
 async function extractTextFromPDF(file: File): Promise<string> {
   try {
-    const pdfjsLib = await loadPdfjs();
-
-    const arrayBuffer = await file.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-    const totalPages = pdf.numPages;
-    const textParts: string[] = [];
-
-    for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
-      try {
-        const page = await pdf.getPage(pageNum);
-        const content = await page.getTextContent();
-        const pageText = content.items
-          .map((item: any) => ('str' in item ? item.str : ''))
-          .join(' ')
-          .replace(/\s+/g, ' ')
-          .trim();
-        if (pageText.length > 0) {
-          textParts.push(`--- Page ${pageNum} ---\n${pageText}`);
-        }
-      } catch {}
-    }
-
-    return textParts.join('\n\n') || `[PDF: ${file.name}] Could not extract text content.`;
+    const { text } = await readPdfText(file);
+    return text || `[PDF: ${file.name}] Could not extract text content.`;
   } catch (err) {
     console.error("[AITutor] PDF extraction failed:", err);
     return `[PDF: ${file.name}] Unable to extract text.`;
@@ -308,6 +288,11 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
       toast.error("File is too large (max 50MB)");
       return;
     }
+    // Dropped files skip the picker's filter.
+    if (!/\.(pdf|txt|md)$/i.test(file.name)) {
+      toast.error("Please use a PDF, TXT or MD file.");
+      return;
+    }
 
     setUploading(true);
     try {
@@ -324,7 +309,7 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
       const analysis = await analyzeWithAI(extractedText, file.name);
       const { summary, keyTopics } = analysis;
 
-      const { data: materialRow } = await supabase.from("materials").insert({
+      const materialRow = await must(supabase.from("materials").insert({
         user_id: user.uid,
         file_name: file.name,
         content_type: file.type,
@@ -336,7 +321,7 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
         content_length: extractedText.length,
         uploaded_at: new Date().toISOString(),
         processed_at: new Date().toISOString(),
-      }).select("id").single();
+      }).select("id").single(), "save that file");
 
       await queryClient.invalidateQueries({ queryKey: ["materials", user.uid] });
       if (materialRow?.id) setSelectedMaterialId(materialRow.id);
@@ -410,9 +395,6 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
           signal: controller.signal,
         },
         (token) => {
-          if (token.includes("⏳") && token.includes("retrying")) {
-            full = "";
-          }
           full += token;
           setMessages((prev) => {
             const updated = [...prev];
@@ -421,15 +403,6 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
           });
         }
       );
-
-      const cleanResponse = full.replace(/\n*⏳\s*\*Rate limited[^*]*\*\n*/g, "").trim();
-      if (cleanResponse !== full) {
-        setMessages((prev) => {
-          const updated = [...prev];
-          updated[updated.length - 1] = { role: "assistant", content: cleanResponse };
-          return updated;
-        });
-      }
 
       if (!full.trim()) {
         setMessages((prev) => {
