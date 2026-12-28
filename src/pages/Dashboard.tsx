@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import { Skeleton } from "@/components/ui/skeleton";
+import { activeStreak, dayDiff, nextXpMilestone } from "@/lib/xpRules";
+import { toDateKey } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 // FIX Bug 1 + 4 + 13: Removed the `badgeStats` useQuery that was re-fetching
 // quiz_attempts, study_sessions, doubt_sessions, and user_streaks — all of which
@@ -114,8 +116,8 @@ const Dashboard = () => {
   } = useDashboardData();
 
   const displayName = profile?.full_name?.split(" ")[0] ?? "there";
-  const nextMilestone = Math.ceil(totalXp / 500) * 500 || 500;
-  const currentStreak = streak?.current_streak ?? 0;
+  const nextMilestone = nextXpMilestone(totalXp);
+  const currentStreak = activeStreak(streak, toDateKey(new Date()));
   const longestStreak = streak?.longest_streak ?? currentStreak;
   const studyHours = (progressAnalytics?.weekSeconds ?? 0) / 3600;
   useStreakReminder(currentStreak, streak?.last_study_date, progressAnalytics?.todaySeconds ?? 0, !isLoading);
@@ -137,13 +139,19 @@ const Dashboard = () => {
   })();
 
   // Streak calendar — Current week (Mon-Sun)
+  const sinceLastStudy = streak?.last_study_date
+    ? Math.max(0, dayDiff(toDateKey(new Date()), streak.last_study_date))
+    : 0;
   const streakDays = Array.from({ length: 7 }, (_, i) => {
     const todayDate = new Date();
     const currentDayOfWeek = todayDate.getDay();
     const todayIdx = currentDayOfWeek === 0 ? 6 : currentDayOfWeek - 1; // Mon=0, Sun=6
 
     const dayNames = ["M", "T", "W", "T", "F", "S", "S"];
-    const isActive = i <= todayIdx && i > todayIdx - currentStreak;
+    // The run ends on the last day actually studied, so today stays grey until
+    // the student has studied today.
+    const daysAgo = todayIdx - i;
+    const isActive = currentStreak > 0 && daysAgo >= sinceLastStudy && daysAgo < sinceLastStudy + currentStreak;
 
     return { label: dayNames[i], active: isActive };
   });

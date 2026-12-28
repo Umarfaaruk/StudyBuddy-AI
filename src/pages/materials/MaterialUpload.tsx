@@ -5,7 +5,8 @@ import { Upload, FileText, ArrowRight, Loader2, Search, FolderOpen, Sparkles, La
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { loadPdfjs } from "@/lib/pdfWorker";
+import { readPdfText } from "@/lib/pdfWorker";
+import { compressImage, fileToDataUrl } from "@/lib/imageUtils";
 import { supabase } from "@/lib/supabase";
 import { must } from "@/lib/dbWrite";
 import { aiComplete } from "@/lib/aiService";
@@ -24,39 +25,7 @@ import DigitalLibrary from "@/components/library/DigitalLibrary";
  */
 async function extractTextFromPDF(file: File): Promise<string> {
   try {
-    const pdfjsLib = await loadPdfjs();
-
-    const arrayBuffer = await file.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-    const totalPages = pdf.numPages;
-    const textParts: string[] = [];
-
-    if (import.meta.env.DEV) console.log(`[PDF] Extracting text from ${totalPages} pages of "${file.name}"`);
-
-    for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
-      try {
-        const page = await pdf.getPage(pageNum);
-        const content = await page.getTextContent();
-        const pageText = content.items
-          .map((item: any) => {
-            if ('str' in item) {
-              return item.str;
-            }
-            return '';
-          })
-          .join(' ')
-          .replace(/\s+/g, ' ')
-          .trim();
-
-        if (pageText.length > 0) {
-          textParts.push(`--- Page ${pageNum} ---\n${pageText}`);
-        }
-      } catch (pageErr) {
-        console.warn(`[PDF] Error on page ${pageNum}:`, pageErr);
-      }
-    }
-
-    const fullText = textParts.join('\n\n');
+    const { text: fullText, pages: totalPages } = await readPdfText(file);
 
     if (fullText.trim().length > 50) {
       if (import.meta.env.DEV) console.log(`[PDF] ✅ Extracted ${fullText.length} chars from "${file.name}"`);
@@ -276,7 +245,7 @@ const MaterialUpload = () => {
     refetchInterval: uploading ? 3000 : false, // Auto-refresh while uploading
   });
 
-  const handleUpload = async (files: FileList | null) => {
+  const handleUpload = async (files: FileList | File[] | null) => {
     if (!files || !user) return;
 
     setUploading(true);
@@ -286,6 +255,12 @@ const MaterialUpload = () => {
           toast.error(`${file.name} is too large (max 50MB)`);
           continue;
         }
+        // Word files used to be accepted, but their text was never read, so the
+        // tutor answered from the file name alone.
+        if (!/\.(pdf|txt|md|png|jpe?g|webp)$/i.test(file.name)) {
+          toast.error(`${file.name} can't be read. Please save it as a PDF and upload that.`);
+          continue;
+        }
 
         setUploadProgress(`Processing ${file.name}...`);
         toast.info(`Processing ${file.name}...`);
@@ -293,7 +268,7 @@ const MaterialUpload = () => {
         const uploadTimestamp = new Date().toISOString();
 
         // Step 1: Create the material row with "processing" status
-        const { data: materialRow } = await supabase.from("materials").insert({
+        const { data: materialRow, error: insertError } = await supabase.from("materials").insert({
           user_id: user.uid,
           file_name: file.name,
           content_type: file.type,
@@ -301,7 +276,12 @@ const MaterialUpload = () => {
           processing_status: "processing",
           uploaded_at: uploadTimestamp,
         }).select("id").single();
-        const materialId = materialRow?.id as string;
+        if (insertError || !materialRow) {
+          console.error("[Upload] Could not create the material:", insertError);
+          toast.error(`${file.name} could not be uploaded. Please try again.`);
+          continue;
+        }
+        const materialId = materialRow.id as string;
 
         // Optimistic update: immediately add the new file to the cache so it shows in the UI
         const optimisticEntry: MaterialItem = {
@@ -360,37 +340,10 @@ const MaterialUpload = () => {
             continue;
           }
 
-          let fileData = null;
+          let fileData: string | null = null;
           if (file.type.startsWith("image/")) {
             setUploadProgress(`Optimizing image ${file.name}...`);
-            const canvas = document.createElement('canvas');
-            const ctx = canvas.getContext('2d');
-            const img = document.createElement('img');
-            const reader = new FileReader();
-            fileData = await new Promise<string>((resolve) => {
-              reader.onload = (ev) => {
-                img.onload = () => {
-                  const maxDim = 1200;
-                  let width = img.width;
-                  let height = img.height;
-                  if (width > maxDim || height > maxDim) {
-                    if (width > height) {
-                      height = Math.round((height * maxDim) / width);
-                      width = maxDim;
-                    } else {
-                      width = Math.round((width * maxDim) / height);
-                      height = maxDim;
-                    }
-                  }
-                  canvas.width = width;
-                  canvas.height = height;
-                  ctx?.drawImage(img, 0, 0, width, height);
-                  resolve(canvas.toDataURL('image/jpeg', 0.8));
-                };
-                img.src = ev.target?.result as string;
-              };
-              reader.readAsDataURL(file);
-            });
+            fileData = await compressImage(await fileToDataUrl(file), 1200, 0.8);
           }
 
           setUploadProgress(`Analyzing ${file.name} with AI...`);
@@ -398,7 +351,7 @@ const MaterialUpload = () => {
           const { summary, keyTopics } = analysis;
 
           // Step 3: Update the material with extracted content & mark as completed
-          await supabase.from("materials").update({
+          await must(supabase.from("materials").update({
             processing_status: "completed",
             extracted_text: extractedText.substring(0, 100000), // Cap at 100K chars for larger PDFs
             summary: summary,
@@ -410,7 +363,7 @@ const MaterialUpload = () => {
               importance: i < 3 ? "critical" : "important",
             })),
             processed_at: new Date().toISOString(),
-          }).eq("id", materialId);
+          }).eq("id", materialId), "save that file");
 
           // Update the optimistic entry in cache with the completed data
           queryClient.setQueryData<MaterialItem[]>(
@@ -528,7 +481,12 @@ const MaterialUpload = () => {
   return (
     <div className="p-4 md:p-6 max-w-6xl mx-auto space-y-6">
       {/* Hidden file input */}
-      <input ref={fileInputRef} type="file" accept=".pdf,.docx,.txt,.md,image/png,image/jpeg,image/webp" multiple className="hidden" onChange={(e) => handleUpload(e.target.files)} aria-label="Upload study materials" />
+      <input ref={fileInputRef} type="file" accept=".pdf,.txt,.md,image/png,image/jpeg,image/webp" multiple className="hidden" onChange={(e) => {
+        // Copied first: clearing the input, so the same file can be picked again, empties the live list.
+        const files = Array.from(e.target.files ?? []);
+        e.target.value = "";
+        handleUpload(files);
+      }} aria-label="Upload study materials" />
 
       {/* ── TOP SECTION: Hero Banner + Stat Cards ──────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">

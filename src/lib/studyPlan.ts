@@ -107,11 +107,12 @@ export async function saveStudyPlan(
   plan: GeneratedPlan,
   targetExamDate: string | null
 ): Promise<void> {
-  await supabase
+  const { error: deleteError } = await supabase
     .from("study_plans")
     .delete()
     .eq("user_id", userId)
     .eq("plan_type", "diagnostic");
+  if (deleteError) throw deleteError;
 
   const subjects = [
     ...new Set(plan.items.map((i) => i.subject).filter(Boolean)),

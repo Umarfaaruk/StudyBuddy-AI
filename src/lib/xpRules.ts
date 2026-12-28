@@ -212,6 +212,28 @@ export function nextStreak(s: StreakInput, today: string): StreakResult {
   return { current, longest: Math.max(s.longest || 0, current), freezeUsedOn };
 }
 
+/**
+ * The streak to SHOW. user_streaks is only rewritten when the student studies,
+ * so after a break it still holds the old number. A streak is alive if they
+ * studied today or yesterday, or if a ready freeze would still cover the one
+ * missed day.
+ */
+export function activeStreak(
+  row: { current_streak?: number | null; last_study_date?: string | null; last_freeze_date?: string | null } | null | undefined,
+  today: string
+): number {
+  const current = Math.max(0, Number(row?.current_streak) || 0);
+  if (!current || !row?.last_study_date) return 0;
+  const gap = dayDiff(today, row.last_study_date);
+  if (gap <= 1) return current;
+  return gap === 2 && freezeAvailable(row.last_freeze_date ?? null, today) ? current : 0;
+}
+
+/** XP needed for the next 500-XP milestone. Always ahead of `xp`. */
+export function nextXpMilestone(xp: number): number {
+  return (Math.floor(Math.max(0, xp) / 500) + 1) * 500;
+}
+
 /* ── Weekly leaderboard ─────────────────────────────────────────────────── */
 
 /** Local Monday 00:00 of the week containing `now`. */

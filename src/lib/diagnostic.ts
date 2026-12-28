@@ -28,6 +28,11 @@ import type { Difficulty, PublicQuestion } from "@/lib/examTracks";
 
 /** Target length. Your spec's 15–25 band; 20 is the default. */
 export const DIAGNOSTIC_LENGTH = 20;
+/**
+ * Most rows one read returns (Supabase's own cap). A smaller limit cut the
+ * same chapters off every time, because the rows arrive in no useful order.
+ */
+const POOL_LIMIT = 1000;
 /** Below this the result is too thin to build a plan from. */
 export const DIAGNOSTIC_MIN_QUESTIONS = 8;
 
@@ -57,8 +62,8 @@ export interface DiagnosticPool {
  * Can this track support a diagnostic at all?
  *
  * Cheap enough to call before offering one. A head-only count costs a single
- * request and no row transfer, where fetchDiagnosticPool pulls up to
- * `length * 12` full question rows — far too heavy merely to ask "is this
+ * request and no row transfer, where fetchDiagnosticPool pulls the track's
+ * full question rows — far too heavy merely to ask "is this
  * feature available?".
  *
  * Exists because other screens need to know BEFORE sending a student to
@@ -82,8 +87,7 @@ export async function isDiagnosticAvailable(examTrackId: string): Promise<boolea
 }
 
 export async function fetchDiagnosticPool(
-  examTrackId: string,
-  length = DIAGNOSTIC_LENGTH
+  examTrackId: string
 ): Promise<DiagnosticPool> {
   const { data: rows, error } = await supabase
     .from("questions")
@@ -91,7 +95,7 @@ export async function fetchDiagnosticPool(
     .eq("exam_track_id", examTrackId)
     .eq("status", "published")
     .not("question_text", "like", PAPER_POINTER_LIKE)
-    .limit(length * 12);
+    .limit(POOL_LIMIT);
   if (error) throw error;
 
   const questions = (rows ?? []) as DiagnosticQuestion[];

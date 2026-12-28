@@ -4,11 +4,13 @@ import { BookOpen, Search, Calculator, Atom, FlaskConical, Leaf, FileText, Loade
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { saveCourse } from "@/lib/saveCourse";
+import { splitIntoChunks, selectChunksForCoverage } from "@/lib/textChunks";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { must } from "@/lib/dbWrite";
-import { aiComplete } from "@/lib/aiService";
+import { aiComplete, MODEL_SMALL } from "@/lib/aiService";
 import { toast } from "sonner";
 import { extractYouTubeVideoId } from "@/lib/youtube";
 import { getAuthHeaders } from "@/lib/authHeaders";
@@ -21,6 +23,9 @@ const iconMap: Record<string, React.ReactNode> = {
   "flask-conical":<FlaskConical  className="h-5 w-5 text-primary" />,
   leaf:           <Leaf          className="h-5 w-5 text-primary" />,
 };
+
+/** The most video text one course prompt carries. */
+const COURSE_SOURCE_CHARS = 15_000;
 
 const LessonList = () => {
   const { user } = useAuth();
@@ -232,20 +237,15 @@ ${materialContent}`;
     try {
       if (!parsed) throw lastError || new Error("Failed to generate course after multiple attempts.");
 
-      const newTopicId = crypto.randomUUID();
-      await supabase.from("topics").insert({
-        id: newTopicId,
-        title: parsed.topic_title,
-        subject: parsed.subject || "General",
-        description: parsed.description || "",
-        lesson_count: parsed.lessons.length,
-        is_custom: true,
-        material_id: material.id,
-        user_id: user.uid,
-      });
-      await supabase.from("lessons").insert(
+      await saveCourse(
+        {
+          title: parsed.topic_title,
+          subject: parsed.subject || "General",
+          description: parsed.description || "",
+          material_id: material.id,
+          user_id: user.uid,
+        },
         parsed.lessons.map((lesson: any, i: number) => ({
-          topic_id: newTopicId,
           title: lesson.title,
           content: lesson.content,
           position: i + 1,
@@ -284,8 +284,10 @@ ${materialContent}`;
       }
       const videoData = await resp.json();
       
-      // Check for API errors in response body
-      if (videoData.error) {
+      // "No captions" comes back as an error too, but with the title and
+      // channel filled in, which is enough for the limited course below.
+      const noCaptions = videoData.hasTranscript !== true && /no captions/i.test(videoData.error || "");
+      if (videoData.error && !noCaptions) {
         toast.error(videoData.blocked ? videoData.error : `Error fetching video: ${videoData.error}`);
         setYoutubeGenerating(false);
         return;
@@ -297,27 +299,19 @@ ${materialContent}`;
         videoData.hasTranscript === true && (videoData.segments?.length ?? 0) > 0;
 
       if (!hasTranscript) {
-        toast.warning("Captions are not available for this video. Course will be based on title/description only.");
+        toast.warning("Captions are not available for this video. Course will be based on its title only.");
       }
 
       const transcript = hasTranscript
         ? videoData.transcript
-        : `No transcript available. Topic: ${videoTitle}\nChannel: ${videoChannel}\nDescription: ${videoData.transcript || "No description provided."}`;
+        : `No transcript available. Topic: ${videoTitle}\nChannel: ${videoChannel}`;
 
       // Step 2: Chunked transcript for long videos
-      const maxChunkLen = 120000;
-      const chunks: string[] = [];
-      if (transcript.length <= maxChunkLen) {
-        chunks.push(transcript);
-      } else {
-        let start = 0;
-        while (start < transcript.length) {
-          const end = Math.min(start + maxChunkLen, transcript.length);
-          chunks.push(transcript.substring(start, end));
-          start = end - 500;
-          if (start >= transcript.length) break;
-        }
-      }
+      // Same sizes as the YouTube Summarizer: small enough for the AI proxy's
+      // limits, and spread over the whole video when it is a long one.
+      const chunks = transcript.length <= COURSE_SOURCE_CHARS
+        ? [transcript]
+        : selectChunksForCoverage(splitIntoChunks(transcript, 9_000, 450), 6);
 
       // Step 3: Summarize each chunk for accuracy
       let condensedContent = transcript;
@@ -331,6 +325,7 @@ ${materialContent}`;
             ],
             temperature: 0.3,
             maxTokens: 1500,
+            model: MODEL_SMALL,
           });
           chunkSummaries.push(summary);
         }
@@ -366,7 +361,7 @@ ${hasTranscript ? '- Reference timestamps where possible (e.g., "As discussed ea
 Video Title: "${videoTitle}"
 Channel: ${videoChannel}
 Video Content:
-${condensedContent.substring(0, 15000)}`;
+${condensedContent.substring(0, COURSE_SOURCE_CHARS)}`;
 
           const res = await aiComplete({
             messages: [{ role: "user", content: prompt }],
@@ -398,23 +393,18 @@ ${condensedContent.substring(0, 15000)}`;
       if (!parsed) throw lastError || new Error("Failed to generate course.");
 
       // Step 5: Save the course
-      const newTopicId = crypto.randomUUID();
-      await supabase.from("topics").insert({
-        id: newTopicId,
-        title: parsed.topic_title,
-        subject: parsed.subject || "General",
-        description: parsed.description || "",
-        lesson_count: parsed.lessons.length,
-        is_custom: true,
-        source: "youtube",
-        youtube_video_id: videoId,
-        youtube_title: videoTitle,
-        youtube_channel: videoChannel,
-        user_id: user.uid,
-      });
-      await supabase.from("lessons").insert(
+      await saveCourse(
+        {
+          title: parsed.topic_title,
+          subject: parsed.subject || "General",
+          description: parsed.description || "",
+          source: "youtube",
+          youtube_video_id: videoId,
+          youtube_title: videoTitle,
+          youtube_channel: videoChannel,
+          user_id: user.uid,
+        },
         parsed.lessons.map((lesson: any, i: number) => ({
-          topic_id: newTopicId,
           title: lesson.title,
           content: lesson.content,
           position: i + 1,
@@ -529,7 +519,8 @@ ${condensedContent.substring(0, 15000)}`;
                         <BookOpen className="h-3 w-3" /> Review Course
                       </Link>
                       <Link
-                        to={`/quiz`}
+                        to={`/quiz/${t.id}`}
+                        state={{ topicTitle: t.title, subjectName: t.subjectName || t.subject }}
                         className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-white hover:bg-[#29ABE2] bg-[#DBEAFE] px-3 py-1.5 rounded-xl transition-all"
                       >
                         <RotateCcw className="h-3 w-3" /> Retake Quiz
@@ -624,19 +615,20 @@ ${condensedContent.substring(0, 15000)}`;
                 <div
                   className="flex flex-col w-full bg-white border border-gray-100 rounded-2xl p-6 shadow-sm hover:border-[#29ABE2]/30 hover:shadow-md transition-all relative overflow-hidden"
                 >
-                  {/* Delete button (visible on hover) */}
-                  <button
+                  {/* Only the student's own courses can be deleted. Shown on
+                      hover with a mouse, always on a touch screen. */}
+                  {t.is_custom && t.user_id === user?.uid && <button
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
                       setConfirmDeleteId(t.id);
                     }}
-                    className="absolute top-4 right-4 p-2 rounded-xl text-gray-400 hover:text-red-500 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-all z-10 focus:opacity-100"
+                    className="absolute top-4 right-4 p-2 rounded-xl text-gray-400 hover:text-red-500 hover:bg-red-50 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 transition-all z-10 focus:opacity-100"
                     title="Remove course"
                     aria-label={`Remove course ${t.title}`}
                   >
                     <Trash2 className="h-4 w-4" />
-                  </button>
+                  </button>}
 
                   <Link
                     to={`/lessons/${t.id}`}
@@ -651,7 +643,7 @@ ${condensedContent.substring(0, 15000)}`;
                       {/* Info */}
                       <div className="flex-1 min-w-0 pr-8">
                         <div className="text-[10px] font-bold tracking-widest uppercase text-primary mb-1">
-                          {t.subjectName}
+                          {t.subjectName || t.subject}
                         </div>
                         <h3 className="text-base font-semibold text-gray-900 leading-tight mb-1 line-clamp-2">{t.title}</h3>
                         <div className="text-xs text-gray-500 font-medium">

@@ -1,6 +1,7 @@
 import { Trophy, Star, Flame, Target, Zap, BookOpen, Medal, Award, Clock, MessageCircleQuestion } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
+import { nextXpMilestone } from "@/lib/xpRules";
 import { useAuth } from "@/contexts/AuthContext";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -25,12 +26,12 @@ const iconMap: Record<string, React.ElementType> = {
 
 // Hardcoded achievement definitions
 const DEFAULT_ACHIEVEMENTS = [
-  { id: "streak_7", key: "streak_7", name: "Week Warrior", description: "Maintain a 7-day study streak", icon: "flame", xp_reward: 50, threshold: 7, sort_order: 1 },
-  { id: "streak_30", key: "streak_30", name: "Monthly Master", description: "Maintain a 30-day study streak", icon: "flame", xp_reward: 200, threshold: 30, sort_order: 2 },
-  { id: "xp_hunter", key: "xp_hunter", name: "XP Hunter", description: "Earn 1,000 XP total", icon: "zap", xp_reward: 50, threshold: 1000, sort_order: 3 },
-  { id: "xp_legend", key: "xp_legend", name: "XP Legend", description: "Earn 5,000 XP total", icon: "award", xp_reward: 200, threshold: 5000, sort_order: 4 },
-  { id: "study_hour", key: "study_hour", name: "Focused Learner", description: "Study for 60 minutes total", icon: "clock", xp_reward: 30, threshold: 60, sort_order: 5 },
-  { id: "bookworm", key: "bookworm", name: "Bookworm", description: "Complete 20 lessons", icon: "book-open", xp_reward: 100, threshold: 20, sort_order: 6 },
+  { id: "streak_7", key: "streak_7", name: "Week Warrior", description: "Maintain a 7-day study streak", icon: "flame", threshold: 7, sort_order: 1 },
+  { id: "streak_30", key: "streak_30", name: "Monthly Master", description: "Maintain a 30-day study streak", icon: "flame", threshold: 30, sort_order: 2 },
+  { id: "xp_hunter", key: "xp_hunter", name: "XP Hunter", description: "Earn 1,000 XP total", icon: "zap", threshold: 1000, sort_order: 3 },
+  { id: "xp_legend", key: "xp_legend", name: "XP Legend", description: "Earn 5,000 XP total", icon: "award", threshold: 5000, sort_order: 4 },
+  { id: "study_hour", key: "study_hour", name: "Focused Learner", description: "Study for 60 minutes total", icon: "clock", threshold: 60, sort_order: 5 },
+  { id: "bookworm", key: "bookworm", name: "Bookworm", description: "Complete 20 lessons", icon: "book-open", threshold: 20, sort_order: 6 },
 ];
 
 const Achievements = () => {
@@ -43,10 +44,10 @@ const Achievements = () => {
       if (!user) return null;
 
       try {
-        const [xpRes, streakRes, quizRes, studyRes] = await Promise.all([
+        const [xpRes, streakRes, lessonRes, studyRes] = await Promise.all([
           supabase.from("xp_logs").select("xp_amount").eq("user_id", user.uid),
           supabase.from("user_streaks").select("*").eq("user_id", user.uid).maybeSingle(),
-          supabase.from("quiz_attempts").select("score, total_questions").eq("user_id", user.uid),
+          supabase.from("lesson_progress").select("completed_lessons").eq("user_id", user.uid),
           supabase.from("study_sessions").select("duration_seconds").eq("user_id", user.uid),
         ]);
 
@@ -54,31 +55,19 @@ const Achievements = () => {
 
         const streakData = streakRes.data ?? { current_streak: 0, longest_streak: 0 };
 
-        const quizzes: any[] = quizRes.data ?? [];
-
         let totalStudySeconds = 0;
         (studyRes.data ?? []).forEach((d) => { totalStudySeconds += d.duration_seconds || 0; });
 
-        const perfectQuizzes = quizzes.filter((q) => q.score === q.total_questions && q.total_questions > 0).length;
-        const high90 = quizzes.filter((q) => q.total_questions > 0 && (q.score / q.total_questions) >= 0.9).length;
-
         return {
           totalXp,
-          streak: streakData,
-          quizCount: quizzes.length,
-          perfectQuizzes,
-          high90,
-          lessonsCompleted: 0, // Would need lesson progress collection
+          // The longest run, not the current one: a badge once earned stays earned.
+          bestStreak: Math.max(streakData.longest_streak ?? 0, streakData.current_streak ?? 0),
+          lessonsCompleted: (lessonRes.data ?? []).reduce((n, r) => n + (r.completed_lessons?.length ?? 0), 0),
           totalStudySeconds,
-          doubtCount: 0, // Would need doubt_sessions collection
         };
       } catch (error) {
         console.error("[Achievements] Stats fetch error:", error);
-        return {
-          totalXp: 0, streak: { current_streak: 0, longest_streak: 0 },
-          quizCount: 0, perfectQuizzes: 0, high90: 0,
-          lessonsCompleted: 0, totalStudySeconds: 0, doubtCount: 0,
-        };
+        return { totalXp: 0, bestStreak: 0, lessonsCompleted: 0, totalStudySeconds: 0 };
       }
     },
     enabled: !!user,
@@ -86,25 +75,19 @@ const Achievements = () => {
 
   const achievementDefs = DEFAULT_ACHIEVEMENTS;
   const totalXp = stats?.totalXp ?? 0;
-  const nextMilestone = Math.ceil(totalXp / 500) * 500 || 500;
+  const nextMilestone = nextXpMilestone(totalXp);
   const milestonePct = Math.round((totalXp / nextMilestone) * 100);
   const xpTitle =
     totalXp >= 5000 ? "Legend" : totalXp >= 3000 ? "Master" : totalXp >= 1500 ? "Scholar" : totalXp >= 500 ? "Rising Star" : "Beginner";
 
   const progressMap: Record<string, { current: number; total: number }> = stats
     ? {
-        streak_7: { current: stats.streak?.current_streak ?? 0, total: 7 },
-        streak_30: { current: stats.streak?.current_streak ?? 0, total: 30 },
-        first_quiz: { current: stats.quizCount, total: 1 },
-        quiz_master: { current: stats.quizCount, total: 50 },
-        perfect_score: { current: stats.perfectQuizzes, total: 1 },
-        sharp_shooter: { current: stats.high90, total: 10 },
+        streak_7: { current: stats.bestStreak, total: 7 },
+        streak_30: { current: stats.bestStreak, total: 30 },
         bookworm: { current: stats.lessonsCompleted, total: 20 },
         xp_hunter: { current: stats.totalXp, total: 1000 },
         xp_legend: { current: stats.totalXp, total: 5000 },
-        first_doubt: { current: stats.doubtCount, total: 1 },
         study_hour: { current: Math.floor(stats.totalStudySeconds / 60), total: 60 },
-        study_marathon: { current: Math.floor(stats.totalStudySeconds / 60), total: 600 },
       }
     : {};
 
@@ -174,7 +157,6 @@ const Achievements = () => {
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
                     <div className="text-sm font-semibold text-foreground">{a.name}</div>
-                    <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">+{a.xp_reward} XP</span>
                   </div>
                   <div className="text-xs text-muted-foreground mt-0.5">{a.description}</div>
                   {!earned && prog && (

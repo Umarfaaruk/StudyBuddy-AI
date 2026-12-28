@@ -2,13 +2,15 @@ import { Link } from "react-router-dom";
 import { Trophy, Zap, Flame, Users, Crown, Award, Star, UserPlus, UserCheck, Search, X, User as UserIcon, Loader2, Clock, Check } from "lucide-react";
 import { useState, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toDateKey } from "@/lib/utils";
+import { useLessonCompletion } from "@/hooks/useLessonCompletion";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { getLeaderboard, getStudentCards, searchStudents } from "@/lib/students";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { daysUntilWeeklyReset } from "@/lib/xpRules";
+import { daysUntilWeeklyReset, activeStreak, nextXpMilestone } from "@/lib/xpRules";
 import { fetchFriendRecords, friendStatusFor, sendFriendRequest, acceptFriendRequest, type FriendRecord } from "@/lib/friends";
 
 /* ── Profile preview modal (opened from the leaderboard / search) ───────── */
@@ -198,7 +200,7 @@ const Leaderboard = () => {
   });
 
   const xp = (myProfile?.total_xp as number) ?? 0; // all-time XP for the stats cards
-  const nextMilestone = Math.ceil(xp / 500) * 500 || 500;
+  const nextMilestone = nextXpMilestone(xp);
 
   const displayUsers = lb?.users ?? [];
   const activeCount = lb?.activeCount ?? 0;
@@ -215,7 +217,9 @@ const Leaderboard = () => {
     3: { bg: "from-orange-400/20 to-amber-100/40", ring: "ring-orange-400", text: "text-orange-400", gradient: "from-orange-400 to-amber-600" },
   };
 
-  const completionPercent = 75;
+  const currentStreak = activeStreak(streak, toDateKey(new Date()));
+  const completion = useLessonCompletion();
+  const completionPercent = completion.pct;
   const circumference = 2 * Math.PI * 54;
   const strokeDashoffset = circumference - (completionPercent / 100) * circumference;
 
@@ -569,7 +573,7 @@ const Leaderboard = () => {
               </div>
             </div>
             <p className="text-xs text-gray-500 mt-4 text-center leading-relaxed">
-              You've completed {completionPercent}% of your academy goals. Keep pushing!
+              {completion.completed} of {completion.total} lessons finished.{completion.completed > 0 ? " Keep going!" : " Finish your first lesson to start."}
             </p>
           </div>
 
@@ -605,7 +609,7 @@ const Leaderboard = () => {
               <div className="flex items-center gap-2 mt-3 pt-3 border-t border-white/20">
                 <Flame className="h-4 w-4 text-orange-300" />
                 <span className="text-xs font-semibold text-highlight">
-                  {streak?.current_streak ?? 0} day streak
+                  {currentStreak} day streak
                 </span>
                 <Star className="h-3 w-3 text-yellow-300 ml-auto" />
                 <Star className="h-3 w-3 text-yellow-300" />
@@ -642,7 +646,7 @@ const Leaderboard = () => {
                 <span className="text-xs text-gray-500">Streak</span>
                 <div className="flex items-center gap-1">
                   <Flame className="h-3.5 w-3.5 text-orange-400" />
-                  <span className="text-sm font-bold text-gray-900">{streak?.current_streak ?? 0} days</span>
+                  <span className="text-sm font-bold text-gray-900">{currentStreak} days</span>
                 </div>
               </div>
             </div>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -7,9 +7,10 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsive
 import { Clock, Flame, Target, TrendingUp, Calendar, Award, Zap } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useQuery } from "@tanstack/react-query";
-import { calculateProductivityScore, getConsistencyMetrics, getPerformanceBreakdown } from "@/lib/analytics";
+import { studyMetrics } from "@/lib/analytics";
+import { computeAvgQuizScore } from "@/lib/userStats";
 import { toDateKey } from "@/lib/utils";
-import { studySessionXp } from "@/lib/xpRules";
+import { studySessionXp, activeStreak, weekStart } from "@/lib/xpRules";
 
 interface StudySession {
   id: string;
@@ -45,9 +46,6 @@ const TimerPage = () => {
   const [dailyStats, setDailyStats] = useState<DailyStats[]>([]);
   const [weeklyStats, setWeeklyStats] = useState<WeeklyStats[]>([]);
   const [monthlyStats, setMonthlyStats] = useState<MonthlyStats[]>([]);
-  const [productivityScore, setProductivityScore] = useState<any>(null);
-  const [consistencyMetrics, setConsistencyMetrics] = useState<any>(null);
-  const [, setPerformanceBreakdown] = useState<any>(null);
 
   // Fetch recent study sessions
   const { data: sessions, isLoading } = useQuery({
@@ -60,32 +58,55 @@ const TimerPage = () => {
         .select("*")
         .eq("user_id", user.uid)
         .order("created_at", { ascending: false })
-        .limit(100);
+        .limit(1000);
       return (data ?? []) as StudySession[];
     },
   });
 
-  // Fetch analytics data
-  useEffect(() => {
-    if (!user) return;
+  const { data: streak } = useQuery({
+    queryKey: ["streak", user?.uid, "timer"],
+    enabled: !!user,
+    queryFn: async () => {
+      if (!user) return null;
+      const { data } = await supabase.from("user_streaks").select("*").eq("user_id", user.uid).maybeSingle();
+      return data;
+    },
+  });
 
-    const fetchAnalytics = async () => {
-      try {
-        const [productivity, consistency, performance] = await Promise.all([
-          calculateProductivityScore(user.uid),
-          getConsistencyMetrics(user.uid),
-          getPerformanceBreakdown(user.uid),
-        ]);
-        setProductivityScore(productivity);
-        setConsistencyMetrics(consistency);
-        setPerformanceBreakdown(performance);
-      } catch (error) {
-        console.error("Error fetching analytics:", error);
-      }
+  const { data: recentQuizzes } = useQuery({
+    queryKey: ["quizStats", user?.uid, "timer"],
+    enabled: !!user,
+    queryFn: async () => {
+      if (!user) return [];
+      const { data } = await supabase
+        .from("quiz_attempts")
+        .select("score, total_questions")
+        .eq("user_id", user.uid)
+        .order("created_at", { ascending: false })
+        .limit(10);
+      return data ?? [];
+    },
+  });
+
+  const metrics = useMemo(() => {
+    const byDay: Record<string, number> = {};
+    for (const s of sessions ?? []) {
+      const day = toDateKey(new Date(s.started_at));
+      byDay[day] = (byDay[day] ?? 0) + s.duration_seconds;
+    }
+    const today = toDateKey(new Date());
+    const currentStreak = activeStreak(streak, today);
+    return {
+      currentStreak,
+      maxStreak: Math.max(currentStreak, streak?.longest_streak ?? 0),
+      ...studyMetrics({
+        byDay,
+        today,
+        currentStreak,
+        avgQuizPct: recentQuizzes?.length ? computeAvgQuizScore(recentQuizzes) : null,
+      }),
     };
-
-    fetchAnalytics();
-  }, [user]);
+  }, [sessions, streak, recentQuizzes]);
 
   // Calculate all statistics: daily, weekly, monthly
   useEffect(() => {
@@ -197,12 +218,7 @@ const TimerPage = () => {
     ?.filter((s) => new Date(s.started_at).toDateString() === new Date().toDateString())
     .reduce((acc, s) => acc + s.duration_seconds / 60, 0) ?? 0;
   const thisWeekMinutes = sessions
-    ?.filter((s) => {
-      const date = new Date(s.started_at);
-      const now = new Date();
-      const daysAgo = (now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24);
-      return daysAgo <= 7;
-    })
+    ?.filter((s) => new Date(s.started_at) >= weekStart())
     .reduce((acc, s) => acc + s.duration_seconds / 60, 0) ?? 0;
   const thisMonthMinutes = sessions
     ?.filter((s) => {
@@ -272,7 +288,7 @@ const TimerPage = () => {
           <CardContent>
             <div className="text-3xl font-bold">{formatMinutes(Math.round(thisWeekMinutes))}</div>
             <p className="text-xs text-muted-foreground mt-2">
-              {consistencyMetrics?.currentStreak || 0}-day streak 🔥
+              {metrics.currentStreak}-day streak 🔥
             </p>
           </CardContent>
         </Card>
@@ -304,14 +320,14 @@ const TimerPage = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold">{productivityScore?.overall_score ?? 0}/100</div>
-            <p className="text-xs text-muted-foreground mt-2">{productivityScore?.trend || "Stable"}</p>
+            <div className="text-3xl font-bold">{metrics.productivity}/100</div>
+            <p className="text-xs text-muted-foreground mt-2 capitalize">{metrics.trend}</p>
           </CardContent>
         </Card>
       </div>
 
       {/* Metrics Overview */}
-      {consistencyMetrics && (
+      {!isLoading && (
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <Card className="border-slate-800">
             <CardHeader className="pb-3">
@@ -321,7 +337,7 @@ const TimerPage = () => {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{consistencyMetrics.currentStreak}</div>
+              <div className="text-2xl font-bold">{metrics.currentStreak}</div>
               <p className="text-xs text-muted-foreground mt-2">days</p>
             </CardContent>
           </Card>
@@ -334,7 +350,7 @@ const TimerPage = () => {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{consistencyMetrics.maxStreak}</div>
+              <div className="text-2xl font-bold">{metrics.maxStreak}</div>
               <p className="text-xs text-muted-foreground mt-2">days</p>
             </CardContent>
           </Card>
@@ -347,7 +363,7 @@ const TimerPage = () => {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{consistencyMetrics.daysActive}</div>
+              <div className="text-2xl font-bold">{metrics.daysActive}</div>
               <p className="text-xs text-muted-foreground mt-2">of last 30 days</p>
             </CardContent>
           </Card>
@@ -360,8 +376,8 @@ const TimerPage = () => {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{consistencyMetrics.avgDailyMinutes}m</div>
-              <p className="text-xs text-muted-foreground mt-2">this month</p>
+              <div className="text-2xl font-bold">{metrics.avgDailyMinutes}m</div>
+              <p className="text-xs text-muted-foreground mt-2">last 30 days</p>
             </CardContent>
           </Card>
         </div>
@@ -442,11 +458,7 @@ const TimerPage = () => {
                     <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
                     <Tooltip 
                       contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px" }}
-                      formatter={(value: any, name: string) => {
-                        if (name === "minutes") return [`${value} min`, "Total Study Time"];
-                        if (name === "avgPerDay") return [`${value} min`, "Avg Per Day"];
-                        return [value, name];
-                      }}
+                      formatter={(value: any, name: string) => [`${value} min`, name]}
                     />
                     <Legend />
                     <Bar dataKey="minutes" fill="#29ABE2" radius={[8, 8, 0, 0]} name="Total Minutes" />
@@ -500,9 +512,7 @@ const TimerPage = () => {
                     <Tooltip 
                       contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px" }}
                       formatter={(value: any, name: string) => {
-                        if (name === "minutes") return [`${value} min`, "Total Study Time"];
-                        if (name === "daysActive") return [`${value}`, "Days Active"];
-                        return [value, name];
+                        return [name === "Days Active" ? `${value}` : `${value} min`, name];
                       }}
                     />
                     <Legend />

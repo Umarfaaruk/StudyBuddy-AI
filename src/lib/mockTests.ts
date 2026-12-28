@@ -16,6 +16,7 @@
 
 import { PAPER_POINTER_LIKE } from "@/lib/pyq";
 import { supabase } from "@/lib/supabase";
+import { shuffled } from "@/lib/shuffle";
 import type { DiagnosticQuestion } from "@/lib/diagnostic";
 import type { CollectedAnswer } from "@/components/QuestionPlayer";
 import type { PerTopicResult } from "@/lib/diagnostic";
@@ -113,30 +114,31 @@ export async function buildMockQuestionSet(test: MockTest): Promise<MockQuestion
     test.exam_track_id, test.scope, test.syllabus_node_id
   );
 
+  // Pick from the ids of the WHOLE bank, then load only the chosen questions.
+  // This used to read the first few hundred rows and shuffle those, so on a
+  // larger bank the rest of the questions could never come up.
   let query = supabase
     .from("questions")
-    .select("*")
+    .select("id")
     .eq("exam_track_id", test.exam_track_id)
     .eq("status", "published")
-    .not("question_text", "like", PAPER_POINTER_LIKE)
-    .limit(test.question_count * 5);
+    .not("question_text", "like", PAPER_POINTER_LIKE);
 
   if (scopeIds && scopeIds.length > 0) query = query.in("syllabus_node_id", scopeIds);
 
-  const { data: rows, error } = await query;
+  const { data: idRows, error } = await query;
   if (error) throw error;
 
-  const pool = (rows ?? []) as DiagnosticQuestion[];
+  const chosenIds = shuffled((idRows ?? []).map((r) => r.id as string)).slice(0, test.question_count);
 
-  // Fisher-Yates: an unbiased shuffle. sort(() => Math.random() - 0.5) is
-  // neither uniform nor stable across engines and would bias which questions a
-  // student ever sees.
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
+  let selected: DiagnosticQuestion[] = [];
+  if (chosenIds.length > 0) {
+    const { data: rows, error: rowsError } = await supabase
+      .from("questions").select("*").in("id", chosenIds);
+    if (rowsError) throw rowsError;
+    const byId = new Map((rows ?? []).map((r) => [r.id as string, r as DiagnosticQuestion]));
+    selected = chosenIds.flatMap((id) => byId.get(id) ?? []);
   }
-
-  const selected = pool.slice(0, test.question_count);
   await attachNodeNames(selected);
 
   return {

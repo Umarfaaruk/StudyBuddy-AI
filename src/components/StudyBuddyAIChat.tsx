@@ -8,6 +8,8 @@ import { useDraggable } from "@/hooks/useDraggable";
 import { getTutorStyleInstruction } from "@/lib/appSettings";
 import { containsProfanity, PROFANITY_MESSAGE } from "@/lib/profanity";
 import { toast } from "sonner";
+import { recentTurns } from "@/lib/chatHistory";
+import { isAppFeedback } from "@/lib/chatFeedback";
 
 interface Message {
   role: "user" | "assistant";
@@ -138,18 +140,18 @@ const StudyBuddyAIChat = () => {
 
     try {
       // Check if this is feedback
-      const isFeedback = /feedback|suggestion|improve|bug|issue|problem|complaint/i.test(userMsg);
+      const isFeedback = isAppFeedback(userMsg);
 
       const apiMessages = [
         { role: "system" as const, content: SYSTEM_PROMPT + (await getTutorStyleInstruction()) },
-        ...messages.map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
+        ...recentTurns(messages).map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
         { role: "user" as const, content: userMsg },
       ];
 
       const response = await aiComplete({
         messages: apiMessages,
         temperature: 0.7,
-        maxTokens: 512,
+        maxTokens: 1024,
       });
 
       setMessages((prev) => [...prev, { role: "assistant", content: response }]);

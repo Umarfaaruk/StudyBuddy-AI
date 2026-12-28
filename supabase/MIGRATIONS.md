@@ -71,6 +71,15 @@ current state, but reading one in isolation can mislead:
 
 ## Not yet applied
 
+### 0027: streaks locked, real mock percentile  ·  NOT APPLIED
+
+`0027_lock_streaks_and_fix_percentile.sql` makes `user_streaks` read-only for
+students and adds `record_study_day()`, stops `get_student_cards()` showing a
+lapsed streak, and lets `mock_test_percentile()` count every student's attempts.
+
+Order: deploy the app code that calls `record_study_day()` first, then run this.
+The app uses the old direct write until the function exists.
+
 ### Held earlier
 
 Only `0015` is still held. `0016` and `0017` were applied on 2026-09-17, and

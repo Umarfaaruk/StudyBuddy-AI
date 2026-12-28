@@ -6,6 +6,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
+import { activeStreak } from "@/lib/xpRules";
+import { useLessonCompletion } from "@/hooks/useLessonCompletion";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { toDateKey } from "@/lib/utils";
@@ -158,13 +160,13 @@ const ProgressDashboard = () => {
 
   // Performance insights: strong and weak areas
   const strongTopics = subjectProgress.filter(s => s.avgPct >= 80);
-  const strugglingTopics = subjectProgress.filter(s => s.avgPct < 50);
+  const strugglingTopics = subjectProgress.filter(s => s.attempts > 0 && s.avgPct < 50);
   const improvingTopics = subjectProgress.filter(s => s.trend > 10);
 
   const totalHours = (progressAnalytics.monthSeconds / 3600).toFixed(1);
   const weekHours = (progressAnalytics.weekSeconds / 3600).toFixed(1);
   const todayMinutes = Math.round(progressAnalytics.todaySeconds / 60);
-  const currentStreak = streak?.current_streak ?? 0;
+  const currentStreak = activeStreak(streak, toDateKey(new Date()));
   const chartData = progressAnalytics.chartData;
   const dayWiseRecords = progressAnalytics.dayWiseRecords;
   const sessionCount = progressAnalytics.sessionCount ?? 0;
@@ -179,7 +181,8 @@ const ProgressDashboard = () => {
   const maxHours = Math.max(...(chartData?.map((d: any) => d.hours) ?? [1]), 0.5);
 
   const retentionPct = avgScore ?? 0;
-  const completionPct = Math.min(100, Math.round((sessionCount / Math.max(sessionCount, 30)) * 100));
+  const { pct: completionPct, completed: lessonsDone, total: lessonsTotal } = useLessonCompletion();
+  const weeksOfStreak = Math.floor(currentStreak / 7);
   // ACCURACY FIX: real XP from xp_logs/aggregate (same number the
   // Dashboard and Admin panel show) — was previously a made-up formula
   // that never matched the rest of the app.
@@ -375,8 +378,8 @@ const ProgressDashboard = () => {
             </div>
             <div>
               <p className="text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-1">Academy Completion</p>
-              <p className="text-2xl font-extrabold">{sessionCount} <span className="text-sm font-medium text-gray-400">sessions</span></p>
-              <p className="text-xs text-gray-500 mt-1">Avg. {avgSessionMinutes}m per session</p>
+              <p className="text-2xl font-extrabold">{lessonsDone} <span className="text-sm font-medium text-gray-400">of {lessonsTotal} lessons</span></p>
+              <p className="text-xs text-gray-500 mt-1">{sessionCount} study sessions, avg. {avgSessionMinutes}m</p>
             </div>
           </div>
 
@@ -385,13 +388,7 @@ const ProgressDashboard = () => {
             <div>
               <p className="text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-1">Total XP</p>
               <p className="text-3xl font-extrabold tracking-tight">{totalXP.toLocaleString()}</p>
-              <p className="text-xs text-gray-500 mt-1">{currentStreak}-day streak bonus active 🔥</p>
-            </div>
-            <div className="flex flex-col items-end gap-2">
-              <span className="bg-emerald-500/20 text-emerald-400 text-xs font-bold px-3 py-1 rounded-full">
-                +{(currentStreak * 25) + (todayMinutes > 0 ? 50 : 0)}
-              </span>
-              <span className="text-[10px] text-gray-500">today</span>
+              <p className="text-xs text-gray-500 mt-1">{currentStreak}-day streak 🔥</p>
             </div>
           </div>
 
@@ -410,11 +407,11 @@ const ProgressDashboard = () => {
             <p className="text-3xl mb-2">🏆</p>
             <p className="text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2">Award Winning</p>
             <p className="text-6xl font-black text-gray-900 leading-none">
-              {String(Math.max(1, Math.floor(currentStreak / 7))).padStart(2, "0")}
+              {String(weeksOfStreak).padStart(2, "0")}
             </p>
-            <p className="text-xs text-gray-400 mt-2">Weekly milestones achieved</p>
+            <p className="text-xs text-gray-400 mt-2">{weeksOfStreak === 1 ? "Full week" : "Full weeks"} in your current streak</p>
             <div className="flex items-center justify-center gap-1 mt-3">
-              {[...Array(Math.min(5, Math.max(1, Math.floor(currentStreak / 7))))].map((_, i) => (
+              {[...Array(Math.min(5, weeksOfStreak))].map((_, i) => (
                 <span key={i} className="text-amber-400 text-sm">★</span>
               ))}
             </div>

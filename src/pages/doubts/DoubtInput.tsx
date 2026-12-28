@@ -7,7 +7,9 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { aiStream, aiVisionComplete, ChatMessage } from "@/lib/aiService";
-import { compressImage } from "@/lib/imageUtils";
+import { compressImage, fileToDataUrl } from "@/lib/imageUtils";
+import { readPdfText } from "@/lib/pdfWorker";
+import { recentTurns } from "@/lib/chatHistory";
 import AIMarkdown from "@/components/AIMarkdown";
 import { AI_MODEL_LABEL } from "@/lib/modelLabel";
 import { getTutorStyleInstruction } from "@/lib/appSettings";
@@ -19,7 +21,12 @@ const ALLOWED_FILE_TYPES = [...ALLOWED_IMAGE_TYPES, "application/pdf", "text/pla
 interface Message {
   role: "user" | "assistant";
   content: string;
+  /** Text of an attached PDF or text file: sent to the AI, not shown in the chat. */
+  fileText?: string;
 }
+
+/** The most of an attached file sent with a question. */
+const FILE_TEXT_LIMIT = 8000;
 
 const SYSTEM_PROMPT = `You are an expert, patient tutor helping students solve doubts and understand concepts.
 
@@ -40,6 +47,9 @@ const DoubtInput = () => {
   const [streaming, setStreaming] = useState(false);
   const [attachedFile, setAttachedFile] = useState<File | null>(null);
   const [filePreview, setFilePreview] = useState<string | null>(null);
+  const [fileText, setFileText] = useState<string | null>(null);
+  // The file the student has picked now, so a slow read of an earlier pick is dropped.
+  const currentFileRef = useRef<File | null>(null);
   const [isListening, setIsListening] = useState(false);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -107,39 +117,53 @@ const DoubtInput = () => {
     }
   };
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = ""; // so the same file can be picked again
     if (!file) return;
     if (!ALLOWED_FILE_TYPES.includes(file.type)) {
-      toast.error("Use images (JPEG, PNG, WebP) or PDF files.");
+      toast.error("Use images (JPEG, PNG, WebP), PDF or text files.");
       return;
     }
     if (file.size > MAX_FILE_SIZE) {
       toast.error("File is too large. Maximum size is 10MB.");
       return;
     }
+    currentFileRef.current = file;
     setAttachedFile(file);
-    if (ALLOWED_IMAGE_TYPES.includes(file.type)) {
-      const reader = new FileReader();
-      reader.onloadend = async () => {
-        const raw = reader.result as string;
-        // Downscale so the base64 payload stays within the vision proxy limit.
-        try {
-          setFilePreview(await compressImage(raw));
-        } catch {
-          setFilePreview(raw);
+    setFilePreview(null);
+    setFileText(null);
+    try {
+      if (ALLOWED_IMAGE_TYPES.includes(file.type)) {
+        // Downscaled so the image stays within the AI proxy's size limit.
+        const preview = await compressImage(await fileToDataUrl(file));
+        if (currentFileRef.current === file) setFilePreview(preview);
+      } else {
+        const text = file.type === "application/pdf" ? (await readPdfText(file)).text : await file.text();
+        if (currentFileRef.current !== file) return;
+        if (!text.trim()) {
+          clearAttachment();
+          toast.error("No text found in that file. If it is a scan, attach a photo of the page instead.");
+          return;
         }
-      };
-      reader.readAsDataURL(file);
-    } else {
-      setFilePreview(null);
+        setFileText(text.slice(0, FILE_TEXT_LIMIT));
+        if (text.length > FILE_TEXT_LIMIT) {
+          toast.info("That's a long file, so only the first few pages are used here. For all of it, use Materials.");
+        }
+      }
+    } catch (err) {
+      console.error("[DoubtInput] Could not read attachment:", err);
+      if (currentFileRef.current !== file) return;
+      clearAttachment();
+      toast.error("That file couldn't be opened. Please try another one.");
     }
   };
 
   const clearAttachment = () => {
+    currentFileRef.current = null;
     setAttachedFile(null);
     setFilePreview(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
+    setFileText(null);
   };
 
   const handleCopy = (text: string, idx: number) => {
@@ -157,6 +181,11 @@ const DoubtInput = () => {
   const handleSend = async () => {
     if ((!question.trim() && !attachedFile) || streaming) return;
 
+    if (attachedFile && !filePreview && !fileText) {
+      toast.info("Still reading your file. Try again in a moment.");
+      return;
+    }
+
     const trimmed = question.trim();
     // An image attachment routes through the vision model; capture its data now,
     // before clearAttachment() wipes it.
@@ -170,7 +199,7 @@ const DoubtInput = () => {
 
     if (!userContent && !imageData) return;
 
-    const userMsg: Message = { role: "user", content: userContent };
+    const userMsg: Message = { role: "user", content: userContent, ...(fileText ? { fileText } : {}) };
     const newHistory = [...messages, userMsg];
     setMessages(newHistory);
     setQuestion("");
@@ -188,9 +217,8 @@ const DoubtInput = () => {
 
       if (imageData) {
         // ── Vision path: actually send the image to the vision model ──
-        // Groq's vision model rejects a `system` role alongside an image, so we
-        // fold the tutor instructions into the single user message (the same
-        // shape the Camera Q&A page uses successfully).
+        // The tutor instructions go in the user message, the same shape the
+        // Camera Q&A page uses.
         const visionInstruction =
           "You are a patient tutor. Look at the attached image and help the student. " +
           "Give a clear, step-by-step explanation, format with markdown (## headers, bullet points, **bold**), " +
@@ -213,7 +241,6 @@ const DoubtInput = () => {
         full = await aiVisionComplete({
           messages: visionMessages,
           temperature: 0.5,
-          maxTokens: 2048,
           signal: controller.signal,
         });
 
@@ -226,7 +253,10 @@ const DoubtInput = () => {
         // ── Text path: stream as before ──
         const apiMessages = [
           { role: "system" as const, content: SYSTEM_PROMPT + (await getTutorStyleInstruction()) },
-          ...newHistory.map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
+          ...recentTurns(newHistory.map((m) => ({
+            role: m.role,
+            content: m.fileText ? `${m.content}\n\nText of the attached file:\n"""\n${m.fileText}\n"""` : m.content,
+          }))),
         ];
 
         await aiStream(
@@ -237,9 +267,6 @@ const DoubtInput = () => {
             signal: controller.signal,
           },
           (token) => {
-            if (token.includes("⏳") && token.includes("retrying")) {
-              full = "";
-            }
             full += token;
             setMessages((prev) => {
               const updated = [...prev];
@@ -248,17 +275,6 @@ const DoubtInput = () => {
             });
           }
         );
-
-        // Clean up rate limit messages
-        const cleanResponse = full.replace(/\n*⏳\s*\*Rate limited[^*]*\*\n*/g, "").trim();
-        if (cleanResponse !== full) {
-          full = cleanResponse;
-          setMessages((prev) => {
-            const updated = [...prev];
-            updated[updated.length - 1] = { role: "assistant", content: cleanResponse };
-            return updated;
-          });
-        }
       }
 
       if (!full.trim()) {

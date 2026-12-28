@@ -8,6 +8,7 @@ import {
 import QuestionBankImport from "@/components/admin/QuestionBankImport";
 import CohortAnalytics from "@/components/admin/CohortAnalytics";
 import AdminReplyBox from "@/components/admin/AdminReplyBox";
+import { activeStreak } from "@/lib/xpRules";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { must } from "@/lib/dbWrite";
@@ -153,7 +154,7 @@ const AdminPanel = () => {
     const streakByUser: Record<string, { current: number; longest: number }> = {};
     for (const d of userStreaks) {
       streakByUser[d.id] = {
-        current: Number(d.current_streak) || 0,
+        current: activeStreak(d, toDateKey(new Date())),
         longest: Number(d.longest_streak) || 0,
       };
     }
@@ -272,9 +273,6 @@ const AdminPanel = () => {
 
   const feedbackList = useMemo(() => {
     const items: FeedbackItem[] = feedback.map((d) => {
-      const createdAt = d.createdAt?.toDate?.()
-        ? d.createdAt.toDate().toISOString()
-        : d.createdAt || "";
       return {
         id: d.id,
         // Rows come straight from Supabase, so the column is user_id.
@@ -283,7 +281,7 @@ const AdminPanel = () => {
         userEmail: d.email || "—",
         rating: d.rating || 0,
         comment: d.comment || "",
-        createdAt,
+        createdAt: d.created_at || "",
         source: d.source || "manual",
       };
     });

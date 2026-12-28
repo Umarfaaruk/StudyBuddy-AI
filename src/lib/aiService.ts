@@ -7,8 +7,7 @@
  *
  * API endpoint: /api/groq (server-side proxy to Groq)
  * Auth: Bearer token via server-only GROQ_API_KEY
- * Vision: NO vision-capable model is currently available on Groq, so image
- * Q&A falls back to the text model and cannot read the image. See below.
+ * Vision: photos of questions go to MODEL_VISION (a Groq preview model).
  *
  * RATE LIMIT HANDLING:
  *   Both aiComplete() and aiStream() automatically retry on 429 errors
@@ -55,6 +54,12 @@ const GROQ_PROXY_URL = "/api/groq";
 // retired models when the tutor went down; check both together.
 export const MODEL_LARGE = "openai/gpt-oss-120b";
 export const MODEL_SMALL = "openai/gpt-oss-20b";
+/**
+ * The only model of the three that accepts images; the gpt-oss pair rejects
+ * them. Groq lists it as a preview, so it can be withdrawn at short notice:
+ * aiVisionComplete then tells the student to type the question instead.
+ */
+export const MODEL_VISION = "qwen/qwen3.8-27b";
 
 const MAX_RETRIES = 3;
 const BASE_DELAY_MS = 2000; // 2 seconds initial backoff
@@ -284,10 +289,10 @@ async function aiStreamInner(
       if (attempt < MAX_RETRIES) {
         const delay = getRetryDelay(resp, attempt);
         if (import.meta.env.DEV) console.log(`[AI] ⏳ Rate limited. Retrying in ${(delay / 1000).toFixed(1)}s (attempt ${attempt + 1}/${MAX_RETRIES})...`);
-        // Notify the UI that we're waiting
-        onToken(`\n\n⏳ *Rate limited — retrying in ${Math.ceil(delay / 1000)}s...*\n\n`);
+        // A toast, not onToken: text sent through onToken becomes part of the
+        // answer, and this notice was being saved into summaries and history.
+        toast.info(`The AI is busy. Trying again in ${Math.ceil(delay / 1000)}s…`, { id: "ai-busy", duration: delay });
         await sleep(delay, signal);
-        // Clear the retry message by sending empty — the caller will handle deduplication
         continue;
       }
       throw new Error(
@@ -364,10 +369,17 @@ async function processStream(
   return fullResponse.trim() || "I couldn't generate a response. Please try rephrasing your question.";
 }
 
+class PhotoReadError extends Error {
+  constructor() {
+    super("The photo couldn't be read right now. Please type the question and ask again.");
+    this.name = "PhotoReadError";
+  }
+}
+
 export async function aiVisionComplete(
   options: AIRequestOptions
 ): Promise<string> {
-  const { messages, temperature = 0.5, maxTokens = 2048, signal } = options;
+  const { messages, temperature = 0.5, maxTokens = 4096, signal } = options;
   assertCleanInput(messages);
 
   try {
@@ -377,10 +389,7 @@ export async function aiVisionComplete(
         headers: await buildHeaders(),
         signal,
         body: JSON.stringify({
-          // Groq retired llama-4-scout and currently serves NO vision model,
-          // so this path can no longer read an image. It degrades to the text
-          // model, which will answer from the typed question alone.
-          model: MODEL_LARGE,
+          model: MODEL_VISION,
           messages,
           temperature,
           max_tokens: maxTokens,
@@ -403,11 +412,15 @@ export async function aiVisionComplete(
         throw new Error("Rate limit exceeded after multiple retries. Please wait and try again.");
       }
 
+      // The model is gone, or it could not take this image.
+      if (resp.status === 400 || resp.status === 404) throw new PhotoReadError();
+
       await handleErrorResponse(resp);
     }
 
     throw new Error("Unexpected error in AI vision completion");
   } catch (e) {
+    if (e instanceof PhotoReadError) throw e;
     if (e instanceof DOMException && e.name === "AbortError") throw e;
     throw new Error(toUserFacingAIError(e));
   }

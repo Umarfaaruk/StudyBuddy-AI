@@ -5,6 +5,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { must } from "@/lib/dbWrite";
+import { activeStreak, nextXpMilestone } from "@/lib/xpRules";
+import { toDateKey } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { useRef } from "react";
@@ -177,7 +179,7 @@ const Profile = () => {
   const displayName = profile?.full_name ?? "Student";
   const gradeLevel = profile?.grade_level ?? "—";
   const xpProgress = (stats?.totalXp ?? 0);
-  const nextMilestone = Math.ceil(xpProgress / 500) * 500 || 500;
+  const nextMilestone = nextXpMilestone(xpProgress);
   const milestonePct = Math.round((xpProgress / nextMilestone) * 100);
 
   return (
@@ -258,7 +260,7 @@ const Profile = () => {
             <div className="flex items-center gap-1">
               <Flame className="h-4 w-4 text-red-500" />
               <span className="text-sm font-bold text-gray-900">
-                {stats?.streak?.current_streak ?? 0} days
+                {activeStreak(stats?.streak, toDateKey(new Date()))} days
               </span>
             </div>
           </div>

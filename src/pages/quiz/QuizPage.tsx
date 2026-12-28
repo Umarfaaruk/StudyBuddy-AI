@@ -3,6 +3,7 @@ import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Clock, ArrowRight, Loader2, Lightbulb, BookOpen, Flame, SkipForward, X } from "lucide-react";
 import { toast } from "sonner";
+import { validQuizQuestions } from "@/lib/quizQuestions";
 import { useQuery } from "@tanstack/react-query";
 import { aiComplete, MODEL_SMALL } from "@/lib/aiService";
 import { QUIZ_SYSTEM_PROMPT, HINT_SYSTEM_PROMPT } from "@/lib/prompts";
@@ -48,7 +49,7 @@ const QuizPage = () => {
   // equal quality for structured JSON output.
   // ---------------------------------------------------------------------------
   const { data: generatedQuestions, isLoading: loading, error: quizError } = useQuery<Question[]>({
-    queryKey: ["quiz", topicTitle, subjectName, difficulty, !!materialContext],
+    queryKey: ["quiz", id, topicTitle, subjectName, difficulty, !!materialContext],
     queryFn: async () => {
       const baseInstructions = `Return ONLY a valid JSON array with this exact format, no other text:
 [
@@ -102,9 +103,7 @@ ${baseInstructions}`;
       const parsed = JSON.parse(jsonString) as Question[];
       if (!Array.isArray(parsed) || parsed.length === 0) throw new Error("No questions generated");
 
-      const valid = parsed.filter(
-        (q) => q.question && Array.isArray(q.options) && q.options.length === 4 && typeof q.correct === "number"
-      );
+      const valid = validQuizQuestions(parsed);
       if (valid.length === 0) throw new Error("Invalid question format from AI");
       return valid;
     },
@@ -139,12 +138,23 @@ ${baseInstructions}`;
   // Keyboard shortcuts
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      if (loading) return;
+      if (loading || e.ctrlKey || e.metaKey || e.altKey) return;
+      // Typing in the chat box on this page is not answering the quiz.
+      const target = e.target as HTMLElement | null;
+      if (target?.closest?.("input, textarea, select, [contenteditable='true']")) return;
       if (e.key >= "1" && e.key <= "4") {
         const idx = parseInt(e.key) - 1;
         if (idx < questions[current]?.options.length) setSelected(idx);
       }
-      if (e.key === "Enter" && selected !== null) handleNext();
+      if (e.key === "Enter" && selected !== null) {
+        // Enter on Skip, Hint or a link does that. On an option it means
+        // "next"; without preventDefault it would also click the option under
+        // the focus and pre-select it on the following question.
+        const control = target?.closest?.("button, a");
+        if (control && !control.hasAttribute("data-quiz-option")) return;
+        e.preventDefault();
+        handleNext();
+      }
       if (e.key === "h" || e.key === "H") handleAskHint();
     };
     window.addEventListener("keydown", handleKey);
@@ -168,6 +178,8 @@ ${baseInstructions}`;
         questions,
         answers: finalAnswers,
         timeSeconds: timer,
+        // Lets the results page save this attempt once, however often it is opened.
+        attemptId: crypto.randomUUID(),
       },
     });
   };
@@ -221,7 +233,7 @@ ${baseInstructions}`;
           { role: "user", content: prompt },
         ],
         temperature: 0.5,
-        maxTokens: 150,
+        maxTokens: 600, // the model thinks first; 150 could run out before the hint
         model: MODEL_SMALL,
       });
 
@@ -276,7 +288,7 @@ ${baseInstructions}`;
           onClick={() => navigate("/quiz")}
           className="text-xs text-muted-foreground hover:text-foreground transition-colors"
         >
-          Save & Exit
+          Exit quiz
         </button>
       </div>
 
@@ -310,6 +322,7 @@ ${baseInstructions}`;
           {q.options.map((opt, i) => (
             <button
               key={i}
+              data-quiz-option
               onClick={() => setSelected(i)}
               className={`w-full text-left px-5 py-4 rounded-xl border text-sm transition-all ${
                 selected === i

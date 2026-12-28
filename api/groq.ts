@@ -45,6 +45,7 @@ const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const ALLOWED_MODELS = new Set([
   "openai/gpt-oss-120b",                // default - chat, doubts, summaries
   "openai/gpt-oss-20b",                 // fast JSON work, lower quota pressure
+  "qwen/qwen3.8-27b",                   // reads photos of questions
 ]);
 
 /**
@@ -275,6 +276,8 @@ export default async function handler(req: any, res: any) {
         messages: [{ role: "system", content: STUDY_ONLY_POLICY }, ...messages],
         temperature: safeTemperature,
         max_tokens: tokenLimit,
+        // The photo model writes its thinking into the answer unless told not to.
+        ...(requestedModel === "qwen/qwen3.8-27b" ? { reasoning_format: "hidden" } : {}),
         stream,
       }),
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
