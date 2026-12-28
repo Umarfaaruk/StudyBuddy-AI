@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { Bot, X, Send, Loader2, Sparkles, GripVertical } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { aiComplete } from "@/lib/aiService";
+import { ACCURACY_RULES } from "@/lib/prompts";
 import AIMarkdown from "@/components/AIMarkdown";
 import { supabase } from "@/lib/supabase";
 import { useDraggable } from "@/hooks/useDraggable";
@@ -30,7 +31,10 @@ Guidelines:
 - If the user asks about uploading files, direct them to AI Tutor or Materials
 - Keep responses short (2-4 sentences) unless the user asks for detail
 - Use emoji sparingly for warmth 😊
-- If the user seems confused, offer quick action suggestions`;
+- If the user seems confused, offer quick action suggestions
+- For a study question, give only the answer: no extra tips, notes or related topics unless asked
+
+${ACCURACY_RULES}`;
 
 /**
  * StudyBudieai — Floating side chatbot widget
@@ -150,8 +154,8 @@ const StudyBuddyAIChat = () => {
 
       const response = await aiComplete({
         messages: apiMessages,
-        temperature: 0.7,
-        maxTokens: 1024,
+        temperature: 0.3,
+        maxTokens: 2048, // the model thinks inside this budget too
       });
 
       setMessages((prev) => [...prev, { role: "assistant", content: response }]);
@@ -369,8 +373,8 @@ const StudyBuddyAIChat = () => {
         ...messages.map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
         { role: "user", content: prompt },
       ],
-      temperature: 0.7,
-      maxTokens: 512,
+      temperature: 0.3,
+      maxTokens: 2048,
     })
       .then((response) => {
         setMessages((prev) => [...prev, { role: "assistant", content: response }]);
