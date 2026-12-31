@@ -28,6 +28,8 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 
+import { buildSync } from "esbuild";
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = resolve(ROOT, "dist");
 
@@ -58,10 +60,20 @@ const SITE =
   (env.VITE_SITE_URL || env.PUBLIC_APP_URL || "https://studybudieai.com")
     .replace(/\/+$/, "");
 
-const slug = (s) =>
-  String(s).toLowerCase().trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+// The page component and this script share one definition of a topic page, so
+// the static HTML and what React shows cannot drift apart.
+const { TOPIC_DATA_ID, topicPath, topicQuestions } = await import(
+  "data:text/javascript;base64," +
+  Buffer.from(
+    buildSync({
+      entryPoints: [resolve(ROOT, "src/lib/topicPage.ts")],
+      bundle: true, format: "esm", write: false,
+    }).outputFiles[0].text
+  ).toString("base64")
+);
+
+// JSON inside a <script> tag: "<" must not be able to close the tag.
+const scriptJson = (value) => JSON.stringify(value).replace(/</g, "\\u003c");
 
 const esc = (s) =>
   String(s ?? "")
@@ -72,7 +84,7 @@ const esc = (s) =>
 
 const shell = readFileSync(resolve(DIST, "index.html"), "utf8");
 
-function renderPage({ path, title, description, bodyHtml, jsonLd }) {
+function renderPage({ path, title, description, bodyHtml, jsonLd, afterRoot = "", notFound = false }) {
   const url = `${SITE}${path}`;
   let html = shell;
 
@@ -94,19 +106,25 @@ function renderPage({ path, title, description, bodyHtml, jsonLd }) {
   // index.html ships a default og:url (the homepage); replace it so each page
   // has exactly one, pointing at itself.
   html = html.replace(/\s*<meta property="og:url"[^>]*>/g, "");
-  const extraHead =
+  if (notFound) {
+    // Served for every unknown address, so it has no address of its own.
+    html = html.replace(/<meta name="robots"[^>]*>/, '<meta name="robots" content="noindex" />');
+  }
+  const extraHead = notFound ? "" :
     `<link rel="canonical" href="${esc(url)}" />\n` +
     `    <meta property="og:url" content="${esc(url)}" />\n` +
     (jsonLd
-      ? `    <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>\n`
+      ? `    <script type="application/ld+json">${scriptJson(jsonLd)}</script>\n`
       : "");
-  html = html.replace("</head>", `    ${extraHead}  </head>`);
+  // Function replacements: question text may contain "$", which a plain string
+  // replacement would treat as a pattern.
+  html = html.replace("</head>", () => `    ${extraHead}  </head>`);
 
   if (bodyHtml) {
     // Injected inside #root; React clears it on mount.
     html = html.replace(
       /<div id="root"><\/div>/,
-      `<div id="root">${bodyHtml}</div>`
+      () => `<div id="root">${bodyHtml}</div>${afterRoot}`
     );
   }
   return html;
@@ -181,6 +199,18 @@ const STATIC_PAGES = [
       "Answer 8 questions and find the chapters costing you the most marks. No account needed.",
   },
   {
+    path: "/signup",
+    title: "Create your free StudyBudieai account",
+    description:
+      "Sign up free for JEE, NEET and GATE preparation: a diagnostic, AI doubt solving, mock tests and a study plan for your exam date.",
+  },
+  {
+    path: "/login",
+    title: "Log in to StudyBudieai",
+    description:
+      "Log in to continue your JEE, NEET or GATE preparation: your study plan, doubts, mock tests and progress.",
+  },
+  {
     path: "/privacy",
     title: "Privacy Policy — StudyBudieai",
     description:
@@ -203,6 +233,14 @@ const STATIC_PAGES = [
     title: "Most improved students — StudyBudieai",
     description:
       "Measured score improvement between students' first and latest mock test, shared with their permission.",
+    // Same text as src/pages/public/PublicLeaderboard.tsx.
+    extra:
+      "<h2>How improvement is measured</h2><ul>" +
+      "<li>Improvement is the latest mock test score minus the first one.</li>" +
+      "<li>A student needs at least two completed mock tests to be listed.</li>" +
+      "<li>Only students who switch on public sharing appear, under a display name they choose.</li>" +
+      "<li>The board shows up to ten students, biggest improvement first.</li>" +
+      "</ul>",
   },
 ];
 
@@ -252,46 +290,74 @@ async function fetchTopics() {
     return r.json();
   };
 
+  // PostgREST returns at most 1000 rows a request.
+  const getAll = async (p) => {
+    const all = [];
+    for (;;) {
+      const page = await get(`${p}&limit=1000&offset=${all.length}`);
+      all.push(...page);
+      if (page.length < 1000) return all;
+    }
+  };
+
   const [tracks, nodes, questions] = await Promise.all([
     get("exam_tracks?select=id,name&is_active=eq.true"),
     get("syllabus_nodes?select=id,exam_track_id,parent_id,name,level,code"),
-    get("questions?select=syllabus_node_id&status=eq.published"),
+    getAll("questions?select=syllabus_node_id,question_text,options,source&status=eq.published&order=id"),
   ]);
 
   const trackName = new Map(tracks.map((t) => [t.id, t.name]));
   const byId = new Map(nodes.map((n) => [n.id, n]));
 
-  const counts = new Map();
+  const byNode = new Map();
   for (const q of questions) {
     if (!q.syllabus_node_id) continue;
-    counts.set(q.syllabus_node_id, (counts.get(q.syllabus_node_id) ?? 0) + 1);
+    if (!byNode.has(q.syllabus_node_id)) byNode.set(q.syllabus_node_id, []);
+    byNode.get(q.syllabus_node_id).push(q);
   }
 
   // Only chapters that actually HAVE questions. A page promising "practice
   // questions" that has none is a bad landing page and a thin-content signal.
-  return nodes
-    .filter((n) => n.level === "chapter" && (counts.get(n.id) ?? 0) > 0)
-    .map((n) => {
-      const parent = n.parent_id ? byId.get(n.parent_id) : null;
-      return {
-        id: n.id,
-        chapter: n.name,
-        subject: parent?.name ?? "General",
-        trackId: n.exam_track_id,
-        track: trackName.get(n.exam_track_id) ?? n.exam_track_id,
-        count: counts.get(n.id) ?? 0,
-        path: `/learn/${slug(n.exam_track_id)}/${slug(parent?.name ?? "general")}/${slug(n.name)}`,
-      };
-    });
+  const chapters = nodes.filter((n) => n.level === "chapter" && byNode.has(n.id));
+  const subjectOf = (n) => (n.parent_id ? byId.get(n.parent_id)?.name : undefined);
+
+  return chapters.map((n) => ({
+    path: topicPath(n.exam_track_id, subjectOf(n), n.name),
+    // Exactly the TopicData shape TopicPage.tsx reads.
+    data: {
+      chapter: n.name,
+      subject: subjectOf(n) ?? "General",
+      trackName: trackName.get(n.exam_track_id) ?? n.exam_track_id,
+      trackId: n.exam_track_id,
+      questionCount: byNode.get(n.id).length,
+      questions: topicQuestions(byNode.get(n.id)),
+      siblings: chapters
+        .filter((s) => s.parent_id === n.parent_id && s.exam_track_id === n.exam_track_id && s.id !== n.id)
+        .slice(0, 8)
+        .map((s) => ({ name: s.name, path: topicPath(s.exam_track_id, subjectOf(s), s.name) })),
+    },
+  }));
 }
 
 function topicBody(t) {
+  const questions = t.questions
+    .map((q) => {
+      const text = q.paperUrl ? `<a href="${esc(q.paperUrl)}">${esc(q.text)}</a>` : esc(q.text);
+      const options = q.options.length
+        ? `<ol type="A">${q.options.map((o) => `<li>${esc(o)}</li>`).join("")}</ol>`
+        : "";
+      return `<li><p>${text}</p>${options}</li>`;
+    })
+    .join("");
+  const siblings = t.siblings.map((s) => `<li><a href="${esc(s.path)}">${esc(s.name)}</a></li>`).join("");
   return (
     `<main><article>` +
-    `<h1>${esc(t.track)} ${esc(t.subject)} — ${esc(t.chapter)} practice questions</h1>` +
-    `<p>Practise ${t.count} ${esc(t.chapter)} question${t.count === 1 ? "" : "s"} for ${esc(t.track)} ${esc(t.subject)}, ` +
-    `with worked explanations and spaced revision scheduled from how you actually perform.</p>` +
+    `<h1>${esc(t.trackName)} ${esc(t.subject)} — ${esc(t.chapter)} practice questions</h1>` +
+    `<p>Practise ${t.questionCount} ${esc(t.chapter)} question${t.questionCount === 1 ? "" : "s"} for ${esc(t.trackName)} ${esc(t.subject)}, ` +
+    `with worked explanations and revision scheduled from how you actually perform.</p>` +
+    `<h2>${esc(t.chapter)} questions to try</h2><ol>${questions}</ol>` +
     `<p><a href="/free-test">Take a free 8-question diagnostic</a> to find your weakest chapters — no signup required.</p>` +
+    (siblings ? `<h2>More ${esc(t.subject)} chapters</h2><ul>${siblings}</ul>` : "") +
     `</article></main>`
   );
 }
@@ -345,6 +411,21 @@ for (const page of STATIC_PAGES) {
 }
 console.log(`  ${STATIC_PAGES.length} static pages`);
 
+// Vercel serves this file, with a real 404 status, for any address that is not
+// a file and not one of the app routes listed in vercel.json. It is the normal
+// app shell, so a visitor gets the designed NotFound page.
+writeFileSync(
+  resolve(DIST, "404.html"),
+  renderPage({
+    title: "Page not found | StudyBudieai",
+    description: "This page doesn't exist.",
+    bodyHtml: '<main><h1>This page doesn\'t exist.</h1><p><a href="/">Back to home</a></p></main>',
+    notFound: true,
+  }),
+  "utf8"
+);
+console.log("  404.html");
+
 let topics = [];
 try {
   topics = await fetchTopics();
@@ -353,28 +434,29 @@ try {
   console.warn(`  [seo] topic pages skipped: ${err.message}`);
 }
 
-for (const t of topics) {
-  const title = `${t.track} ${t.subject} — ${t.chapter} practice questions | StudyBudieai`;
+for (const { path, data: t } of topics) {
+  const title = `${t.trackName} ${t.subject} — ${t.chapter} practice questions | StudyBudieai`;
   const description =
-    `Practise ${t.count} ${t.chapter} questions for ${t.track} ${t.subject}, ` +
+    `Practise ${t.questionCount} ${t.chapter} question${t.questionCount === 1 ? "" : "s"} for ${t.trackName} ${t.subject}, ` +
     `with explanations and revision scheduled from your performance. Free diagnostic, no signup.`;
 
-  writePage(t.path, renderPage({
-    path: t.path,
+  writePage(path, renderPage({
+    path,
     title,
     description,
     bodyHtml: topicBody(t),
+    afterRoot: `<script type="application/json" id="${TOPIC_DATA_ID}">${scriptJson({ path, data: t })}</script>`,
     jsonLd: {
       "@context": "https://schema.org",
       "@type": "LearningResource",
       name: `${t.chapter} practice questions`,
-      educationalLevel: t.track,
+      educationalLevel: t.trackName,
       about: `${t.subject} — ${t.chapter}`,
-      url: `${SITE}${t.path}`,
+      url: `${SITE}${path}`,
       provider: { "@type": "Organization", name: "StudyBudieai", url: SITE },
     },
   }));
-  urls.push({ loc: `${SITE}${t.path}`, priority: "0.6" });
+  urls.push({ loc: `${SITE}${path}`, priority: "0.6" });
 }
 console.log(`  ${topics.length} topic pages`);
 

@@ -101,6 +101,17 @@ const PublicLeaderboard = () => {
           </ol>
         )}
 
+        {/* Same text as this page's static HTML in scripts/generate-seo.mjs. */}
+        <section className="space-y-3">
+          <h2 className="text-sm font-bold text-foreground">How improvement is measured</h2>
+          <ul className="list-disc pl-5 space-y-1.5 text-sm text-muted-foreground">
+            <li>Improvement is the latest mock test score minus the first one.</li>
+            <li>A student needs at least two completed mock tests to be listed.</li>
+            <li>Only students who switch on public sharing appear, under a display name they choose.</li>
+            <li>The board shows up to ten students, biggest improvement first.</li>
+          </ul>
+        </section>
+
         <div className="rounded-2xl border border-border bg-card p-6 text-center space-y-3">
           <h2 className="text-sm font-bold text-foreground">See where you stand</h2>
           <p className="text-xs text-muted-foreground">

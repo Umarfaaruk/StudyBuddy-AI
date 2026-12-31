@@ -21,7 +21,175 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/).*)",
+      "source": "/admin-login",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/parent-consent",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/onboarding",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/onboarding/classic",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/onboarding/flow",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/onboarding/profile",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/onboarding/goals",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/exam-prep",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/lessons",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/lessons/:id",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/doubts",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/doubts/solution",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/doubts/history",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/doubts/session/:id",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/doubts/camera",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/quiz",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/quiz/:id",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/quiz/:id/results",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/materials",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/library",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/materials/learn/:id",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/materials/tutor",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/materials/flashcards",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/planner",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/materials/planner",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/tools",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/diagnostic",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/diagnostic/results",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/practice/:nodeId",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/mock",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/mock/:testId/results",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/mock/:testId",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/progress",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/timer",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/leaderboard",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/friends",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/achievements",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/profile",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/settings",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/feedback",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/reset-password",
       "destination": "/index.html"
     }
   ],
