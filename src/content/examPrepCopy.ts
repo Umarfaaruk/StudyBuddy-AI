@@ -28,7 +28,7 @@ export function fillCopy(template: string, vars: Record<string, string | number>
 export const GENERIC_EXAM_LABEL = "your exam";
 
 export const landingCopy = {
-  eyebrow: "JEE, NEET & GATE PREPARATION",
+  eyebrow: "STUDYBUDIEAI · JEE, NEET & GATE PREPARATION",
   headline: "Crack {exam} with a tutor that knows your weak spots.",
   headlineGeneric: "Crack JEE, NEET & GATE with a tutor that knows your weak spots.",
   subheadline:

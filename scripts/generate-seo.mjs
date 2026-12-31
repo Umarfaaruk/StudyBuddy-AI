@@ -140,6 +140,13 @@ function writePage(path, html) {
 
 // Organization + WebSite on the homepage is what lets Google show the brand
 // name and logo for searches like "StudyBudieai".
+// Ways people actually type the name. Google autocorrects "budie" to "buddy",
+// which puts other "Study Buddy AI" products first; naming the spaced and
+// split forms on the page and in structured data teaches it that these
+// spellings mean this site. Keep "buddy" spellings OUT: that is a different
+// brand and claiming it would only add confusion.
+const BRAND_ALIASES = ["Study Budie AI", "StudyBudie AI", "Study Budieai", "studybudieai.com"];
+
 const HOME_JSON_LD = {
   "@context": "https://schema.org",
   "@graph": [
@@ -147,15 +154,19 @@ const HOME_JSON_LD = {
       "@type": "Organization",
       "@id": `${SITE}/#organization`,
       name: "StudyBudieai",
+      alternateName: BRAND_ALIASES,
       url: `${SITE}/`,
       logo: `${SITE}/icon-512.png`,
       email: "support@studybudieai.com",
+      description:
+        "StudyBudieai (Study Budie AI) is an AI study partner for JEE, NEET and GATE students in India.",
+      areaServed: "IN",
     },
     {
       "@type": "WebSite",
       "@id": `${SITE}/#website`,
       name: "StudyBudieai",
-      alternateName: ["StudyBudie AI", "Study Budie AI"],
+      alternateName: BRAND_ALIASES,
       url: `${SITE}/`,
       inLanguage: "en-IN",
       publisher: { "@id": `${SITE}/#organization` },
@@ -166,8 +177,8 @@ const HOME_JSON_LD = {
 const STATIC_PAGES = [
   {
     path: "/",
-    title: "StudyBudieai — JEE, NEET & GATE preparation with an AI tutor",
-    h1: "StudyBudieai: AI study partner for JEE, NEET and GATE",
+    title: "StudyBudieai (Study Budie AI) — AI tutor for JEE, NEET & GATE",
+    h1: "StudyBudieai (Study Budie AI): AI study partner for JEE, NEET and GATE",
     description:
       "Diagnostic-led practice for JEE, NEET and GATE: syllabus-grounded answers and a study plan built around your exam date. Free to start.",
     extra:

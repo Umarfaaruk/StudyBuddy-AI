@@ -100,7 +100,7 @@ const ShareCard = ({ headline, subline, shareUrl }: Props) => {
       const href = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = href;
-      a.download = "studybuddy-result.png";
+      a.download = "studybudieai-result.png";
       document.body.appendChild(a);
       a.click();
       a.remove();
