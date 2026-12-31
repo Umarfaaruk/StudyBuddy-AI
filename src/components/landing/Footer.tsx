@@ -52,7 +52,8 @@ const Footer = () => (
             <BrandMark size="xl" onDark />
           </Link>
           <p className="text-xs text-slate-400 leading-relaxed">
-            AI-powered learning platform for smarter studying.
+            StudyBudieai (Study Budie AI) is an AI study partner for JEE, NEET
+            and GATE students in India.
           </p>
         </div>
 
