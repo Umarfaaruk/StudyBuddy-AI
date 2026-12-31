@@ -277,6 +277,18 @@ function staticBody(page) {
 
 /* ── Topic pages from real syllabus + question data ───────────────────────── */
 
+async function withRetries(fn, attempts = 3) {
+  for (let i = 1; ; i++) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (i >= attempts) throw err;
+      console.warn(`  [seo] attempt ${i} failed (${err.message}), retrying`);
+      await new Promise((r) => setTimeout(r, i * 2000));
+    }
+  }
+}
+
 async function fetchTopics() {
   if (!SUPABASE_URL || !SUPABASE_KEY) {
     console.warn("  [seo] Supabase not configured — skipping topic pages");
@@ -426,11 +438,18 @@ writeFileSync(
 );
 console.log("  404.html");
 
+// vercel.json has no fallback for /learn/*, so a deploy without these files would
+// answer every chapter URL with a 404. On Vercel, fail the build instead: the
+// previous deployment then stays live. Elsewhere a missing database is normal.
 let topics = [];
 try {
-  topics = await fetchTopics();
+  topics = await withRetries(fetchTopics);
+  if (process.env.VERCEL && topics.length === 0) throw new Error("no chapters with published questions");
 } catch (err) {
-  // Never fail the deploy over SEO extras.
+  if (process.env.VERCEL) {
+    console.error(`[seo] topic pages failed, stopping the deploy: ${err.message}`);
+    process.exit(1);
+  }
   console.warn(`  [seo] topic pages skipped: ${err.message}`);
 }
 

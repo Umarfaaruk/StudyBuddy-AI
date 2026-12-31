@@ -5,6 +5,7 @@ import { ArrowRight, BookOpen, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import BrandMark from "@/components/BrandMark";
 import { supabase } from "@/lib/supabase";
+import { DEFAULT_TITLE } from "@/lib/documentDefaults";
 import {
   TOPIC_DATA_ID, parseTopicData, slugify, topicPath, topicQuestions,
   type TopicData, type TopicQuestionRow,
@@ -75,21 +76,28 @@ const TopicPage = () => {
         (n: any) => n.level === "chapter" && n.parent_id === (chapter as any).parent_id
       );
 
-      const { data: rows, error: rowsError } = await supabase
-        .from("questions")
-        .select("syllabus_node_id, question_text, options, source")
-        .in("syllabus_node_id", sameSubject.map((n: any) => n.id))
-        .eq("status", "published")
-        .order("id");
-      if (rowsError) throw rowsError;
+      // PostgREST returns at most 1000 rows a request.
+      const rows: any[] = [];
+      for (;;) {
+        const { data: page, error: rowsError } = await supabase
+          .from("questions")
+          .select("syllabus_node_id, question_text, options, source")
+          .in("syllabus_node_id", sameSubject.map((n: any) => n.id))
+          .eq("status", "published")
+          .order("id")
+          .range(rows.length, rows.length + 999);
+        if (rowsError) throw rowsError;
+        rows.push(...(page ?? []));
+        if ((page?.length ?? 0) < 1000) break;
+      }
 
-      const own = (rows ?? []).filter((r: any) => r.syllabus_node_id === (chapter as any).id);
+      const own = rows.filter((r: any) => r.syllabus_node_id === (chapter as any).id);
       // No questions means the build wrote no page for it either.
       if (own.length === 0) return null;
 
       // Sibling chapters give crawlers internal links and give readers somewhere
       // to go. Only chapters with questions have a page to link to.
-      const withQuestions = new Set((rows ?? []).map((r: any) => r.syllabus_node_id));
+      const withQuestions = new Set(rows.map((r: any) => r.syllabus_node_id));
       const siblings = sameSubject
         .filter((n: any) => n.id !== (chapter as any).id && withQuestions.has(n.id))
         .slice(0, 8)
@@ -120,9 +128,8 @@ const TopicPage = () => {
   // reloads the document, so an in-app navigation would otherwise keep whatever
   // title the previous page set.
   useEffect(() => {
-    const previous = document.title;
     document.title = title;
-    return () => { document.title = previous; };
+    return () => { document.title = DEFAULT_TITLE; };
   }, [title]);
 
   return (

@@ -26,7 +26,7 @@ function check(name, cond) {
 const resetPath = read("src/lib/passwordRecovery.ts").match(/RESET_PATH = "([^"]+)"/)[1];
 const routes = [...read("src/App.tsx").matchAll(/path="(\/[^"]*)"/g)].map((m) => m[1]).concat(resetPath);
 const staticPages = new Set([...read("scripts/generate-seo.mjs").matchAll(/^ {4}path: "([^"]+)"/gm)].map((m) => m[1]));
-const { rewrites } = JSON.parse(read("vercel.json"));
+const { rewrites, trailingSlash } = JSON.parse(read("vercel.json"));
 const rewritten = new Set(rewrites.map((r) => r.source));
 
 check("App.tsx routes were found", routes.length > 40);
@@ -38,6 +38,12 @@ for (const route of routes) {
 check("no rewrite for a route that no longer exists", [...rewritten].every((s) => routes.includes(s)));
 check("no catch-all rewrite, so unknown addresses are real 404s", ![...rewritten].some((s) => /[(*]/.test(s)));
 check("rewrites serve the app shell", rewrites.every((r) => r.destination === "/index.html"));
+check("/dashboard/ redirects to /dashboard instead of 404", trailingSlash === false);
+
+const defaults = read("src/lib/documentDefaults.ts");
+const shell = read("index.html");
+check("default title matches index.html", shell.includes(`<title>${defaults.match(/DEFAULT_TITLE = "([^"]+)"/)[1]}</title>`));
+check("default robots matches index.html", shell.includes(`name="robots" content="${defaults.match(/DEFAULT_ROBOTS = "([^"]+)"/)[1]}"`));
 
 // ── Topic page content ───────────────────────────────────────────────────────
 check("path is slugged", topicPath("gate-cs", "Operating System", "I/O & DMA") === "/learn/gate-cs/operating-system/i-o-dma");
