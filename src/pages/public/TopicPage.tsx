@@ -5,6 +5,11 @@ import { ArrowRight, BookOpen, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import BrandMark from "@/components/BrandMark";
 import { supabase } from "@/lib/supabase";
+import { DEFAULT_TITLE } from "@/lib/documentDefaults";
+import {
+  TOPIC_DATA_ID, parseTopicData, slugify, topicPath, topicQuestions,
+  type TopicData, type TopicQuestionRow,
+} from "@/lib/topicPage";
 
 /**
  * SEO TOPIC PAGE  (Phase 4.7)
@@ -26,31 +31,34 @@ import { supabase } from "@/lib/supabase";
  * to keep in sync with the chapter name.
  */
 
-const slugify = (s: string) =>
-  s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-
-interface TopicData {
-  chapter: string;
-  subject: string;
-  trackName: string;
-  trackId: string;
-  questionCount: number;
-  siblings: { name: string; path: string }[];
-}
-
 const TopicPage = () => {
   const { trackId = "", subjectSlug = "", chapterSlug = "" } = useParams();
 
-  const { data, isLoading } = useQuery({
+  // The build embeds this page's data next to the static HTML. Using it means
+  // the content never disappears behind a spinner on arrival. Google renders
+  // the page too, and an empty or failed fetch there reads as a "soft 404".
+  const embedded = useMemo(
+    () => parseTopicData(
+      document.getElementById(TOPIC_DATA_ID)?.textContent,
+      `/learn/${trackId}/${subjectSlug}/${chapterSlug}`,
+    ),
+    [trackId, subjectSlug, chapterSlug]
+  );
+
+  const { data, isLoading, isError } = useQuery({
     queryKey: ["seo-topic", trackId, subjectSlug, chapterSlug],
+    initialData: embedded,
     queryFn: async (): Promise<TopicData | null> => {
-      const [{ data: nodes }, { data: track }] = await Promise.all([
+      const [{ data: nodes, error: nodesError }, { data: track, error: trackError }] = await Promise.all([
         supabase
           .from("syllabus_nodes")
           .select("id, name, parent_id, level, exam_track_id")
           .eq("exam_track_id", trackId),
         supabase.from("exam_tracks").select("id, name").eq("id", trackId).maybeSingle(),
       ]);
+      // A failed request is not a missing chapter: let the page say which.
+      if (nodesError) throw nodesError;
+      if (trackError) throw trackError;
       if (!nodes?.length || !track) return null;
 
       const byId = new Map(nodes.map((n: any) => [n.id, n]));
@@ -64,29 +72,44 @@ const TopicPage = () => {
 
       const parent = byId.get((chapter as any).parent_id);
 
-      const { count } = await supabase
-        .from("questions")
-        .select("id", { count: "exact", head: true })
-        .eq("syllabus_node_id", (chapter as any).id)
-        .eq("status", "published");
+      const sameSubject = nodes.filter(
+        (n: any) => n.level === "chapter" && n.parent_id === (chapter as any).parent_id
+      );
+
+      // PostgREST returns at most 1000 rows a request.
+      const rows: any[] = [];
+      for (;;) {
+        const { data: page, error: rowsError } = await supabase
+          .from("questions")
+          .select("syllabus_node_id, question_text, options, source")
+          .in("syllabus_node_id", sameSubject.map((n: any) => n.id))
+          .eq("status", "published")
+          .order("id")
+          .range(rows.length, rows.length + 999);
+        if (rowsError) throw rowsError;
+        rows.push(...(page ?? []));
+        if ((page?.length ?? 0) < 1000) break;
+      }
+
+      const own = rows.filter((r: any) => r.syllabus_node_id === (chapter as any).id);
+      // No questions means the build wrote no page for it either.
+      if (own.length === 0) return null;
 
       // Sibling chapters give crawlers internal links and give readers somewhere
-      // to go — a leaf page with one outbound link is a dead end.
-      const siblings = nodes
-        .filter((n: any) => n.level === "chapter" && n.parent_id === (chapter as any).parent_id)
-        .filter((n: any) => n.id !== (chapter as any).id)
+      // to go. Only chapters with questions have a page to link to.
+      const withQuestions = new Set(rows.map((r: any) => r.syllabus_node_id));
+      const siblings = sameSubject
+        .filter((n: any) => n.id !== (chapter as any).id && withQuestions.has(n.id))
         .slice(0, 8)
-        .map((n: any) => ({
-          name: n.name,
-          path: `/learn/${trackId}/${subjectSlug}/${slugify(n.name)}`,
-        }));
+        .map((n: any) => ({ name: n.name, path: topicPath(trackId, parent?.name, n.name) }));
 
       return {
         chapter: (chapter as any).name,
         subject: parent?.name ?? "General",
         trackName: (track as any).name,
         trackId,
-        questionCount: count ?? 0,
+        questionCount: own.length,
+        questions: topicQuestions(own as TopicQuestionRow[]),
         siblings,
       };
     },
@@ -105,9 +128,8 @@ const TopicPage = () => {
   // reloads the document, so an in-app navigation would otherwise keep whatever
   // title the previous page set.
   useEffect(() => {
-    const previous = document.title;
     document.title = title;
-    return () => { document.title = previous; };
+    return () => { document.title = DEFAULT_TITLE; };
   }, [title]);
 
   return (
@@ -125,6 +147,14 @@ const TopicPage = () => {
         {isLoading ? (
           <div className="flex justify-center py-16">
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          </div>
+        ) : isError && !data ? (
+          <div className="text-center space-y-4 py-12">
+            <h1 className="text-xl font-bold text-foreground">Couldn&rsquo;t load this chapter</h1>
+            <p className="text-sm text-muted-foreground">
+              Check your connection and refresh the page.
+            </p>
+            <Button asChild><Link to="/free-test">Take the free test</Link></Button>
           </div>
         ) : !data ? (
           <div className="text-center space-y-4 py-12">
@@ -155,6 +185,39 @@ const TopicPage = () => {
                 perform — not on a fixed timer.
               </p>
             </div>
+
+            <section className="space-y-3">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                {data.chapter} questions to try
+              </h2>
+              <ol className="space-y-3">
+                {data.questions.map((q, i) => (
+                  <li key={i} className="rounded-xl border border-border bg-card p-4 space-y-2">
+                    <p className="text-sm text-foreground leading-relaxed whitespace-pre-line">
+                      <span className="font-semibold">{i + 1}. </span>
+                      {q.paperUrl ? (
+                        <a
+                          href={q.paperUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-primary underline underline-offset-2"
+                        >
+                          {q.text}
+                        </a>
+                      ) : q.text}
+                    </p>
+                    {q.options.length > 0 && (
+                      <ol type="A" className="list-[upper-alpha] pl-6 space-y-1 text-sm text-muted-foreground">
+                        {q.options.map((o, j) => <li key={j}>{o}</li>)}
+                      </ol>
+                    )}
+                  </li>
+                ))}
+              </ol>
+              <p className="text-xs text-muted-foreground">
+                Create a free account to answer these and see the worked explanations.
+              </p>
+            </section>
 
             <div className="rounded-2xl border border-primary/30 bg-primary/5 p-6 text-center space-y-3">
               <BookOpen className="h-6 w-6 text-primary mx-auto" />

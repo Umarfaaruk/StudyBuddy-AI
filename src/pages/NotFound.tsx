@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { ArrowLeft, ClipboardCheck, Info, LayoutDashboard, LifeBuoy } from "lucide-react";
 import BrandMark from "@/components/BrandMark";
 import { Button } from "@/components/ui/button";
+import { DEFAULT_ROBOTS, DEFAULT_TITLE } from "@/lib/documentDefaults";
 
 /**
  * 404
@@ -25,6 +26,18 @@ const NotFound = () => {
       console.warn("404: no route matches", location.pathname);
     }
   }, [location.pathname]);
+
+  // On a direct load 404.html already carries these values, so leaving restores
+  // the index.html defaults rather than whatever was there on mount.
+  useEffect(() => {
+    const robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    document.title = "Page not found | StudyBudieai";
+    if (robots) robots.content = "noindex";
+    return () => {
+      document.title = DEFAULT_TITLE;
+      if (robots) robots.content = DEFAULT_ROBOTS;
+    };
+  }, []);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
