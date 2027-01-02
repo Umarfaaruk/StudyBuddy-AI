@@ -1,4 +1,4 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useMatch } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   LayoutDashboard, BookOpen, MessageCircleQuestion, Trophy,
@@ -173,7 +173,7 @@ const AppLayout = () => {
    * page grows with its content. Mobile heights subtract the fixed top header
    * and bottom nav (pt-14 + pb-20 on <main>), Deep Focus its top bar (pt-12).
    */
-  const fitsScreen = pathname === "/tools";
+  const fitsScreen = useMatch("/tools") !== null; // also matches "/tools/"
 
   if (consent.record && (consent.state.status === "declined" || consent.state.status === "overdue")) {
     return <GuardianConsentLock record={consent.record} state={consent.state} />;
