@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Send, Paperclip, X, FileText, Mic, Trash2, Sparkles, Loader2, Copy, Check, Square, Bot, Camera
 } from "lucide-react";
@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { aiStream, aiVisionComplete, ChatMessage } from "@/lib/aiService";
 import { compressImage, fileToDataUrl } from "@/lib/imageUtils";
+import { usePastedImage } from "@/hooks/usePastedImage";
 import { readPdfText } from "@/lib/pdfWorker";
 import { recentTurns } from "@/lib/chatHistory";
 import AIMarkdown from "@/components/AIMarkdown";
@@ -31,6 +32,8 @@ const FILE_TEXT_LIMIT = 8000;
 
 const DoubtInput = () => {
   const { user } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [streaming, setStreaming] = useState(false);
@@ -106,10 +109,13 @@ const DoubtInput = () => {
     }
   };
 
-  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = ""; // so the same file can be picked again
-    if (!file) return;
+    if (file) void attachFile(file);
+  };
+
+  const attachFile = async (file: File) => {
     if (!ALLOWED_FILE_TYPES.includes(file.type)) {
       toast.error("Use images (JPEG, PNG, WebP), PDF or text files.");
       return;
@@ -147,6 +153,21 @@ const DoubtInput = () => {
       toast.error("That file couldn't be opened. Please try another one.");
     }
   };
+
+  usePastedImage(inputRef, (file) => void attachFile(file));
+
+  // An image given to the AI Tutor arrives here, with the text typed there.
+  useEffect(() => {
+    const handoff = location.state as { image?: File; question?: string } | null;
+    if (!(handoff?.image instanceof File)) return;
+    void attachFile(handoff.image);
+    if (handoff.question) setQuestion(handoff.question);
+    inputRef.current?.focus();
+    // Forget it, so a reload or the Back button does not attach it again.
+    navigate(location.pathname, { replace: true, state: null });
+    // attachFile changes on every render; only a new handoff matters here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state]);
 
   const clearAttachment = () => {
     currentFileRef.current = null;
@@ -376,7 +397,7 @@ const DoubtInput = () => {
                 How can I help you today?
               </h2>
               <p className="text-sm text-muted-foreground max-w-md">
-                Type your question below, attach an image or PDF, or try one of these suggestions:
+                Type your question below, paste or attach an image or PDF, or try one of these suggestions:
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-lg">
@@ -456,7 +477,7 @@ const DoubtInput = () => {
               <p className="text-xs font-semibold text-foreground truncate max-w-[200px]">{attachedFile.name}</p>
               <p className="text-[10px] text-muted-foreground">{(attachedFile.size / 1024).toFixed(1)} KB</p>
             </div>
-            <button type="button" onClick={clearAttachment} className="p-1 rounded-full hover:bg-muted text-muted-foreground">
+            <button type="button" onClick={clearAttachment} aria-label="Remove attachment" className="p-1 rounded-full hover:bg-muted text-muted-foreground">
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -484,7 +505,7 @@ const DoubtInput = () => {
           <input
             ref={inputRef}
             type="text"
-            placeholder={streaming ? "AI is responding..." : "Ask me anything…"}
+            placeholder={streaming ? "AI is responding..." : attachedFile ? "Ask about this file, or just press Send…" : "Ask me anything, or paste an image…"}
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             onKeyDown={(e) => {
@@ -537,6 +558,7 @@ const DoubtInput = () => {
                 type="button"
                 onClick={handleSend}
                 disabled={!question.trim() && !attachedFile}
+                aria-label="Send"
                 className="h-9 w-9 ml-1 rounded-full bg-foreground text-background flex items-center justify-center hover:bg-foreground/90 disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-sm"
               >
                 <Send className="h-3.5 w-3.5 -ml-0.5" />

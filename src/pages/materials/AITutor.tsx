@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Bot, Send, Sparkles, Loader2, Copy, Check, Square, Trash2, FileText, X, Upload, MessageCircleQuestion, Mic, Paperclip } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { usePastedImage } from "@/hooks/usePastedImage";
 import { toast } from "sonner";
 import AIMarkdown from "@/components/AIMarkdown";
 import { aiStream, aiComplete } from "@/lib/aiService";
@@ -158,6 +160,7 @@ async function extractTextFromFile(file: File): Promise<string> {
  */
 const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   // Grounds open-ended tutoring in the student's exam syllabus.
   const { data: examCtx } = useStudentExamContext();
   // Sources behind the most recent answer (Phase 2.4).
@@ -279,6 +282,14 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
     };
   }, []);
 
+  // Ask Doubt is the screen that can read images, so an image given to the
+  // tutor opens there, already attached, with whatever was typed so far.
+  const openInAskDoubt = (image: File) => {
+    toast.info("Image questions are answered in Ask Doubt. Your image is attached there.");
+    navigate("/doubts", { state: { image, question } });
+  };
+  usePastedImage(inputRef, openInAskDoubt);
+
   /**
    * Handle file upload
    */
@@ -286,13 +297,18 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
     if (!files || !user || files.length === 0) return;
     const file = files[0];
 
+    if (file.type.startsWith("image/")) {
+      openInAskDoubt(file);
+      return;
+    }
+
     if (file.size > 50 * 1024 * 1024) {
       toast.error("File is too large (max 50MB)");
       return;
     }
     // Dropped files skip the picker's filter.
     if (!/\.(pdf|txt|md)$/i.test(file.name)) {
-      toast.error("Please use a PDF, TXT or MD file.");
+      toast.error("Please use a PDF, TXT, MD or image file.");
       return;
     }
 
@@ -302,7 +318,7 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
       const extractedText = await extractTextFromFile(file);
 
       // Same study-only check as the Resource Library upload.
-      if (!(await isStudyMaterial(file.name, file.type.startsWith("image/") ? "" : extractedText))) {
+      if (!(await isStudyMaterial(file.name, extractedText))) {
         showStudyOnlyWarning(`${file.name}: ${BLOCKED_MATERIAL_MESSAGE}`);
         return;
       }
@@ -612,7 +628,7 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
           <input
             ref={fileInputRef}
             type="file"
-            accept=".pdf,.txt,.md"
+            accept=".pdf,.txt,.md,image/jpeg,image/png,image/webp,image/gif"
             className="hidden"
             aria-label="Upload study material file"
             onChange={(e) => handleFileUpload(e.target.files)}
@@ -658,7 +674,7 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
                         How can I help you study today?
                       </h2>
                       <p className="text-sm text-gray-500 max-w-md mx-auto">
-                        Ask any academic question, clarify complex concepts, or upload study material to specialize my knowledge.
+                        Ask any academic question, clarify complex concepts, paste an image of a question, or upload study material to specialize my knowledge.
                       </p>
                     </div>
 
@@ -777,7 +793,7 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
                     ? "AI is responding..."
                     : selectedMaterial
                     ? `Ask about "${selectedMaterial.file_name}"...`
-                    : "Ask a general doubt, or select/upload a file to specialize..."
+                    : "Ask a doubt, paste an image, or upload a file to specialize..."
                 }
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
