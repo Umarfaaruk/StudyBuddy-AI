@@ -52,12 +52,16 @@ const TUTOR_SCREENS = {
   "src/pages/doubts/CameraQnA.tsx": 1,
   "src/pages/materials/AITutor.tsx": 1,
   "src/pages/materials/AILearning.tsx": 1,
-  "src/components/StudyBuddyAIChat.tsx": 1,
+  "src/components/StudyBuddyAIChat.tsx": 2, // typed message and quick action
 };
 for (const [file, count] of Object.entries(TUTOR_SCREENS)) {
-  const sent = readFileSync(`${ROOT}/${file}`, "utf8").match(/role: "system"(?: as const)?, content: .*/g) ?? [];
+  const source = readFileSync(`${ROOT}/${file}`, "utf8")
+    // `style` counts only where it is the resolved getTutorStyleInstruction().
+    .replace(/getTutorStyleInstruction\(\)\.then\(\(style\) =>[\s\S]*?\+ style \}/g,
+      (m) => m.replace(/\+ style \}$/, "+ (await getTutorStyleInstruction()) }"));
+  const sent = source.match(/role: "system"(?: as const)?, content: .*/g) ?? [];
   const closed = sent.filter((l) => /\+ \(await getTutorStyleInstruction\(\)\) \}|\$\{FINAL_CHECK\}` \}/.test(l));
-  check(`${file}: final check closes its system messages`, closed.length >= count);
+  check(`${file}: final check closes its system messages`, closed.length === count);
 }
 check("document: keeps the document text", prompts.document.includes("happens in chloroplasts"));
 
