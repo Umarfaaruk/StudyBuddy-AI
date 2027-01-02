@@ -233,7 +233,7 @@ check("joins with OR", q1.includes(" | "), q1);
 // against the live database, where the AND form returned zero rows.
 check("official paper links are never cited as sources", retr.citationLabels({
   syllabus: [],
-  questions: [
+  quoted: [
     { question_text: "Solve this from the official paper: GATE 2026, EC, Question 1", is_pyq: true, pyq_year: 2026, pyq_session: "EC" },
     { question_text: "A full question", is_pyq: true, pyq_year: 2024, pyq_session: null },
   ],
@@ -254,6 +254,24 @@ check("deduplicates repeated terms",
   retr.buildTsQuery("motion motion motion").split(" | ").length === 1);
 
 const manyTerms = retr.buildTsQuery(Array.from({ length: 40 }, (_, i) => `term${i}`).join(" "));
+// The chapters Postgres returned for this question on the live GATE CS syllabus.
+const cited = (question, names) =>
+  retr.keepRelevant(names.map((name) => ({ name })), retr.buildTsQuery(question), (r) => r.name)
+    .map((r) => r.name).join("; ");
+check("python data types cites only the programming chapter", cited(
+  "explain about python data types in detailed with examples",
+  ["Programming and Data Structures", "ALU, Data Path and Control Unit", "Data Link Layer and Switching", "Programming in C", "Dynamic Programming"],
+) === "Programming and Data Structures");
+check("one specific word is enough", cited("what is deadlock", ["Deadlock"]) === "Deadlock"
+  && cited("explain cpu scheduling", ["CPU Scheduling"]) === "CPU Scheduling"
+  && cited("explain tcp", ["Transport Layer: TCP and UDP"]) !== "");
+check("other forms of a word still match", cited("how do plants photosynthesise", ["Photosynthesis in Higher Plants"]) !== ""
+  && cited("find the probabilities", ["Probability and Statistics"]) !== "");
+check("generic words count when they are the whole name or come in pairs",
+  cited("what are control systems", ["Control Systems", "Transactions and Concurrency Control"]) === "Control Systems"
+  && cited("explain data link layer", ["ALU, Data Path and Control Unit", "Data Link Layer and Switching"]) === "Data Link Layer and Switching");
+check("how things work does not cite Work, Energy and Power", cited("how does an antenna work", ["Work, Energy and Power"]) === "");
+
 check("caps term count at 12", manyTerms.split(" | ").length === 12,
   `${manyTerms.split(" | ").length}`);
 

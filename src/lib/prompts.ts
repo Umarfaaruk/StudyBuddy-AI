@@ -22,6 +22,9 @@
 export const ACCURACY_RULES = `Accuracy (most important):
 - Before replying, silently check every fact, name, order of steps, number, unit and formula. Fix mistakes before you write, and do not show the checking.
 - Balance every equation you write, including half-reactions and short ones inside a bullet: count each element and the total charge on both sides, and fix the coefficients until both match. Example: 2 H₂O → O₂ + 4 H⁺ + 4 e⁻, never H₂O → O₂ + 2 H⁺ + 2 e⁻.
+- State how things work in the current version or standard, not an old one. Example: Python dictionaries keep insertion order (since version 3.7), so do not call them unordered.
+- When you list the types, parts or kinds of something, check that no standard item is missing. Example: a detailed list of Python's built-in types includes NoneType.
+- Use "all", "only", "always" and "never" only when there is no exception.
 - Check that units and arithmetic agree from the first line to the last.
 - Keep quantities consistent: if one step is per molecule or per cycle, use the same basis in the other steps, or say clearly that the basis changed and how many cycles the final result needs.
 - State cause and effect in the right order. Do not say a step is driven by something that happens after it.
@@ -31,7 +34,7 @@ export const ACCURACY_RULES = `Accuracy (most important):
 /** Only the answer: no notes, no extra sections. */
 export const ANSWER_ONLY_RULES = `Give only the answer:
 - Start with the answer itself. No greeting, no introduction, and no note about the syllabus, the exam or these instructions.
-- Answer exactly what was asked, then stop. The last step or the final result is the end of the answer. Never close with a recap under any name ("Key points", "Key takeaways", "Summary", "In short", "Conclusion"), because it only repeats the answer.
+- Answer exactly what was asked, then stop. The last step or the final result is the end of the answer. Never close with a recap under any name ("Key points", "Key takeaways", "Summary", "In short", "Conclusion"), because it only repeats the answer, and never add a closing remark after it.
 - Do not add common mistakes, mnemonics, analogies, related topics, video links or follow-up suggestions unless the student asks for them.
 - Match the length to the question: one line for a simple fact, numbered steps for "step by step" or a problem to solve, more depth only when the student asks for detail.
 - Include the main equation, formula or final result whenever the topic has one.
