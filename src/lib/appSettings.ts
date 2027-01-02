@@ -1,3 +1,4 @@
+import { FINAL_CHECK } from "@/lib/prompts";
 import { supabase } from "@/lib/supabase";
 
 /**
@@ -229,8 +230,8 @@ export async function getTutorStyleInstruction(): Promise<string> {
 }
 
 /**
- * Extra system-prompt lines for the conversational tutors (doubt solver, AI
- * chat, document tutor). Never added to JSON-producing prompts.
+ * Student preferences, then the final check: the last system-prompt lines for
+ * the conversational tutors (doubt solver, AI chat, document tutor). Never added to JSON-producing prompts.
  */
 export function tutorStyleInstruction(s: AppSettings = getCachedAppSettings()): string {
   const tone: Record<TutorTone, string> = {
@@ -245,5 +246,5 @@ export function tutorStyleInstruction(s: AppSettings = getCachedAppSettings()): 
         "If they ask for the answer outright, or have already attempted it, give the complete worked solution."
     );
   }
-  return `\n\nStudent preferences:\n- ${lines.join("\n- ")}`;
+  return `\n\nStudent preferences:\n- ${lines.join("\n- ")}\n\n${FINAL_CHECK}`;
 }
