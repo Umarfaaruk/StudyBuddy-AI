@@ -38,6 +38,8 @@ for (const [name, text] of Object.entries(prompts)) {
 }
 check("exam: no out-of-syllabus note", /do not comment on the syllabus/.test(exam) && !/flag it explicitly/.test(exam));
 check("exam: retrieved context and pacing kept", exam.includes("- OS") && exam.includes("10 day(s) away"));
+check("accuracy: asks to balance half-reactions, with a balanced example", /half-reactions/.test(P.ACCURACY_RULES) && P.ACCURACY_RULES.includes("2 H₂O → O₂ + 4 H⁺ + 4 e⁻"));
+check("answer only: bans a closing recap by name", /Never close with a recap[^\n]*Key points/.test(P.ANSWER_ONLY_RULES));
 check("document: keeps the document text", prompts.document.includes("happens in chloroplasts"));
 
 console.log(`\n${passed} passed, ${failed} failed`);
