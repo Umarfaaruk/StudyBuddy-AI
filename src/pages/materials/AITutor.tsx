@@ -465,8 +465,12 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
     toast.success("Copied to clipboard");
   };
 
+  // Embedded in AI Tools (hideHeader), the conversation gets the space: the
+  // suggestions column is there to start a chat and goes once one is running.
+  const showSuggestions = (showFiles || !!selectedMaterial) && (!hideHeader || messages.length === 0);
+
   return (
-    <div className={`flex flex-col w-full overflow-hidden bg-white ${hideHeader ? "h-full rounded-xl" : "h-[calc(100vh-80px)]"}`}>
+    <div className={`flex flex-col w-full overflow-hidden bg-white ${hideHeader ? "h-full" : "h-[calc(100vh-80px)]"}`}>
       {/* Premium Revamped Header */}
       {!hideHeader && (
         <div className="relative overflow-hidden bg-gradient-to-r from-navy to-navy text-white px-6 py-6 shadow-sm shrink-0">
@@ -503,8 +507,9 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
         </div>
       )}
 
-      {/* Recent Files Quick-Select Bar — only when the user opens the file panel */}
-      {showFiles && materials.length > 0 && (
+      {/* Recent Files Quick-Select Bar — only when the user opens the file panel.
+          Left out when embedded: the file picker below lists the same files. */}
+      {!hideHeader && showFiles && materials.length > 0 && (
         <div className="px-6 py-2.5 bg-gray-50 border-b border-gray-150 flex items-center gap-2 overflow-x-auto select-none shrink-0 scrollbar-none">
           <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider shrink-0 mr-1">Recent Files:</span>
           {materials.slice(0, 4).map((m) => (
@@ -530,10 +535,10 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
       {/* Main Split Layout */}
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden w-full">
         {/* Left: Chat Container */}
-        <div className="flex-1 flex flex-col h-full min-w-0 border-r border-gray-150 bg-white">
+        <div className={`flex-1 flex flex-col h-full min-w-0 bg-white ${showSuggestions ? "border-r border-gray-150" : ""}`}>
           {/* File Selector & Upload Bar — only when the user opens the file panel */}
           {showFiles && (
-          <div className="px-6 py-3 border-b border-gray-150 bg-gray-50/50 shrink-0">
+          <div className={`border-b border-gray-150 bg-gray-50/50 shrink-0 ${hideHeader ? "px-4 md:px-6 py-1.5" : "px-6 py-3"}`}>
             <div className="flex items-center gap-3">
               <FileText className="h-4 w-4 text-gray-400 flex-shrink-0" />
 
@@ -550,7 +555,7 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
                     }
                   }}
                 >
-                  <SelectTrigger className="w-full h-9 text-sm bg-white border-gray-200">
+                  <SelectTrigger className="w-full min-w-0 h-9 text-sm bg-white border-gray-200">
                     <SelectValue placeholder="Select a file to ask questions about it" />
                   </SelectTrigger>
                   <SelectContent>
@@ -614,7 +619,7 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
           />
 
           {/* Chat Messages Area */}
-          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 bg-gray-50/20">
+          <div className={`flex-1 overflow-y-auto py-4 space-y-4 bg-gray-50/20 ${hideHeader ? "px-4 md:px-6" : "px-6"}`}>
             {messages.length === 0 ? (
               /* Empty state / Onboarding guidance */
               <div className="flex flex-col items-center justify-center min-h-full space-y-6 py-8">
@@ -718,10 +723,12 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
                     </div>
                   )}
                   <div
-                    className={`max-w-[85%] rounded-xl px-4 py-3 text-sm ${
+                    className={`text-sm ${
                       msg.role === "user"
-                        ? "bg-[#29ABE2] text-white shadow-sm"
-                        : "bg-white border border-gray-100 shadow-[0_1px_2px_rgba(0,0,0,0.02)] text-gray-800"
+                        ? "max-w-[85%] rounded-xl px-4 py-3 bg-[#29ABE2] text-white shadow-sm"
+                        : hideHeader
+                        ? "flex-1 min-w-0 pt-1.5 text-gray-800"
+                        : "max-w-[85%] rounded-xl px-4 py-3 bg-white border border-gray-100 shadow-[0_1px_2px_rgba(0,0,0,0.02)] text-gray-800"
                     }`}
                   >
                     {msg.role === "user" ? (
@@ -758,7 +765,10 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
           </div>
 
           {/* Input Panel */}
-          <div className="px-6 py-4 border-t border-gray-150 bg-gray-50 shrink-0">
+          <div className={`border-t border-gray-150 bg-gray-50 shrink-0 ${
+            // The right padding keeps Send clear of the floating chat button.
+            hideHeader ? `px-3 py-2 md:pl-6 md:pr-24 ${showSuggestions ? "lg:pr-6" : ""}` : "px-6 py-4"
+          }`}>
             <div className="flex items-center gap-2 bg-white border border-gray-200 focus-within:ring-2 focus-within:ring-[#29ABE2] focus-within:border-transparent rounded-xl pl-4 pr-1.5 py-1.5 transition-all shadow-sm">
               <input
                 ref={inputRef}
@@ -840,18 +850,20 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
                 )}
               </div>
             </div>
+            {!hideHeader && (
             <p className="text-[10px] text-gray-400 text-center mt-2.5">
               {selectedMaterial
                 ? `AI Tutor is specialized on "${selectedMaterial.file_name}".`
                 : "Ask any general doubt, or upload study material to specialize the AI Tutor."}
             </p>
+            )}
           </div>
         </div>
 
         {/* Right: Quick Tools Sidebar — only while the file panel is open or a
             document is selected, so the default tutor view is a clean chat. */}
-        {(showFiles || selectedMaterial) && (
-        <div className="w-full lg:w-[340px] h-full bg-gray-50/70 overflow-y-auto p-6 space-y-6 shrink-0 border-t lg:border-t-0 border-gray-150">
+        {showSuggestions && (
+        <div className={`${hideHeader ? "hidden lg:block lg:w-[300px] p-4" : "w-full lg:w-[340px] p-6"} h-full bg-gray-50/70 overflow-y-auto space-y-6 shrink-0 border-t lg:border-t-0 border-gray-150`}>
           {/* Suggested Questions Section */}
           {selectedMaterial && selectedMaterial.key_topics.length > 0 ? (
             <div className="bg-white border border-gray-150 rounded-2xl p-4 shadow-sm space-y-3">

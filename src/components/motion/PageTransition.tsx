@@ -18,7 +18,7 @@ export default function PageTransition({ fill = false }: { fill?: boolean }) {
       initial="initial"
       animate="animate"
       transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-      className={fill ? "flex-1 min-h-[440px]" : "min-h-full"}
+      className={fill ? "flex-1 min-h-[320px]" : "min-h-full"}
     >
       <Outlet />
     </motion.div>
