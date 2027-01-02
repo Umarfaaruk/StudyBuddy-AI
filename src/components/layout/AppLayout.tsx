@@ -167,6 +167,14 @@ const AppLayout = () => {
    */
   const isAdminRoute = pathname.startsWith("/admin");
 
+  /**
+   * AI Tools fits the screen instead of scrolling as a page: its heading and
+   * tabs stay put and only the open tool's content scrolls. Everywhere else the
+   * page grows with its content. Mobile heights subtract the fixed top header
+   * and bottom nav (pt-14 + pb-20 on <main>), Deep Focus its top bar (pt-12).
+   */
+  const fitsScreen = pathname === "/tools";
+
   if (consent.record && (consent.state.status === "declined" || consent.state.status === "overdue")) {
     return <GuardianConsentLock record={consent.record} state={consent.state} />;
   }
@@ -380,18 +388,22 @@ const AppLayout = () => {
           isDeepFocus ? "pt-12 pb-0" : `pt-14 lg:pt-0 ${sidebarCollapsed ? "lg:ml-[76px]" : "lg:ml-[272px]"} pb-20 lg:pb-0`
         }`}
       >
-        <div className={`${isDeepFocus ? "" : "lg:p-3 lg:h-screen lg:flex lg:flex-col"}`}>
+        <div
+          className={`${isDeepFocus ? "" : "lg:p-3 lg:h-screen lg:flex lg:flex-col"} ${
+            fitsScreen ? (isDeepFocus ? "h-[calc(100dvh-3rem)]" : "h-[calc(100dvh-8.5rem)]") : ""
+          }`}
+        >
           <div
             className={`${
               isDeepFocus
                 ? ""
                 : "main-canvas lg:rounded-[1.75rem] lg:flex-1 lg:overflow-y-auto lg:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.35)] lg:ring-1 lg:ring-white/10 scrollbar-thin"
-            }`}
+            } ${fitsScreen ? "h-full lg:min-h-0 overflow-y-auto flex flex-col" : ""}`}
           >
             {consent.record && !isDeepFocus && (
               <GuardianConsentBanner record={consent.record} state={consent.state} />
             )}
-            <PageTransition />
+            <PageTransition fill={fitsScreen} />
           </div>
         </div>
         {!isAdminRoute && <StudyBuddyAIChat />}
