@@ -40,9 +40,29 @@ check("exam: no out-of-syllabus note", /do not comment on the syllabus/.test(exa
 check("exam: retrieved context and pacing kept", exam.includes("- OS") && exam.includes("10 day(s) away"));
 check("accuracy: asks to balance half-reactions, with a balanced example", /half-reactions/.test(P.ACCURACY_RULES) && P.ACCURACY_RULES.includes("2 H₂O → O₂ + 4 H⁺ + 4 e⁻"));
 check("accuracy: asks for current behaviour and complete lists", /not an old one/.test(P.ACCURACY_RULES) && /no standard item is missing/.test(P.ACCURACY_RULES));
-check("answer only: bans a closing recap by name", /Never close with a recap[^\n]*Key points/.test(P.ANSWER_ONLY_RULES));
+check("answer only: bans a closing recap by name", /never close with a recap[^\n]*Key points/.test(P.ANSWER_ONLY_RULES));
+check("answer only: still allows a summary the student asks for", /Unless the student asks for a summary, never close with a recap/.test(P.ANSWER_ONLY_RULES));
 check("final check: amounts and a repeated last line", /atoms and charge/.test(P.FINAL_CHECK) && /last line/.test(P.FINAL_CHECK));
 check("final check closes the tutor's system message", /\$\{FINAL_CHECK\}`;/.test(readFileSync(`${ROOT}/src/lib/appSettings.ts`, "utf8")));
+// Every screen that sends a tutor prompt must end its system message with the
+// final check, either through getTutorStyleInstruction() or directly.
+const TUTOR_SCREENS = {
+  "src/pages/doubts/DoubtInput.tsx": 2,
+  "src/pages/doubts/AISolution.tsx": 1,
+  "src/pages/doubts/CameraQnA.tsx": 1,
+  "src/pages/materials/AITutor.tsx": 1,
+  "src/pages/materials/AILearning.tsx": 1,
+  "src/components/StudyBuddyAIChat.tsx": 2, // typed message and quick action
+};
+for (const [file, count] of Object.entries(TUTOR_SCREENS)) {
+  const source = readFileSync(`${ROOT}/${file}`, "utf8")
+    // `style` counts only where it is the resolved getTutorStyleInstruction().
+    .replace(/getTutorStyleInstruction\(\)\.then\(\(style\) =>[\s\S]*?\+ style \}/g,
+      (m) => m.replace(/\+ style \}$/, "+ (await getTutorStyleInstruction()) }"));
+  const sent = source.match(/role: "system"(?: as const)?, content: .*/g) ?? [];
+  const closed = sent.filter((l) => /\+ \(await getTutorStyleInstruction\(\)\) \}|\$\{FINAL_CHECK\}` \}/.test(l));
+  check(`${file}: final check closes its system messages`, closed.length === count);
+}
 check("document: keeps the document text", prompts.document.includes("happens in chloroplasts"));
 
 console.log(`\n${passed} passed, ${failed} failed`);
