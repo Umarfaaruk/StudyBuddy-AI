@@ -285,7 +285,8 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
   // Ask Doubt is the screen that can read images, so an image given to the
   // tutor opens there, already attached, with whatever was typed so far.
   const openInAskDoubt = (image: File) => {
-    toast.info("Image questions are answered in Ask Doubt. Your image is attached there.");
+    // At the top: the usual corner would cover the Send button there.
+    toast.info("Image questions are answered in Ask Doubt. Your image is attached here.", { position: "top-center" });
     navigate("/doubts", { state: { image, question } });
   };
   usePastedImage(inputRef, openInAskDoubt);
