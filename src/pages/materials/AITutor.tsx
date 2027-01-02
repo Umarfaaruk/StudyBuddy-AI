@@ -267,6 +267,8 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
   }, [selectedMaterialId, materials]);
 
   useEffect(() => {
+    // Nothing to follow yet: scrolling here would push the welcome text out of view.
+    if (messages.length === 0) return;
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
@@ -464,7 +466,7 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
   };
 
   return (
-    <div className={`flex flex-col w-full overflow-hidden bg-white ${hideHeader ? "h-[480px] rounded-xl" : "h-[calc(100vh-80px)]"}`}>
+    <div className={`flex flex-col w-full overflow-hidden bg-white ${hideHeader ? "h-full rounded-xl" : "h-[calc(100vh-80px)]"}`}>
       {/* Premium Revamped Header */}
       {!hideHeader && (
         <div className="relative overflow-hidden bg-gradient-to-r from-navy to-navy text-white px-6 py-6 shadow-sm shrink-0">

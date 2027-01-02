@@ -7,7 +7,8 @@ const pageVariants = {
   exit: { opacity: 0, y: -6 },
 };
 
-export default function PageTransition() {
+/** `fill`: take exactly the height the layout gives, instead of growing with the page. */
+export default function PageTransition({ fill = false }: { fill?: boolean }) {
   const { pathname } = useLocation();
 
   return (
@@ -17,7 +18,7 @@ export default function PageTransition() {
       initial="initial"
       animate="animate"
       transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-      className="min-h-full"
+      className={fill ? "flex-1 min-h-[440px]" : "min-h-full"}
     >
       <Outlet />
     </motion.div>

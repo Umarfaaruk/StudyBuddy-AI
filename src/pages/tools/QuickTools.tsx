@@ -17,9 +17,11 @@ const QuickTools = () => {
   const [activeTab, setActiveTab] = useState<ToolTab>("quicktutor");
 
   return (
-    <div className="p-6 md:p-8 max-w-[1600px] mx-auto space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-        <div className="flex items-start gap-4 min-w-0">
+    // Fills the height AppLayout gives this route, so the heading and tabs never
+    // scroll away; each tool scrolls inside the panel below them.
+    <div className="h-full p-4 md:px-8 md:py-6 max-w-[1600px] mx-auto flex flex-col gap-4 md:gap-5">
+      <div className="shrink-0 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+        <div className="flex items-center gap-4 min-w-0">
           <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0 ring-1 ring-primary/10">
             <Bot className="h-6 w-6 text-primary" />
           </div>
@@ -27,14 +29,14 @@ const QuickTools = () => {
             <h1 className="font-display text-2xl md:text-3xl font-bold text-foreground tracking-tight">
               AI Tools
             </h1>
-            <p className="text-muted-foreground text-sm mt-1 max-w-lg">
+            <p className="text-muted-foreground text-sm mt-1 hidden sm:block">
               AI study assistants — chat with a tutor, summarize videos, and explore concepts.
             </p>
           </div>
         </div>
       </div>
 
-      <div className="inline-flex p-1 rounded-xl bg-muted/80 border border-border">
+      <div className="shrink-0 self-start inline-flex p-1 rounded-xl bg-muted/80 border border-border">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -57,19 +59,19 @@ const QuickTools = () => {
         })}
       </div>
 
-      <div className="rounded-2xl border border-border bg-card/50 shadow-sm overflow-hidden">
+      <div className="flex-1 min-h-0 rounded-2xl border border-border bg-card/50 shadow-sm overflow-hidden">
         {activeTab === "quicktutor" && (
-          <div className="p-4 md:p-6">
+          <div className="h-full p-2 md:p-6">
             <AITutor hideHeader={true} />
           </div>
         )}
         {activeTab === "youtube" && (
-          <div className="p-6 md:p-8">
+          <div className="h-full overflow-y-auto scrollbar-thin p-4 md:p-8">
             <YoutubeSummarizer />
           </div>
         )}
         {activeTab === "explorer" && (
-          <div className="p-6 md:p-8">
+          <div className="h-full overflow-y-auto scrollbar-thin p-4 md:p-8">
             <ConceptExplorerWorkspace />
           </div>
         )}
