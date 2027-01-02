@@ -81,6 +81,15 @@ export function guardianEmailContent({ guardianName, studentName, link }) {
   return { subject, html, text };
 }
 
+/** Why a guardian_consents row cannot be emailed right now, or null. */
+export function sendRefusal(row, now = new Date()) {
+  if (row.withdrawn_at) return "withdrawn";
+  if (row.verified_at) return "already_verified";
+  if (row.verification_send_count >= MAX_SENDS) return "limit";
+  if (row.verification_sent_at && now - new Date(row.verification_sent_at) < RESEND_WAIT_MS) return "too_soon";
+  return null;
+}
+
 /** `db` must be a service-role client: students cannot read the token. */
 export async function sendGuardianEmail(db, userId, now = new Date()) {
   const apiKey = process.env.RESEND_API_KEY;
@@ -97,12 +106,8 @@ export async function sendGuardianEmail(db, userId, now = new Date()) {
     return { ok: false, reason: "failed" };
   }
   if (!row) return { ok: false, reason: "not_found" };
-  if (row.withdrawn_at) return { ok: false, reason: "withdrawn" };
-  if (row.verified_at) return { ok: false, reason: "already_verified" };
-  if (row.verification_send_count >= MAX_SENDS) return { ok: false, reason: "limit" };
-  if (row.verification_sent_at && now - new Date(row.verification_sent_at) < RESEND_WAIT_MS) {
-    return { ok: false, reason: "too_soon" };
-  }
+  const refused = sendRefusal(row, now);
+  if (refused) return { ok: false, reason: refused };
 
   // Claim the send before mailing. Matching on the old count means two requests
   // arriving together cannot both win.

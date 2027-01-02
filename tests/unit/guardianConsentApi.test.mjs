@@ -14,7 +14,8 @@ const out = `${root}node_modules/.cache/guardian-consent-test-${process.pid}/`;
 mkdirSync(out, { recursive: true });
 process.on("exit", () => rmSync(out, { recursive: true, force: true }));
 await esbuild.build({
-  entryPoints: { consent: `${root}api/guardian-consent.ts`, submit: `${root}api/onboarding/submit.ts` },
+  entryPoints: { consent: `${root}api/guardian-consent.ts`, submit: `${root}api/onboarding/submit.ts`,
+    admin: `${root}api/admin-delete-user.ts` },
   outdir: out, outExtension: { ".js": ".mjs" },
   bundle: true, packages: "external", format: "esm", platform: "node", logLevel: "error",
 });
@@ -25,14 +26,18 @@ Object.assign(process.env, {
 });
 
 const UID = "11111111-1111-4111-8111-111111111111";
+const ADMIN = "44444444-4444-4444-8444-444444444444";
 const tables = {
   guardian_consents: [],
-  profiles: [{ id: UID, full_name: 'Ravi <a href="http://evil.test">' }],
+  profiles: [{ id: UID, full_name: 'Ravi <a href="http://evil.test">', role: "student", is_active: true },
+    { id: ADMIN, role: "admin", is_active: true }],
   user_preferences: [],
 };
 const mails = [];
 let ban = "none";
 let resendFails = false;
+let failSave = null; // table whose PATCH fails
+let onSave = null; // runs once, just before a PATCH: the other handler getting in between
 
 const reply = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -47,6 +52,7 @@ globalThis.fetch = async (input, init = {}) => {
     return reply({ id: "mail" });
   }
   if (url.pathname === "/auth/v1/user") {
+    if (request.headers.get("authorization") === "Bearer admin") return reply({ id: ADMIN, email: "a@b.c" });
     return request.headers.get("authorization") === "Bearer student"
       ? reply({ id: UID, email: "ravi@gmail.com" })
       : reply({ message: "bad token" }, 401);
@@ -67,6 +73,8 @@ globalThis.fetch = async (input, init = {}) => {
     });
     return reply([], 201);
   }
+  if (request.method === "PATCH" && onSave) { const run = onSave; onSave = null; run(); }
+  if (request.method === "PATCH" && table === tables[failSave]) return reply({ message: "down" }, 500);
   const rows = table.filter((r) => [...url.searchParams].every(([k, v]) => {
     if (v.startsWith("eq.")) return String(r[k]) === v.slice(3);
     if (v === "is.null") return r[k] == null;
@@ -79,6 +87,7 @@ console.error = () => {};
 
 const consent = (await import(pathToFileURL(`${out}consent.mjs`).href)).default;
 const submit = (await import(pathToFileURL(`${out}submit.mjs`).href)).default;
+const admin = (await import(pathToFileURL(`${out}admin.mjs`).href)).default;
 async function call(handler, body, student = false) {
   const res = {
     code: 0, json_: null, setHeader() {},
@@ -127,6 +136,9 @@ assert.equal((await call(consent, { action: "resend" })).code, 401);
 assert.equal((await resend("mom@example.com")).code, 429, "two minute wait");
 assert.equal((await resend("ravi@gmail.com")).code, 422);
 const hourAgo = () => new Date(Date.now() - 3_600_000).toISOString();
+assert.equal((await resend("mum@example.com")).code, 429);
+assert.equal(record().verification_token, token, "too soon to send: the working link is kept");
+assert.equal(record().guardian_email, "mom@example.com");
 record().verification_sent_at = hourAgo();
 assert.equal((await resend("mum@example.com")).code, 200);
 assert.notEqual(record().verification_token, token, "a new address gets a new link");
@@ -139,6 +151,10 @@ assert.equal((await resend("mum@example.com")).code, 200, "a failed send can be 
 record().verification_send_count = 5;
 record().verification_sent_at = hourAgo();
 assert.equal((await resend("mum@example.com")).code, 429, "send limit");
+
+const atLimit = record().verification_token;
+assert.equal((await resend("dad@example.com")).code, 429);
+assert.equal(record().verification_token, atLimit, "at the limit: the working link is kept");
 
 // Expiry, approve, withdraw, change of mind
 const live = record().verification_token;
@@ -159,5 +175,47 @@ assert.equal((await call(consent, { action: "approve", token: live })).status, "
 assert.equal(ban, "none", "agreeing lifts the block");
 assert.equal(record().withdrawn_at, null);
 assert.equal((await onboard("mum@example.com", "1998-01-01")).code, 409, "date of birth cannot be swapped");
+
+// Admin suspension and a guardian's refusal block the same login
+const setActive = (action, adminToken = "admin") => call(admin, { uid: UID, adminToken, action });
+const profile = tables.profiles[0];
+assert.equal((await setActive("suspend", "student")).code, 403, "students cannot suspend");
+assert.equal((await setActive("nonsense")).code, 400);
+assert.equal(ban, "none");
+assert.equal((await setActive("suspend")).code, 200);
+assert.equal(ban, "876000h", "suspending blocks login");
+assert.equal(profile.is_active, false);
+await call(consent, { action: "decline", token: live });
+await call(consent, { action: "approve", token: live });
+assert.equal(ban, "876000h", "a guardian agreeing does not lift a suspension");
+await call(consent, { action: "decline", token: live });
+assert.equal((await setActive("activate")).guardianRefused, true);
+assert.equal(profile.is_active, true);
+assert.equal(ban, "876000h", "activating does not undo a guardian's refusal");
+await call(consent, { action: "approve", token: live });
+assert.equal(ban, "none");
+await setActive("suspend");
+assert.equal((await setActive("activate")).code, 200);
+assert.equal(ban, "none", "activating restores login");
+
+// A failed save puts the login back to what is stored
+failSave = "profiles";
+assert.equal((await setActive("suspend")).code, 500);
+assert.equal(ban, "none", "a suspension that was not saved does not block login");
+failSave = null;
+await setActive("suspend");
+failSave = "profiles";
+assert.equal((await setActive("activate")).code, 500);
+assert.equal(ban, "876000h", "still suspended, still blocked");
+failSave = null;
+
+// Both answering at once
+onSave = () => { record().withdrawn_at = new Date().toISOString(); ban = "876000h"; };
+assert.equal((await setActive("activate")).guardianRefused, true);
+assert.equal(ban, "876000h", "a refusal during activation still blocks login");
+await setActive("suspend");
+onSave = () => { profile.is_active = true; };
+await call(consent, { action: "approve", token: live });
+assert.equal(ban, "none", "activated during an approval: nothing blocks login");
 
 console.log("guardian consent API: all checks passed");

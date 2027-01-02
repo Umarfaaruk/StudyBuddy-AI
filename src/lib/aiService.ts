@@ -14,6 +14,7 @@
  *   with exponential backoff (2s → 4s → 8s), up to 3 retries.
  */
 
+import { readAIStream } from "./aiStreamReader";
 import { getAuthHeaders } from "@/lib/authHeaders";
 import { toUserFacingAIError } from "@/lib/userFacingErrors";
 import { requestUpgrade } from "@/lib/plan";
@@ -281,7 +282,7 @@ async function aiStreamInner(
       if (!resp.body) {
         throw new Error("No response stream from API");
       }
-      return await processStream(resp.body, onToken);
+      return await readAIStream(resp.body, onToken);
     }
 
     // Rate limited — retry with backoff
@@ -305,68 +306,6 @@ async function aiStreamInner(
   }
 
   throw new Error("Unexpected error in AI stream");
-}
-
-/**
- * Process an SSE stream body and extract text tokens.
- */
-async function processStream(
-  body: ReadableStream<Uint8Array>,
-  onToken: (token: string) => void
-): Promise<string> {
-  const reader = body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-  let fullResponse = "";
-
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split("\n");
-
-      // Process complete lines, keep last incomplete line in buffer
-      for (let i = 0; i < lines.length - 1; i++) {
-        const line = lines[i].trim();
-        if (line.startsWith("data: ")) {
-          const jsonStr = line.substring(6);
-          if (jsonStr === "[DONE]") continue;
-          try {
-            const parsed = JSON.parse(jsonStr);
-            const text = parsed?.choices?.[0]?.delta?.content || "";
-            if (text) {
-              onToken(text);
-              fullResponse += text;
-            }
-          } catch {
-            // Incomplete JSON chunk, skip
-          }
-        }
-      }
-      buffer = lines[lines.length - 1];
-    }
-
-    // Process remaining buffer
-    if (buffer.trim().startsWith("data: ")) {
-      try {
-        const jsonStr = buffer.trim().substring(6);
-        if (jsonStr !== "[DONE]") {
-          const parsed = JSON.parse(jsonStr);
-          const text = parsed?.choices?.[0]?.delta?.content || "";
-          if (text) {
-            onToken(text);
-            fullResponse += text;
-          }
-        }
-      } catch { }
-    }
-  } finally {
-    reader.releaseLock();
-  }
-
-  return fullResponse.trim() || "I couldn't generate a response. Please try rephrasing your question.";
 }
 
 class PhotoReadError extends Error {

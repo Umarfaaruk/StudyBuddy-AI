@@ -1,4 +1,5 @@
 import { isStudyRefusal } from "../../api/_studyGuard";
+import { INCOMPLETE_ANSWER } from "./aiStreamReader";
 /**
  * Maps internal/API errors to safe, user-friendly messages.
  * Never expose raw upstream provider errors, env var names, or stack traces.
@@ -7,6 +8,7 @@ export function toUserFacingAIError(error: unknown): string {
   if (error instanceof Error && isStudyRefusal(error.message)) return error.message;
   const msg = error instanceof Error ? error.message : String(error);
 
+  if (msg === INCOMPLETE_ANSWER) return msg;
   if (/daily ai limit/i.test(msg)) {
     return "You've used today's free AI requests. Upgrade to Pro for unlimited help, or come back tomorrow.";
   }

@@ -64,7 +64,6 @@ const Pricing = lazyWithReload(() => import("./pages/Pricing"));
 const PrivacyPolicy = lazyWithReload(() => import("./pages/legal/PrivacyPolicy"));
 const TermsOfService = lazyWithReload(() => import("./pages/legal/TermsOfService"));
 const RefundPolicy = lazyWithReload(() => import("./pages/legal/RefundPolicy"));
-const OnboardingFlow = lazyWithReload(() => import("./pages/onboarding/OnboardingFlow"));
 const Dashboard = lazyWithReload(() => import("./pages/Dashboard"));
 const DoubtInput = lazyWithReload(() => import("./pages/doubts/DoubtInput"));
 const AISolution = lazyWithReload(() => import("./pages/doubts/AISolution"));
@@ -188,17 +187,13 @@ const App = () => (
               {/* Onboarding. The registry-driven flow is the DEFAULT: it picks
                   questions from the student's exam track and captures
                   exam_track_id + target_exam_date, which the diagnostic,
-                  countdown, RAG grounding and mock tests all key off.
-                  The legacy 9-stage flow is kept at /onboarding/classic —
-                  reachable, unmodified, and a one-line revert if needed. */}
+                  countdown, RAG grounding and mock tests all key off. */}
               <Route
                 path="/onboarding"
                 element={<ProtectedRoute><ErrorBoundary><DynamicOnboarding /></ErrorBoundary></ProtectedRoute>}
               />
-              <Route
-                path="/onboarding/classic"
-                element={<ProtectedRoute><ErrorBoundary><OnboardingFlow /></ErrorBoundary></ProtectedRoute>}
-              />
+              {/* The old flow never asked for age or guardian consent. */}
+              <Route path="/onboarding/classic" element={<Navigate to="/onboarding" replace />} />
               {/* Old path kept working for anyone mid-flow on a stale tab. */}
               <Route path="/onboarding/flow" element={<Navigate to="/onboarding" replace />} />
 

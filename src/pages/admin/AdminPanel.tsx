@@ -617,14 +617,26 @@ const AdminPanel = () => {
     }
   };
 
-  // Suspend / activate a user (Phase-2 admin action; needs profiles.is_active).
+  // Suspend / activate a user. Server-side, because it also blocks the login.
   const handleToggleActive = async (uid: string, makeActive: boolean) => {
     setTogglingUserId(uid);
     try {
-      const { error } = await supabase.from("profiles").update({ is_active: makeActive }).eq("id", uid);
-      if (error) throw error;
+      const { data: sessionData } = await supabase.auth.getSession();
+      const adminToken = sessionData.session?.access_token;
+      if (!adminToken) throw new Error("Admin session expired. Please log in again.");
+      const resp = await fetch("/api/admin-delete-user", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ uid, adminToken, action: makeActive ? "activate" : "suspend" }),
+      });
+      const result = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(result.error || "Failed to update user");
       setProfiles((prev) => prev.map((p) => (p.id === uid ? { ...p, is_active: makeActive } : p)));
-      toast.success(makeActive ? "User activated" : "User suspended");
+      if (makeActive && result.guardianRefused) {
+        toast.warning("User activated, but they still cannot log in: their parent or guardian did not give permission.");
+      } else {
+        toast.success(makeActive ? "User activated" : "User suspended. They cannot log in.");
+      }
     } catch (e: any) {
       toast.error(e?.message || "Failed to update user");
     } finally {
