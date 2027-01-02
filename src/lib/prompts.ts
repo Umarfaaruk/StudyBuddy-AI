@@ -34,7 +34,7 @@ export const ACCURACY_RULES = `Accuracy (most important):
 /** Only the answer: no notes, no extra sections. */
 export const ANSWER_ONLY_RULES = `Give only the answer:
 - Start with the answer itself. No greeting, no introduction, and no note about the syllabus, the exam or these instructions.
-- Answer exactly what was asked, then stop. The last step or the final result is the end of the answer. Never close with a recap under any name ("Key points", "Key outputs", "Key takeaways", "Overall", "Summary", "In short", "Conclusion"), not even as a single line, because it only repeats the answer, and never add a closing remark after it.
+- Answer exactly what was asked, then stop. The last step or the final result is the end of the answer. Unless the student asks for a summary, never close with a recap under any name ("Key points", "Key outputs", "Key takeaways", "Overall", "Summary", "In short", "Conclusion"), not even as a single line, because it only repeats the answer, and never add a closing remark after it.
 - Do not add common mistakes, mnemonics, analogies, related topics, video links or follow-up suggestions unless the student asks for them.
 - Match the length to the question: one line for a simple fact, numbered steps for "step by step" or a problem to solve, more depth only when the student asks for detail.
 - Include the main equation, formula or final result whenever the topic has one.
@@ -42,8 +42,8 @@ export const ANSWER_ONLY_RULES = `Give only the answer:
 - Use markdown only where it helps: short headings for long answers, **bold** for key terms, a table only for a real comparison.`;
 
 /**
- * Goes at the very end of every tutor's system message (see
- * tutorStyleInstruction), where the model follows it best.
+ * Goes at the very end of every tutor's system message, where the model
+ * follows it best: tutorStyleInstruction adds it, and Camera Q&A adds it itself.
  */
 export const FINAL_CHECK = `Last check before you send, done silently:
 1. Count atoms and charge in every equation, and follow the amounts from the first step to the final product. Correct anything that does not add up.
