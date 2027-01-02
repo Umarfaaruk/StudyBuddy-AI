@@ -92,3 +92,7 @@ export function imageFromClipboard(data: DataTransfer | null): File | null {
   const text = data.getData("text/plain").trim();
   return !text || text === file.name ? file : null;
 }
+
+/** What Ask Doubt accepts; the AI Tutor checks it too, before it hands an image over. */
+export const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
+export const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];

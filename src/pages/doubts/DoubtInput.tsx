@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { aiStream, aiVisionComplete, ChatMessage } from "@/lib/aiService";
-import { compressImage, fileToDataUrl } from "@/lib/imageUtils";
+import { ALLOWED_IMAGE_TYPES, MAX_ATTACHMENT_SIZE, compressImage, fileToDataUrl } from "@/lib/imageUtils";
 import { usePastedImage } from "@/hooks/usePastedImage";
 import { readPdfText } from "@/lib/pdfWorker";
 import { recentTurns } from "@/lib/chatHistory";
@@ -16,8 +16,6 @@ import { AI_MODEL_LABEL } from "@/lib/modelLabel";
 import { getTutorStyleInstruction } from "@/lib/appSettings";
 import { PHOTO_TUTOR_PROMPT, TUTOR_SYSTEM_PROMPT } from "@/lib/prompts";
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
-const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const ALLOWED_FILE_TYPES = [...ALLOWED_IMAGE_TYPES, "application/pdf", "text/plain"];
 
 interface Message {
@@ -120,7 +118,7 @@ const DoubtInput = () => {
       toast.error("Use images (JPEG, PNG, WebP), PDF or text files.");
       return;
     }
-    if (file.size > MAX_FILE_SIZE) {
+    if (file.size > MAX_ATTACHMENT_SIZE) {
       toast.error("File is too large. Maximum size is 10MB.");
       return;
     }

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Bot, Send, Sparkles, Loader2, Copy, Check, Square, Trash2, FileText, X, Upload, MessageCircleQuestion, Mic, Paperclip } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { ALLOWED_IMAGE_TYPES, MAX_ATTACHMENT_SIZE } from "@/lib/imageUtils";
 import { usePastedImage } from "@/hooks/usePastedImage";
 import { toast } from "sonner";
 import AIMarkdown from "@/components/AIMarkdown";
@@ -285,6 +286,15 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
   // Ask Doubt is the screen that can read images, so an image given to the
   // tutor opens there, already attached, with whatever was typed so far.
   const openInAskDoubt = (image: File) => {
+    // Checked before leaving, because leaving clears this chat.
+    if (!ALLOWED_IMAGE_TYPES.includes(image.type)) {
+      toast.error("Use a JPEG, PNG, WebP or GIF image.");
+      return;
+    }
+    if (image.size > MAX_ATTACHMENT_SIZE) {
+      toast.error("That image is too large. Maximum size is 10MB.");
+      return;
+    }
     // At the top: the usual corner would cover the Send button there.
     toast.info("Image questions are answered in Ask Doubt. Your image is attached here.", { position: "top-center" });
     navigate("/doubts", { state: { image, question } });
@@ -299,6 +309,7 @@ const AITutor = ({ hideHeader = false }: { hideHeader?: boolean } = {}) => {
     const file = files[0];
 
     if (file.type.startsWith("image/")) {
+      if (fileInputRef.current) fileInputRef.current.value = ""; // so the same file can be picked again
       openInAskDoubt(file);
       return;
     }
