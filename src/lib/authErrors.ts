@@ -69,9 +69,10 @@ export function getReadableAuthError(error: unknown, flow: AuthFlow = "login"): 
     return "Choose a password you have not used on this account before.";
   if (m.includes("captcha"))
     return "The security check did not pass. Refresh the page and try again.";
-  // Set by api/guardian-consent.ts when a guardian declines or withdraws.
+  // Set by api/guardian-consent.ts when a guardian declines or withdraws, and
+  // by api/admin-delete-user.ts when an admin suspends the account.
   if (m.includes("user is banned") || m.includes("user_banned"))
-    return "This account is paused because a parent or guardian did not give permission. They can write to support@studybudieai.com to change this.";
+    return "This account is paused: a parent or guardian did not give permission, or an admin suspended it. Write to support@studybudieai.com for help.";
   if (m.includes("invalid login credentials")) return "Invalid email or password.";
   if (m.includes("email not confirmed")) return "Please confirm your email address first — check your inbox (and spam).";
   if (m.includes("user already registered") || m.includes("already been registered"))

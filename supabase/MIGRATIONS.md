@@ -71,7 +71,12 @@ current state, but reading one in isolation can mislead:
 
 ## Not yet applied
 
-### 0027: streaks locked, real mock percentile  ·  NOT APPLIED
+### 0028: friend requests cannot be rewritten  ·  NOT APPLIED
+
+`0028_lock_friend_request_people.sql` lets the person who received a friend
+request change only its `status`. Any order with the app code.
+
+### 0027: streaks locked, real mock percentile  ·  APPLIED 2026-12-28 (Mumbai)
 
 `0027_lock_streaks_and_fix_percentile.sql` makes `user_streaks` read-only for
 students and adds `record_study_day()`, stops `get_student_cards()` showing a

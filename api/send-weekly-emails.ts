@@ -151,16 +151,25 @@ export default async function handler(req: any, res: any) {
     weekAgo.setDate(weekAgo.getDate() - 7);
 
     // Aggregate this week's XP per user from the event log (de-duplicated).
-    const { data: logs, error: logsErr } = await db
-      .from("xp_logs")
-      .select("user_id, xp_amount, source_type, created_at")
-      .gte("created_at", weekAgo.toISOString());
-    if (logsErr) throw logsErr;
+    // In pages: Supabase returns at most 1,000 rows per request.
+    const logs: any[] = [];
+    for (;;) {
+      const { data: page, error: logsErr } = await db
+        .from("xp_logs")
+        .select("user_id, xp_amount, source_type, created_at")
+        .gte("created_at", weekAgo.toISOString())
+        .order("created_at")
+        .order("id")
+        .range(logs.length, logs.length + 999);
+      if (logsErr) throw logsErr;
+      if (!page?.length) break;
+      logs.push(...page);
+    }
 
     const seen = new Set<string>();
     const weeklyXp = new Map<string, number>();
     const counts = new Map<string, number>();
-    (logs ?? []).forEach((x: any) => {
+    logs.forEach((x: any) => {
       if (!x.user_id || typeof x.xp_amount !== "number") return;
       const ms = x.created_at ? new Date(x.created_at).getTime() : 0;
       const sig = `${x.user_id}|${x.xp_amount}|${x.source_type}|${ms}`;
@@ -173,18 +182,29 @@ export default async function handler(req: any, res: any) {
     let sent = 0;
     let skippedNoEmail = 0;
     let skippedOptedOut = 0;
+    let skippedPaused = 0;
     const failures: string[] = [];
 
     for (const [uid, xpWeek] of weeklyXp) {
       try {
-        const [pRes, sRes, prefRes] = await Promise.all([
-          db.from("profiles").select("email, full_name, total_xp").eq("id", uid).maybeSingle(),
+        const [pRes, sRes, prefRes, consentRes] = await Promise.all([
+          db.from("profiles").select("email, full_name, total_xp, is_active").eq("id", uid).maybeSingle(),
           db.from("user_streaks").select("*").eq("user_id", uid).maybeSingle(),
           // Settings → Notifications → "Weekly progress email" (migration 0020).
           db.from("user_preferences").select("app_settings").eq("user_id", uid).maybeSingle(),
+          db.from("guardian_consents").select("withdrawn_at").eq("user_id", uid).maybeSingle(),
         ]);
         const profile = pRes.data as any;
         if (!profile?.email) { skippedNoEmail++; continue; }
+        // No mail to a suspended account, or once a guardian has refused.
+        if (consentRes.error) {
+          failures.push(`${uid}: consent lookup failed (${consentRes.error.message})`);
+          continue;
+        }
+        if (profile.is_active === false || (consentRes.data as any)?.withdrawn_at) {
+          skippedPaused++;
+          continue;
+        }
         // Fail closed: if the opt-out cannot be read, skip this student this
         // week rather than risk emailing someone who turned it off.
         if (prefRes.error) {
@@ -225,6 +245,7 @@ export default async function handler(req: any, res: any) {
       sent,
       skippedNoEmail,
       skippedOptedOut,
+      skippedPaused,
       failures,
     });
   } catch (err: any) {

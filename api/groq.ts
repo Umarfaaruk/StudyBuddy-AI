@@ -329,6 +329,11 @@ export default async function handler(req: any, res: any) {
     return res.status(200).json(data);
   } catch (error: any) {
     await refund();
+    // A stream that breaks midway already sent its headers: just end it.
+    if (res.headersSent) {
+      console.error("[groq] stream interrupted:", error?.message || error);
+      return res.end();
+    }
     if (error?.name === "TimeoutError" || error?.name === "AbortError") {
       return res.status(504).json({ error: "AI provider timed out. Please try again." });
     }

@@ -11,6 +11,11 @@ import { createClient } from "@supabase/supabase-js";
  * Then it best-effort removes the user's avatar and issue screenshots from
  * Storage.
  *
+ * Also suspends and reactivates an account ({ action: "suspend" | "activate" }).
+ * It lives here because Vercel's Hobby plan allows 12 functions and api/ has 12.
+ * Suspending bans the login in Supabase Auth, so it holds on the server; a
+ * session already open ends when its access token expires, within the hour.
+ *
  * Requires SUPABASE_URL plus the service-role secret, which bypasses RLS and
  * can manage auth users. That secret is named SUPABASE_SERVICE_ROLE_KEY when
  * set by hand and SUPABASE_SECRET_KEY when injected by the Vercel↔Supabase
@@ -37,13 +42,17 @@ export default async function handler(req: any, res: any) {
 
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
-    const { uid, adminToken } = body ?? {};
+    const { uid, adminToken, action = "delete" } = body ?? {};
 
     if (!uid || typeof uid !== "string") {
       return res.status(400).json({ error: "Missing or invalid 'uid' field" });
     }
     if (!adminToken || typeof adminToken !== "string") {
       return res.status(400).json({ error: "Missing admin authentication token" });
+    }
+
+    if (!["delete", "suspend", "activate"].includes(action)) {
+      return res.status(400).json({ error: "Unknown action" });
     }
 
     const sb = getClient();
@@ -65,7 +74,25 @@ export default async function handler(req: any, res: any) {
       return res.status(403).json({ error: "Forbidden: caller is not an admin" });
     }
     if (uid === callerUid) {
-      return res.status(400).json({ error: "Cannot delete your own account" });
+      return res.status(400).json({ error: "You cannot do this to your own account" });
+    }
+
+    if (action !== "delete") {
+      const active = action === "activate";
+      // A guardian's refusal bans the same login. Reactivating must not undo it.
+      const { data: consent, error: consentErr } = await sb
+        .from("guardian_consents").select("withdrawn_at").eq("user_id", uid).maybeSingle();
+      if (consentErr) throw consentErr;
+      const guardianRefused = !!consent?.withdrawn_at;
+      if (!active || !guardianRefused) {
+        const { error: banErr } = await sb.auth.admin.updateUserById(uid, {
+          ban_duration: active ? "none" : "876000h",
+        });
+        if (banErr) throw banErr;
+      }
+      const { error: saveErr } = await sb.from("profiles").update({ is_active: active }).eq("id", uid);
+      if (saveErr) throw saveErr;
+      return res.status(200).json({ success: true, guardianRefused });
     }
 
     const failures: string[] = [];
