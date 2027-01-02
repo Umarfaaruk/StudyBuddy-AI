@@ -62,9 +62,15 @@ const ReviewQueue = () => {
         )}
       </div>
 
-      <ul className="divide-y divide-border">
+      {/* Two columns on wide screens, most overdue first, read left to right.
+          The 1px gaps over bg-border draw the dividers; an odd last item spans
+          the row so no empty cell shows. */}
+      <ul className="grid lg:grid-cols-2 gap-px bg-border">
         {due.map((item) => (
-          <li key={item.syllabusNodeId} className="px-4 py-3 flex items-center gap-3">
+          <li
+            key={item.syllabusNodeId}
+            className="bg-card px-4 py-3 flex items-center gap-3 min-w-0 lg:last:odd:col-span-2"
+          >
             <div className="min-w-0 flex-1">
               <div className="text-sm font-medium text-foreground truncate">{item.name}</div>
               <div className="text-xs text-muted-foreground">
