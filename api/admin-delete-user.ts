@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { syncLoginBan, BANNED } from "./_loginBan.js";
 
 /**
  * ADMIN DELETE USER — complete account erasure (Supabase)
@@ -83,14 +84,16 @@ export default async function handler(req: any, res: any) {
       const { data: consent, error: consentErr } = await sb
         .from("guardian_consents").select("withdrawn_at").eq("user_id", uid).maybeSingle();
       if (consentErr) throw consentErr;
-      const guardianRefused = !!consent?.withdrawn_at;
-      if (!active || !guardianRefused) {
+      const blocked = !active || !!consent?.withdrawn_at;
+      if (!active || !blocked) {
         const { error: banErr } = await sb.auth.admin.updateUserById(uid, {
-          ban_duration: active ? "none" : "876000h",
+          ban_duration: active ? "none" : BANNED,
         });
         if (banErr) throw banErr;
       }
       const { error: saveErr } = await sb.from("profiles").update({ is_active: active }).eq("id", uid);
+      // Also after a failed save: the ban then goes back to match what is stored.
+      const { guardianRefused } = await syncLoginBan(sb, uid, blocked);
       if (saveErr) throw saveErr;
       return res.status(200).json({ success: true, guardianRefused });
     }

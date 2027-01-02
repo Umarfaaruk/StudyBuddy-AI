@@ -17,6 +17,7 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireAuth } from "./_verifyToken.js";
 import { allowForIp } from "./_rateLimit.js";
+import { syncLoginBan, BANNED } from "./_loginBan.js";
 import { sameInbox, POLICY_VERSION } from "./_guardianConsent.js";
 import { sendGuardianEmail, sendRefusal, safeName, LINK_VALID_MS } from "./_guardianEmail.js";
 
@@ -104,7 +105,7 @@ async function answer(res: any, db: any, action: "lookup" | "approve" | "decline
     }
     if (!approve || liftBan) {
       const { error: banError } = await db.auth.admin.updateUserById(row.user_id, {
-        ban_duration: approve ? "none" : "876000h",
+        ban_duration: approve ? "none" : BANNED,
       });
       if (banError) throw banError;
     }
@@ -117,6 +118,8 @@ async function answer(res: any, db: any, action: "lookup" | "approve" | "decline
       )
       .eq("verification_token", token)
       .select("user_id");
+    // null: when approving leaves the login alone, set it from what is stored.
+    await syncLoginBan(db, row.user_id, approve ? (liftBan ? false : null) : true);
     if (saveError) throw saveError;
     if (!saved?.length) return invalid();
     status = approve ? "approved" : "declined";

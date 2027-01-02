@@ -36,6 +36,8 @@ const tables = {
 const mails = [];
 let ban = "none";
 let resendFails = false;
+let failSave = null; // table whose PATCH fails
+let onSave = null; // runs once, just before a PATCH: the other handler getting in between
 
 const reply = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -71,6 +73,8 @@ globalThis.fetch = async (input, init = {}) => {
     });
     return reply([], 201);
   }
+  if (request.method === "PATCH" && onSave) { const run = onSave; onSave = null; run(); }
+  if (request.method === "PATCH" && table === tables[failSave]) return reply({ message: "down" }, 500);
   const rows = table.filter((r) => [...url.searchParams].every(([k, v]) => {
     if (v.startsWith("eq.")) return String(r[k]) === v.slice(3);
     if (v === "is.null") return r[k] == null;
@@ -193,5 +197,25 @@ assert.equal(ban, "none");
 await setActive("suspend");
 assert.equal((await setActive("activate")).code, 200);
 assert.equal(ban, "none", "activating restores login");
+
+// A failed save puts the login back to what is stored
+failSave = "profiles";
+assert.equal((await setActive("suspend")).code, 500);
+assert.equal(ban, "none", "a suspension that was not saved does not block login");
+failSave = null;
+await setActive("suspend");
+failSave = "profiles";
+assert.equal((await setActive("activate")).code, 500);
+assert.equal(ban, "876000h", "still suspended, still blocked");
+failSave = null;
+
+// Both answering at once
+onSave = () => { record().withdrawn_at = new Date().toISOString(); ban = "876000h"; };
+assert.equal((await setActive("activate")).guardianRefused, true);
+assert.equal(ban, "876000h", "a refusal during activation still blocks login");
+await setActive("suspend");
+onSave = () => { profile.is_active = true; };
+await call(consent, { action: "approve", token: live });
+assert.equal(ban, "none", "activated during an approval: nothing blocks login");
 
 console.log("guardian consent API: all checks passed");

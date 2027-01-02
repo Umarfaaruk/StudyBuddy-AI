@@ -329,10 +329,12 @@ export default async function handler(req: any, res: any) {
     return res.status(200).json(data);
   } catch (error: any) {
     await refund();
-    // A stream that breaks midway already sent its headers: just end it.
+    // A stream that breaks midway already sent its headers, so the status can't
+    // change. Say it in the stream: the app must not keep half an answer as a
+    // full one (src/lib/aiStreamReader.ts).
     if (res.headersSent) {
       console.error("[groq] stream interrupted:", error?.message || error);
-      return res.end();
+      return res.end('\n\ndata: {"error":{"message":"stream interrupted"}}\n\n');
     }
     if (error?.name === "TimeoutError" || error?.name === "AbortError") {
       return res.status(504).json({ error: "AI provider timed out. Please try again." });

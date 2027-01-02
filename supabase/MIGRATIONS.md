@@ -71,7 +71,7 @@ current state, but reading one in isolation can mislead:
 
 ## Not yet applied
 
-### 0028: friend requests cannot be rewritten  ·  NOT APPLIED
+### 0028: friend requests cannot be rewritten  ·  APPLIED 2027-01-02 (Mumbai)
 
 `0028_lock_friend_request_people.sql` lets the person who received a friend
 request change only its `status`. Any order with the app code.
