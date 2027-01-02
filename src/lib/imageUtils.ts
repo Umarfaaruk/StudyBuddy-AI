@@ -80,3 +80,19 @@ export function fileToDataUrl(file: File): Promise<string> {
     reader.readAsDataURL(file);
   });
 }
+
+/**
+ * The image in a paste, or null. Word and Excel put a picture of copied text
+ * on the clipboard next to the text itself, so a paste with text stays text.
+ * A file copied in Finder carries its own name as text, and is still an image.
+ */
+export function imageFromClipboard(data: DataTransfer | null): File | null {
+  const file = Array.from(data?.files ?? []).find((f) => f.type.startsWith("image/"));
+  if (!data || !file) return null;
+  const text = data.getData("text/plain").trim();
+  return !text || text === file.name ? file : null;
+}
+
+/** What Ask Doubt accepts; the AI Tutor checks it too, before it hands an image over. */
+export const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
+export const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
