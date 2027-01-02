@@ -17,8 +17,9 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireAuth } from "./_verifyToken.js";
 import { allowForIp } from "./_rateLimit.js";
+import { syncLoginBan, BANNED } from "./_loginBan.js";
 import { sameInbox, POLICY_VERSION } from "./_guardianConsent.js";
-import { sendGuardianEmail, safeName, LINK_VALID_MS } from "./_guardianEmail.js";
+import { sendGuardianEmail, sendRefusal, safeName, LINK_VALID_MS } from "./_guardianEmail.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -94,9 +95,17 @@ async function answer(res: any, db: any, action: "lookup" | "approve" | "decline
     const approve = action === "approve";
     // The login change goes first. If it fails nothing is recorded, and the
     // guardian sees an error and can press the button again.
-    if (!approve || row.withdrawn_at) {
+    let liftBan = false;
+    if (approve && row.withdrawn_at) {
+      // An admin's suspension bans the same login. Agreeing must not undo it.
+      const { data: account, error: accountError } = await db
+        .from("profiles").select("is_active").eq("id", row.user_id).maybeSingle();
+      if (accountError) throw accountError;
+      liftBan = account?.is_active !== false;
+    }
+    if (!approve || liftBan) {
       const { error: banError } = await db.auth.admin.updateUserById(row.user_id, {
-        ban_duration: approve ? "none" : "876000h",
+        ban_duration: approve ? "none" : BANNED,
       });
       if (banError) throw banError;
     }
@@ -109,6 +118,8 @@ async function answer(res: any, db: any, action: "lookup" | "approve" | "decline
       )
       .eq("verification_token", token)
       .select("user_id");
+    // null: when approving leaves the login alone, set it from what is stored.
+    await syncLoginBan(db, row.user_id, approve ? (liftBan ? false : null) : true);
     if (saveError) throw saveError;
     if (!saved?.length) return invalid();
     status = approve ? "approved" : "declined";
@@ -137,9 +148,17 @@ async function resend(req: any, res: any, db: any, body: any) {
     // A corrected address gets a fresh token, so the link sent to the old one
     // stops working. Only while nobody has answered yet.
     const { data: row, error } = await db
-      .from("guardian_consents").select("guardian_email").eq("user_id", caller.uid).maybeSingle();
+      .from("guardian_consents")
+      .select("guardian_email, verification_sent_at, verification_send_count, verified_at, withdrawn_at")
+      .eq("user_id", caller.uid).maybeSingle();
     if (error) throw error;
     if (row && row.guardian_email.toLowerCase() !== parsed.data.toLowerCase()) {
+      // Changing the address kills the old link, so only when a new one can go out.
+      const refused = sendRefusal(row);
+      if (refused) {
+        const [code, message] = RESEND_ERRORS[refused];
+        return res.status(code).json({ error: message });
+      }
       const { error: updateError } = await db
         .from("guardian_consents")
         .update({ guardian_email: parsed.data, verification_token: randomUUID(), updated_at: new Date().toISOString() })

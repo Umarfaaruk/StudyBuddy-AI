@@ -62,8 +62,6 @@ export const authCopy = {
 } as const;
 
 export const onboardingCopy = {
-  examStageTitle: "Your Exam",
-  examStageSubtitle: "Everything is built around this choice",
   examPickerLabel: "Which exam are you preparing for?",
   examPickerHelp:
     "This sets your syllabus, question bank and the style of every answer you get.",

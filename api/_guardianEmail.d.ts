@@ -12,4 +12,13 @@ export declare function guardianEmailContent(input: {
   studentName: string;
   link: string;
 }): { subject: string; html: string; text: string };
+export declare function sendRefusal(
+  row: {
+    withdrawn_at: string | null;
+    verified_at: string | null;
+    verification_send_count: number;
+    verification_sent_at: string | null;
+  },
+  now?: Date
+): "withdrawn" | "already_verified" | "limit" | "too_soon" | null;
 export declare function sendGuardianEmail(db: any, userId: string, now?: Date): Promise<SendResult>;
