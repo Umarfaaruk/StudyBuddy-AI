@@ -27,12 +27,35 @@ const STOPWORDS = new Set([
   "should", "i", "me", "my", "we", "you", "it", "this", "that", "these", "those",
   "please", "help", "explain", "solve", "question", "problem", "answer", "find",
   "calculate", "value", "given", "using", "from", "at", "by", "as", "not",
+  "about", "detail", "detailed", "example", "tell", "describe", "define",
+  "definition", "meaning", "give", "step", "brief", "short", "note",
 ]);
+
+/**
+ * Words that appear in many unrelated chapter names. Matching only one of them
+ * says nothing about the topic: "python data types" shares just "data" with
+ * "Data Link Layer and Switching".
+ */
+const GENERIC_WORDS = [
+  "analysis", "application", "basic", "block", "body", "code", "computer", "concept",
+  "control", "data", "design", "development", "effect", "element", "form", "function",
+  "general", "growth", "information", "instruction", "language", "layer", "link",
+  "machine", "management", "matter", "model", "movement", "nature", "number",
+  "organisation", "organization", "path", "physical", "principle", "process",
+  "product", "program", "programming", "property", "representation", "response",
+  "state", "structure", "system", "theory", "time", "type", "unit", "work", "world",
+];
+
+/** Languages the syllabus covers under "programming" without naming them. */
+const PROGRAMMING_LANGUAGES = new Set(["python", "java", "javascript", "typescript"]);
 
 /** Cap terms so one pasted essay can't build a pathological tsquery. */
 const MAX_TERMS = 12;
 /** Questions quoted to the AI. */
 const QUOTED_QUESTIONS = 3;
+/** Syllabus entries cited, and how many to fetch so weak matches can be dropped first. */
+const CITED_SYLLABUS = 3;
+const SYLLABUS_FETCH_LIMIT = 15;
 /** PYQs rank first and are mostly pointers, so fetch past them to find quotable ones. */
 const QUESTION_FETCH_LIMIT = 30;
 
@@ -65,7 +88,42 @@ export function buildTsQuery(text: string): string {
     .split(/\s+/)
     .filter((w) => w.length >= 3 && !isStopword(w));
 
+  if (terms.some((w) => PROGRAMMING_LANGUAGES.has(w))) terms.unshift("programming");
+
   return [...new Set(terms)].slice(0, MAX_TERMS).join(" | ");
+}
+
+/**
+ * Whether two words are forms of one word ("program" / "programming"). Loose on
+ * purpose: Postgres has already matched the row by proper stemming.
+ */
+function sameWord(a: string, b: string): boolean {
+  const shorter = Math.min(a.length, b.length);
+  const needed = Math.min(shorter, Math.max(4, shorter - 3));
+  return a.slice(0, needed) === b.slice(0, needed);
+}
+
+/**
+ * Keep the rows that are really about the question, best match first.
+ *
+ * The search is an OR over the question's words, so it also returns rows that
+ * share a single everyday word. A row stays when it matches a specific word, at
+ * least two words, or every word of its (short) name.
+ */
+export function keepRelevant<T>(rows: T[], tsQuery: string, textOf: (row: T) => string): T[] {
+  const terms = tsQuery.split(" | ").filter(Boolean);
+  return rows
+    .map((row) => {
+      const words = [...new Set(textOf(row).toLowerCase().split(/[^a-z0-9]+/))]
+        .filter((w) => w && !STOPWORDS.has(w));
+      const matched = terms.filter((t) => words.some((w) => sameWord(t, w)));
+      const specific = matched.some((t) => !GENERIC_WORDS.some((g) => sameWord(t, g)));
+      const wholeName = words.length > 0 && words.every((w) => terms.some((t) => sameWord(t, w)));
+      return { row, score: matched.length, keep: specific || matched.length >= 2 || wholeName };
+    })
+    .filter((r) => r.keep)
+    .sort((a, b) => b.score - a.score)
+    .map((r) => r.row);
 }
 
 export interface SyllabusCitation {
@@ -89,13 +147,16 @@ export interface ExamContext {
   /** Formatted block to append to the system prompt. Empty when nothing matched. */
   contextText: string;
   syllabus: SyllabusCitation[];
+  /** Every question found, for lists of practice questions. */
   questions: QuestionCitation[];
+  /** The questions quoted to the AI: the only ones an answer may cite. */
+  quoted: QuestionCitation[];
   /** True when at least one source was retrieved. */
   grounded: boolean;
 }
 
 export const EMPTY_EXAM_CONTEXT: ExamContext = {
-  contextText: "", syllabus: [], questions: [], grounded: false,
+  contextText: "", syllabus: [], questions: [], quoted: [], grounded: false,
 };
 
 /**
@@ -117,22 +178,31 @@ export async function retrieveExamContext(
     const { data, error } = await supabase.rpc("search_exam_context", {
       p_exam_track_id: examTrackId,
       p_query: tsQuery,
-      p_syllabus_limit: 3,
+      p_syllabus_limit: SYLLABUS_FETCH_LIMIT,
       p_question_limit: QUESTION_FETCH_LIMIT,
     });
     if (error) throw error;
 
-    const syllabus = (data?.syllabus ?? []) as SyllabusCitation[];
+    const syllabus = keepRelevant(
+      (data?.syllabus ?? []) as SyllabusCitation[],
+      tsQuery,
+      (s) => `${s.name} ${s.content ?? ""}`
+    ).slice(0, CITED_SYLLABUS);
     const questions = (data?.questions ?? []) as QuestionCitation[];
     if (syllabus.length === 0 && questions.length === 0) return EMPTY_EXAM_CONTEXT;
 
     // A pointer to an official paper holds no question text, so the AI cannot
     // have used it and it must not be cited as a source.
-    const quoted = questions.filter((q) => !isPaperPointer(q.question_text)).slice(0, QUOTED_QUESTIONS);
+    const quoted = keepRelevant(
+      questions.filter((q) => !isPaperPointer(q.question_text)),
+      tsQuery,
+      (q) => q.question_text
+    ).slice(0, QUOTED_QUESTIONS);
 
     return {
       syllabus,
       questions,
+      quoted,
       grounded: syllabus.length > 0 || quoted.length > 0,
       contextText: formatContext(syllabus, quoted),
     };
@@ -185,10 +255,10 @@ function formatContext(
 }
 
 /** Short human-readable citation labels for the UI. */
-export function citationLabels(ctx: ExamContext): string[] {
+export function citationLabels(ctx: Pick<ExamContext, "syllabus" | "quoted">): string[] {
   return [
     ...ctx.syllabus.map((s) => (s.subject ? `${s.subject} › ${s.name}` : s.name)),
-    ...ctx.questions
+    ...ctx.quoted
       .filter((q) => q.is_pyq && !isPaperPointer(q.question_text))
       .map((q) => `${q.pyq_year ?? "PYQ"}${q.pyq_session ? ` ${q.pyq_session}` : ""}`),
   ];
