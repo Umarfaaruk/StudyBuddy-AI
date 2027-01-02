@@ -209,9 +209,10 @@ const Dashboard = () => {
 
       {/* Review queue + mistake patterns (Phase 2.2 / 2.3). Both render null
           until they have something worth saying, so the dashboard stays quiet
-          for a student who has not practised yet. */}
+          for a student who has not practised yet. Stacked at full width, so
+          neither leaves half the row empty when the other is hidden. */}
       <StaggerItem>
-        <div className="grid md:grid-cols-2 gap-5 items-start">
+        <div className="space-y-5">
           <ReviewQueue />
           <ErrorPatternInsight />
         </div>
