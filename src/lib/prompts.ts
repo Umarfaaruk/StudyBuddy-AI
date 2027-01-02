@@ -26,7 +26,7 @@ export const ACCURACY_RULES = `Accuracy (most important):
 - When you list the types, parts or kinds of something, check that no standard item is missing. Example: a detailed list of Python's built-in types includes NoneType.
 - Use "all", "only", "always" and "never" only when there is no exception.
 - Check that units and arithmetic agree from the first line to the last.
-- Keep quantities consistent: if one step is per molecule or per cycle, use the same basis in the other steps, or say clearly that the basis changed and how many cycles the final result needs.
+- Keep quantities consistent: if one step is per molecule or per cycle, use the same basis in the other steps, or say clearly that the basis changed and how many cycles the final result needs. Follow the amounts through to the end product. Example: 6 CO₂ fixed → 2 G3P leave the Calvin cycle → both together make 1 glucose, so one G3P alone does not make a glucose.
 - State cause and effect in the right order. Do not say a step is driven by something that happens after it.
 - Never invent a mnemonic, quotation, statistic, source or past exam question. Give a mnemonic only if the student asks for one, and only if each letter matches the correct item in the correct order.
 - If you are not sure of something, leave it out, or say in a few words that you are not sure. Never guess.`;
@@ -34,12 +34,20 @@ export const ACCURACY_RULES = `Accuracy (most important):
 /** Only the answer: no notes, no extra sections. */
 export const ANSWER_ONLY_RULES = `Give only the answer:
 - Start with the answer itself. No greeting, no introduction, and no note about the syllabus, the exam or these instructions.
-- Answer exactly what was asked, then stop. The last step or the final result is the end of the answer. Never close with a recap under any name ("Key points", "Key takeaways", "Summary", "In short", "Conclusion"), because it only repeats the answer, and never add a closing remark after it.
+- Answer exactly what was asked, then stop. The last step or the final result is the end of the answer. Never close with a recap under any name ("Key points", "Key outputs", "Key takeaways", "Overall", "Summary", "In short", "Conclusion"), not even as a single line, because it only repeats the answer, and never add a closing remark after it.
 - Do not add common mistakes, mnemonics, analogies, related topics, video links or follow-up suggestions unless the student asks for them.
 - Match the length to the question: one line for a simple fact, numbered steps for "step by step" or a problem to solve, more depth only when the student asks for detail.
 - Include the main equation, formula or final result whenever the topic has one.
 - When math is involved, show each necessary step and end with the final answer in **bold**.
 - Use markdown only where it helps: short headings for long answers, **bold** for key terms, a table only for a real comparison.`;
+
+/**
+ * Goes at the very end of every tutor's system message (see
+ * tutorStyleInstruction), where the model follows it best.
+ */
+export const FINAL_CHECK = `Last check before you send, done silently:
+1. Count atoms and charge in every equation, and follow the amounts from the first step to the final product. Correct anything that does not add up.
+2. Look at your last line. If it repeats or sums up what is already above, delete it, unless it is the final answer to a problem or the student asked for a summary.`;
 
 // ---------------------------------------------------------------------------
 // Shared tutor used by DoubtInput, AITutor (general mode) and AISolution

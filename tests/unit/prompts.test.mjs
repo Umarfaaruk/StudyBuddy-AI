@@ -41,6 +41,8 @@ check("exam: retrieved context and pacing kept", exam.includes("- OS") && exam.i
 check("accuracy: asks to balance half-reactions, with a balanced example", /half-reactions/.test(P.ACCURACY_RULES) && P.ACCURACY_RULES.includes("2 H₂O → O₂ + 4 H⁺ + 4 e⁻"));
 check("accuracy: asks for current behaviour and complete lists", /not an old one/.test(P.ACCURACY_RULES) && /no standard item is missing/.test(P.ACCURACY_RULES));
 check("answer only: bans a closing recap by name", /Never close with a recap[^\n]*Key points/.test(P.ANSWER_ONLY_RULES));
+check("final check: amounts and a repeated last line", /atoms and charge/.test(P.FINAL_CHECK) && /last line/.test(P.FINAL_CHECK));
+check("final check closes the tutor's system message", /\$\{FINAL_CHECK\}`;/.test(readFileSync(`${ROOT}/src/lib/appSettings.ts`, "utf8")));
 check("document: keeps the document text", prompts.document.includes("happens in chloroplasts"));
 
 console.log(`\n${passed} passed, ${failed} failed`);
